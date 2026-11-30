@@ -29,7 +29,7 @@
     // ============================================================================
     // 0. ใส่ URL ของ GOOGLE APPS SCRIPT WEB APP ที่นี่ (หรือตั้งค่าผ่านหน้าเว็บ)
     // ============================================================================
-    const DEFAULT_GAS_WEB_APP_URL = ""; // ตัวอย่าง: "https://script.google.com/macros/s/AKfycbx.../exec"
+    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz3EQrP_QP4M3KXOOQ0NqE6IbCXZ7djHOCOv66mwmTvKKxazsxpJdrmM_vkNyMj4gBC/exec"; // ตัวอย่าง: "https://script.google.com/macros/s/AKfycbx.../exec"
 
     // ============================================================================
     // 1. CONSTANTS & CALCULATION LOGIC (TOR 80% + COMPETENCY 20%)
@@ -49,11 +49,11 @@
     const COMPETENCY_SCORE_MAP = { 1: 25, 2: 50, 3: 75, 4: 90, 5: 100 };
 
     const DIVISIONS = [
-      { id: 'div-1', name: 'ฝ่ายบริหารงานทั่วไปและยุทธศาสตร์' },
-      { id: 'div-2', name: 'ฝ่ายบริการวิชาการและพัฒนาระบบสารสนเทศ' },
-      { id: 'div-3', name: 'ฝ่ายโครงสร้างพื้นฐานและเครือข่าย' },
-      { id: 'div-4', name: 'ฝ่ายพัฒนาสื่อและนวัตกรรมการเรียนรู้' },
-      { id: 'div-5', name: 'ฝ่ายประกันคุณภาพและวิเทศสัมพันธ์' },
+      { id: 'div-1', name: 'ฝ่ายบริหารและการจัดการ' },
+      { id: 'div-2', name: 'ฝ่ายเทคโนโลยีและนวัตกรรมการเรียนรู้' },
+      { id: 'div-3', name: 'ฝ่ายพัฒนาการจัดการศึกษา' },
+      { id: 'div-4', name: 'ฝ่ายทะเบียนและประมวลผล' },
+      { id: 'div-5', name: 'ศูนย์รับนักศึกษาและการทดสอบ' },
     ];
 
     const getGradeInfo = (sumScore) => {
@@ -121,8 +121,11 @@
     const INITIAL_USERS = [
       { id: 'u-admin', email: 'admin@university.ac.th', password: 'password123', name: 'ดร.สมชาย ใจดี (ผู้ดูแลระบบ)', role: 'ADMIN', divisionId: null },
       { id: 'u-exec1', email: 'director@university.ac.th', password: 'password123', name: 'รศ.ดร.วิชัย รุ่งเรือง (ผู้อำนวยการสำนักฯ)', role: 'EXECUTIVE', divisionId: null },
-      { id: 'u-head1', email: 'head1@university.ac.th', password: 'password123', name: 'นางสาวกานดา พัฒนา (หัวหน้าฝ่ายบริหารฯ)', role: 'DIVISION_HEAD', divisionId: 'div-1' },
-      { id: 'u-head2', email: 'head2@university.ac.th', password: 'password123', name: 'นายธนพล เทคโนโลยี (หัวหน้าฝ่ายบริการฯ)', role: 'DIVISION_HEAD', divisionId: 'div-2' },
+      { id: 'u-head1', email: 'head1@university.ac.th', password: 'password123', name: 'นางสาวกานดา พัฒนา (หัวหน้าฝ่ายบริหารและการจัดการ)', role: 'DIVISION_HEAD', divisionId: 'div-1' },
+      { id: 'u-head2', email: 'head2@university.ac.th', password: 'password123', name: 'นายธนพล เทคโนโลยี (หัวหน้าฝ่ายเทคโนโลยีฯ)', role: 'DIVISION_HEAD', divisionId: 'div-2' },
+      { id: 'u-head3', email: 'head3@university.ac.th', password: 'password123', name: 'นายเอกชัย ศึกษา (หัวหน้าฝ่ายพัฒนาการจัดการศึกษา)', role: 'DIVISION_HEAD', divisionId: 'div-3' },
+      { id: 'u-head4', email: 'head4@university.ac.th', password: 'password123', name: 'นางสาวศิริพร ทะเบียน (หัวหน้าฝ่ายทะเบียนและประมวลผล)', role: 'DIVISION_HEAD', divisionId: 'div-4' },
+      { id: 'u-head5', email: 'head5@university.ac.th', password: 'password123', name: 'นางพิมพ์ใจ ทดสอบ (หัวหน้าศูนย์รับนักศึกษาและการทดสอบ)', role: 'DIVISION_HEAD', divisionId: 'div-5' },
     ];
 
     const INITIAL_STAFF = [
@@ -328,17 +331,17 @@
       }
 
       return (
-        <div className="min-h-screen flex flex-col">
-          {/* Navbar */}
-          <header className="bg-slate-900 text-white shadow-md sticky top-0 z-40 no-print">
+        <div className="min-h-screen flex flex-col bg-slate-50">
+          {/* Navbar (โทนสว่าง สดใส สบายตา) */}
+          <header className="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-800 shadow-sm sticky top-0 z-40 no-print">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
               <div onClick={() => setActivePage('DASHBOARD')} className="flex items-center gap-3 cursor-pointer">
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-inner">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
                   TOR
                 </div>
                 <div>
-                  <h1 className="text-sm sm:text-base font-bold leading-tight">TOR & Competency Simulator</h1>
-                  <p className="text-[11px] text-slate-400 hidden sm:block">
+                  <h1 className="text-sm sm:text-base font-bold leading-tight text-slate-900">TOR & Competency Simulator</h1>
+                  <p className="text-[11px] text-slate-500 hidden sm:block">
                     {gasUrl ? '🟢 เชื่อมต่อ Google Drive (TOR-System) แล้ว' : '🟡 โหมดทดสอบ (Local Demo)'}
                   </p>
                 </div>
@@ -347,8 +350,10 @@
               <nav className="flex items-center gap-2">
                 <button
                   onClick={() => setActivePage('DASHBOARD')}
-                  className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
-                    activePage === 'DASHBOARD' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                    activePage === 'DASHBOARD'
+                      ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   📊 ภาพรวมคะแนน
@@ -356,8 +361,10 @@
                 {currentUser.role === 'ADMIN' && (
                   <button
                     onClick={() => setActivePage('ADMIN')}
-                    className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
-                      activePage === 'ADMIN' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                      activePage === 'ADMIN'
+                        ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     ⚙️ จัดการระบบ (Admin)
@@ -367,7 +374,7 @@
                   <button
                     onClick={() => fetchCloudData()}
                     disabled={isSyncing}
-                    className="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 font-medium"
+                    className="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs text-emerald-700 font-semibold"
                     title="ดึงข้อมูลล่าสุดจาก Google Sheets"
                   >
                     {isSyncing ? '⏳...' : '🔄 ซิงค์'}
@@ -377,8 +384,8 @@
 
               <div className="flex items-center gap-3">
                 <div className="hidden md:flex flex-col items-end">
-                  <span className="text-xs font-semibold">{currentUser.name}</span>
-                  <span className="text-[11px] text-indigo-300">
+                  <span className="text-xs font-bold text-slate-800">{currentUser.name}</span>
+                  <span className="text-[11px] text-sky-600 font-medium">
                     {currentUser.role === 'ADMIN' && 'ผู้ดูแลระบบ (Admin)'}
                     {currentUser.role === 'EXECUTIVE' && 'ผู้บริหารระดับสูง'}
                     {currentUser.role === 'DIVISION_HEAD' && (divisions.find((d) => d.id === currentUser.divisionId)?.name || 'หัวหน้าฝ่าย')}
@@ -386,7 +393,7 @@
                 </div>
                 <button
                   onClick={() => { setCurrentUser(null); setSimulatingStaffId(null); }}
-                  className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-medium"
+                  className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs sm:text-sm font-semibold transition"
                 >
                   ออกจากระบบ
                 </button>
@@ -397,7 +404,7 @@
           {/* Toast */}
           {toast && (
             <div className="fixed bottom-5 right-5 z-50">
-              <div className={`px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ${toast.type === 'error' ? 'bg-rose-600' : 'bg-slate-900'}`}>
+              <div className={`px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ${toast.type === 'error' ? 'bg-rose-600' : 'bg-sky-700'}`}>
                 {toast.type === 'error' ? '⚠️ ' : '✅ '}{toast.message}
               </div>
             </div>
@@ -910,27 +917,27 @@
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* TOR 80% */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="bg-slate-900 text-white px-5 py-3.5 flex justify-between items-center">
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+              <div className="bg-gradient-to-r from-sky-500 to-indigo-600 text-white px-5 py-3.5 flex justify-between items-center">
                 <h3 className="font-bold text-sm">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
-                <span className="font-mono font-bold text-emerald-400">{calc.torNetScore.toFixed(2)} / 80</span>
+                <span className="font-mono font-bold text-amber-200 bg-white/15 px-2.5 py-0.5 rounded-lg">{calc.torNetScore.toFixed(2)} / 80</span>
               </div>
 
               <div className="p-5 space-y-6">
                 {/* Cat 1 */}
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center border-b pb-2">
-                    <h4 className="text-sm font-bold">หมวด 1: ผลงานประจำ (40-70%) — รวม {calc.cat1Weight}%</h4>
-                    {!isReadOnly && <button onClick={() => addCatItem('cat1', '1')} className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs">+ เพิ่มข้อ</button>}
+                  <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+                    <h4 className="text-sm font-bold text-slate-800">หมวด 1: ผลงานประจำ (40-70%) — รวม {calc.cat1Weight}%</h4>
+                    {!isReadOnly && <button onClick={() => addCatItem('cat1', '1')} className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-xs">+ เพิ่มข้อ</button>}
                   </div>
                   {draft.tor.cat1.map((item) => (
-                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border">
-                      <input type="text" disabled={isReadOnly} value={item.title} onChange={(e) => updateCatItem('cat1', item.id, 'title', e.target.value)} className="col-span-6 px-2 py-1.5 rounded border text-xs bg-white" />
-                      <input type="number" disabled={isReadOnly} value={item.weight} onChange={(e) => updateCatItem('cat1', item.id, 'weight', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded border text-xs text-center font-mono bg-white" />
-                      <input type="number" disabled={isReadOnly} value={item.score} onChange={(e) => updateCatItem('cat1', item.id, 'score', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded border text-xs text-center font-mono bg-white" />
-                      <div className="col-span-2 text-right font-mono text-xs font-bold flex items-center justify-end gap-1">
+                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2 rounded-xl border border-slate-200/80">
+                      <input type="text" disabled={isReadOnly} value={item.title} onChange={(e) => updateCatItem('cat1', item.id, 'title', e.target.value)} className="col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                      <input type="number" disabled={isReadOnly} value={item.weight} onChange={(e) => updateCatItem('cat1', item.id, 'weight', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-center font-mono font-semibold text-indigo-700 bg-white" />
+                      <input type="number" disabled={isReadOnly} value={item.score} onChange={(e) => updateCatItem('cat1', item.id, 'score', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-center font-mono font-semibold bg-white" />
+                      <div className="col-span-2 text-right font-mono text-xs font-bold text-slate-700 flex items-center justify-end gap-1">
                         <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
-                        {!isReadOnly && draft.tor.cat1.length > 1 && <button onClick={() => removeCatItem('cat1', item.id)} className="text-rose-500 px-1">✕</button>}
+                        {!isReadOnly && draft.tor.cat1.length > 1 && <button onClick={() => removeCatItem('cat1', item.id)} className="text-rose-500 hover:text-rose-700 px-1">✕</button>}
                       </div>
                     </div>
                   ))}
@@ -938,18 +945,18 @@
 
                 {/* Cat 2 */}
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center border-b pb-2">
-                    <h4 className="text-sm font-bold">หมวด 2: ผลงานเชิงพัฒนา (10-40%) — รวม {calc.cat2Weight}%</h4>
-                    {!isReadOnly && <button onClick={() => addCatItem('cat2', '2')} className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs">+ เพิ่มข้อ</button>}
+                  <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+                    <h4 className="text-sm font-bold text-slate-800">หมวด 2: ผลงานเชิงพัฒนา (10-40%) — รวม {calc.cat2Weight}%</h4>
+                    {!isReadOnly && <button onClick={() => addCatItem('cat2', '2')} className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-xs">+ เพิ่มข้อ</button>}
                   </div>
                   {draft.tor.cat2.map((item) => (
-                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border">
-                      <input type="text" disabled={isReadOnly} value={item.title} onChange={(e) => updateCatItem('cat2', item.id, 'title', e.target.value)} className="col-span-6 px-2 py-1.5 rounded border text-xs bg-white" />
-                      <input type="number" disabled={isReadOnly} value={item.weight} onChange={(e) => updateCatItem('cat2', item.id, 'weight', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded border text-xs text-center font-mono bg-white" />
-                      <input type="number" disabled={isReadOnly} value={item.score} onChange={(e) => updateCatItem('cat2', item.id, 'score', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded border text-xs text-center font-mono bg-white" />
-                      <div className="col-span-2 text-right font-mono text-xs font-bold flex items-center justify-end gap-1">
+                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2 rounded-xl border border-slate-200/80">
+                      <input type="text" disabled={isReadOnly} value={item.title} onChange={(e) => updateCatItem('cat2', item.id, 'title', e.target.value)} className="col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                      <input type="number" disabled={isReadOnly} value={item.weight} onChange={(e) => updateCatItem('cat2', item.id, 'weight', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-center font-mono font-semibold text-indigo-700 bg-white" />
+                      <input type="number" disabled={isReadOnly} value={item.score} onChange={(e) => updateCatItem('cat2', item.id, 'score', Number(e.target.value))} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-center font-mono font-semibold bg-white" />
+                      <div className="col-span-2 text-right font-mono text-xs font-bold text-slate-700 flex items-center justify-end gap-1">
                         <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
-                        {!isReadOnly && draft.tor.cat2.length > 1 && <button onClick={() => removeCatItem('cat2', item.id)} className="text-rose-500 px-1">✕</button>}
+                        {!isReadOnly && draft.tor.cat2.length > 1 && <button onClick={() => removeCatItem('cat2', item.id)} className="text-rose-500 hover:text-rose-700 px-1">✕</button>}
                       </div>
                     </div>
                   ))}
@@ -957,15 +964,15 @@
 
                 {/* Cat 3 Fixed 20% */}
                 <div className="space-y-2">
-                  <h4 className="text-sm font-bold border-b pb-2">หมวด 3: ภารกิจที่ส่วนงานกำหนด (ล็อกคงที่ 20%)</h4>
+                  <h4 className="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2">หมวด 3: ภารกิจที่ส่วนงานกำหนด (ล็อกคงที่ 20%)</h4>
                   {[
                     { key: 'item311Score', label: '3.1.1 ภารกิจตามยุทธศาสตร์ส่วนงาน', w: 10 },
                     { key: 'item312Score', label: '3.1.2 กิจกรรมส่งเสริมวัฒนธรรมองค์กร', w: 2 },
                     { key: 'item32Score', label: '3.2 งานที่ได้รับมอบหมายพิเศษ', w: 8 },
                   ].map((c3) => (
-                    <div key={c3.key} className="grid grid-cols-12 gap-2 items-center bg-indigo-50/40 p-2 rounded-xl border border-indigo-100">
-                      <div className="col-span-6 text-xs font-medium">{c3.label}</div>
-                      <div className="col-span-2 text-center text-xs font-bold bg-slate-200 py-1 rounded">{c3.w}%</div>
+                    <div key={c3.key} className="grid grid-cols-12 gap-2 items-center bg-sky-50/60 p-2 rounded-xl border border-sky-100">
+                      <div className="col-span-6 text-xs font-medium text-slate-800">{c3.label}</div>
+                      <div className="col-span-2 text-center text-xs font-bold bg-sky-100/80 text-sky-800 py-1.5 rounded-lg">{c3.w}%</div>
                       <input
                         type="number"
                         disabled={isReadOnly}
@@ -974,9 +981,9 @@
                           setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, [c3.key]: Number(e.target.value) } } }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="col-span-2 px-2 py-1.5 rounded border text-xs text-center font-mono bg-white"
+                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs text-center font-mono font-semibold bg-white"
                       />
-                      <div className="col-span-2 text-right font-mono text-xs font-bold">
+                      <div className="col-span-2 text-right font-mono text-xs font-bold text-slate-700">
                         {((c3.w * (Number(draft.tor.cat3[c3.key]) || 0)) / 100).toFixed(2)}
                       </div>
                     </div>
@@ -986,21 +993,21 @@
             </div>
 
             {/* Competency 20% */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="bg-blue-900 text-white px-5 py-3.5 flex justify-between items-center">
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-teal-100 shadow-sm overflow-hidden">
+              <div className="bg-gradient-to-r from-cyan-500 to-teal-600 text-white px-5 py-3.5 flex justify-between items-center">
                 <h3 className="font-bold text-sm">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
-                <span className="font-mono font-bold text-emerald-300">{calc.compNetScore.toFixed(2)} / 20</span>
+                <span className="font-mono font-bold text-amber-200 bg-white/15 px-2.5 py-0.5 rounded-lg">{calc.compNetScore.toFixed(2)} / 20</span>
               </div>
               <div className="p-5 space-y-2.5">
                 {COMPETENCY_TOPICS.map((t) => {
                   const lvl = Number(draft.competency[t.id]) || 1;
                   return (
-                    <div key={t.id} className="p-2.5 rounded-xl bg-slate-50 border space-y-1.5">
+                    <div key={t.id} className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2">
                       <div className="flex justify-between text-xs font-semibold">
-                        <span>{t.name}</span>
-                        <span className="font-mono text-blue-700">{COMPETENCY_SCORE_MAP[lvl]} คะแนน</span>
+                        <span className="text-slate-800">{t.name}</span>
+                        <span className="font-mono text-sky-600 font-bold">{COMPETENCY_SCORE_MAP[lvl]} คะแนน</span>
                       </div>
-                      <div className="grid grid-cols-5 gap-1">
+                      <div className="grid grid-cols-5 gap-1.5">
                         {[1, 2, 3, 4, 5].map((n) => (
                           <button
                             key={n}
@@ -1010,16 +1017,20 @@
                               setDraft((p) => ({ ...p, competency: { ...p.competency, [t.id]: n } }));
                               setHasUnsavedChanges(true);
                             }}
-                            className={`py-1 rounded text-xs font-bold border ${lvl === n ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-slate-600'}`}
+                            className={`py-1.5 rounded-lg text-xs font-bold border transition ${
+                              lvl === n
+                                ? 'bg-sky-500 text-white border-sky-600 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-sky-50'
+                            }`}
                           >
-                            {n} ({COMPETENCY_SCORE_MAP[n]})
+                            {n}
                           </button>
                         ))}
                       </div>
                     </div>
                   );
                 })}
-                <div className="bg-blue-50 p-3 rounded-xl text-xs font-semibold text-blue-900 flex justify-between">
+                <div className="bg-sky-50 border border-sky-100 p-3 rounded-xl text-xs font-semibold text-sky-900 flex justify-between">
                   <span>ผลรวม {calc.compRawSum} / 900</span>
                   <span>({calc.compRawSum} × 20) / 900 = {calc.compNetScore.toFixed(2)}</span>
                 </div>
@@ -1028,22 +1039,22 @@
           </div>
 
           {/* Sticky Footer */}
-          <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-300 shadow-lg z-30">
+          <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg z-30">
             <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div>
                   <span className="text-[11px] text-slate-500 block">TOR (80)</span>
-                  <span className="font-mono font-bold text-indigo-700">{calc.torNetScore.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-indigo-600">{calc.torNetScore.toFixed(2)}</span>
                 </div>
-                <span>+</span>
+                <span className="text-slate-300 font-bold">+</span>
                 <div>
                   <span className="text-[11px] text-slate-500 block">COM (20)</span>
-                  <span className="font-mono font-bold text-blue-700">{calc.compNetScore.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-teal-600">{calc.compNetScore.toFixed(2)}</span>
                 </div>
-                <span>=</span>
-                <div className="bg-slate-900 text-white px-3 py-1 rounded-xl">
-                  <span className="text-[10px] text-slate-400 block">SUM (100)</span>
-                  <span className="font-mono font-bold text-lg text-emerald-400">{calc.sumScore.toFixed(2)}</span>
+                <span className="text-slate-300 font-bold">=</span>
+                <div className="bg-gradient-to-r from-sky-500 to-indigo-600 text-white px-3.5 py-1 rounded-xl shadow-xs">
+                  <span className="text-[10px] text-sky-100 block">SUM (100)</span>
+                  <span className="font-mono font-bold text-lg text-white">{calc.sumScore.toFixed(2)}</span>
                 </div>
                 {diffScore !== null && (
                   <div className="text-xs font-mono font-bold">
@@ -1057,7 +1068,7 @@
                 <button
                   onClick={handleSaveClick}
                   disabled={isSyncing}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-sm font-bold shadow-sm transition"
                 >
                   {isSyncing ? 'กำลังบันทึก...' : hasUnsavedChanges ? '💾 บันทึกการเปลี่ยนแปลง*' : '💾 บันทึกผลการจำลอง'}
                 </button>
