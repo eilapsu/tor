@@ -42,7 +42,7 @@
     // ============================================================================
     // 1. CONFIGURATION: ใส่ URL ของ Google Apps Script Web App ตรงนี้
     // ============================================================================
-    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzBEHTBsm2B56O9F0KAFrXDS555UEfXIuAY2HvKPF40FEIvqYZV0XXds__VSz5Azquo/exec";
+    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx8nkBk_pWaqQANBxvT6iJz-32nb938ePgEt_FEQxqlZqngJj6XFpjqzSq2YgA39Vmp/exec";
 
     // ============================================================================
     // 2. CONSTANTS & CALCULATION LOGIC (TOR 80% + COMPETENCY 20%)
@@ -69,6 +69,12 @@
       { id: 'div-5', name: 'ศูนย์รับนักศึกษาและการทดสอบ' },
     ];
 
+    const INITIAL_EXECUTIVES = [
+      { id: 'exec-1', name: 'รศ.ดร.วิชัย รุ่งเรือง', position: 'ผู้อำนวยการสำนักการศึกษาและนวัตกรรมการเรียนรู้' },
+      { id: 'exec-2', name: 'ผศ.นภา สว่างวงศ์', position: 'รองผู้อำนวยการ' },
+      { id: 'exec-3', name: 'ดร.กิตติพงษ์ พัฒนาการ', position: 'ผู้ช่วยผู้อำนวยการ' },
+    ];
+
     const getGradeInfo = (sumScore) => {
       const score = Number(sumScore) || 0;
       if (score >= 90.0) return { label: 'ดีเด่น', badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300', dot: 'bg-emerald-500' };
@@ -90,7 +96,6 @@
       if (str.includes('T') && str.endsWith('Z')) {
         const d = new Date(str);
         if (!isNaN(d.getTime())) {
-          // บวกชดเชยเวลาไทย UTC+7
           const bkk = new Date(d.getTime() + 7 * 60 * 60 * 1000);
           const day = bkk.getUTCDate();
           const month = THAI_MONTHS_FULL[bkk.getUTCMonth()];
@@ -100,6 +105,14 @@
         }
       }
       return str;
+    };
+
+    // Helper: คลุมเลขทั้งหมดในช่องกรอกทันทีที่คลิกหรือ Tab เข้าไป
+    const handleAutoSelectInput = (e) => {
+      e.target.select();
+    };
+    const handlePreventMouseUpDeselect = (e) => {
+      e.preventDefault();
     };
 
     const calculateEvaluation = (evalRecord) => {
@@ -296,6 +309,7 @@
       const [currentUser, setCurrentUser] = useState(null);
       const [users, setUsers] = useState(INITIAL_USERS);
       const [divisions, setDivisions] = useState(INITIAL_DIVISIONS);
+      const [executives, setExecutives] = useState(INITIAL_EXECUTIVES);
       const [staffList, setStaffList] = useState(INITIAL_STAFF);
       const [cycles, setCycles] = useState(INITIAL_CYCLES);
       const [evaluations, setEvaluations] = useState(buildInitialEvaluations);
@@ -328,8 +342,6 @@
         const pos = String(r.position || '').trim();
         const divId = String(r.divisionId || '').trim();
 
-        // กรณี Backend เก่ายังไม่ถูก Deploy ใหม่ แล้วส่งข้อมูลแบบเลื่อนคอลัมน์มา:
-        // position ว่าง แต่ divisionId ดันเป็นชื่อเล่น และ isActive ดันเป็นชื่อตำแหน่ง
         if (nick === '' && pos === '' && divId !== '' && !divId.startsWith('div-')) {
           return {
             ...r,
@@ -349,6 +361,7 @@
           const data = await callGasApi(targetUrl, { action: 'GET_INITIAL_DATA' });
           if (data.success) {
             if (data.divisions?.length) setDivisions(data.divisions);
+            if (data.executives?.length) setExecutives(data.executives);
             if (data.staffList?.length) {
               setStaffList(data.staffList.map(normalizeStaffRow));
             }
@@ -616,6 +629,8 @@
               <AdminSettingsView
                 divisions={divisions}
                 setDivisions={setDivisions}
+                executives={executives}
+                setExecutives={setExecutives}
                 staffList={staffList}
                 setStaffList={setStaffList}
                 cycles={cycles}
@@ -660,13 +675,13 @@
             {/* Left Info */}
             <div className="lg:col-span-5 bg-gradient-to-br from-sky-600 via-indigo-600 to-blue-700 p-8 text-white flex flex-col justify-between">
               <div>
-                <div className="inline-flex px-4 py-2.5 rounded-2xl bg-white/20 backdrop-blur-xs items-center justify-center font-extrabold text-lg tracking-wider mb-6 shadow-sm">
+                <div className="inline-flex px-3.5 py-2 rounded-2xl bg-white/20 backdrop-blur-xs items-center justify-center font-extrabold text-base tracking-wider mb-6 shadow-sm">
                   EILA-TOR
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-bold leading-snug tracking-tight">
                   ระบบคำนวณคะแนน TOR &amp; Competency
                 </h1>
-                <p className="text-sky-100 text-sm sm:text-base font-medium mt-3">
+                <p className="mt-2.5 text-sm font-medium text-sky-100">
                   สำนักการศึกษาและนวัตกรรมการเรียนรู้
                 </p>
               </div>
@@ -778,7 +793,7 @@
     }
 
     // ============================================================================
-    // 8. DASHBOARD VIEW (รอบประเมิน "ปี 2569" + Sorting ทุกคอลัมน์ + Pagination 10/50/100)
+    // 8. DASHBOARD VIEW
     // ============================================================================
     function DashboardView({
       currentUser, divisions, staffList, cycles, evaluations,
@@ -788,7 +803,6 @@
     }) {
       const currentCycle = cycles.find((c) => c.yearBE === selectedYear) || cycles[0];
 
-      // Sorting & Pagination State สำหรับตารางสรุปคะแนนหน้าแรก
       const [dashSort, setDashSort] = useState({ key: 'sumScore', direction: 'desc' });
       const [dashPageSize, setDashPageSize] = useState(10);
       const [dashPage, setDashPage] = useState(1);
@@ -822,7 +836,7 @@
         const mapped = visibleStaff.map((st) => {
           const currEval = evaluations[`${selectedYear}_${st.id}`];
           const prevEval = evaluations[`${compareYear}_${st.id}`];
-          const isEvaluated = Boolean(currEval && Number(calculateEvaluation(currEval).sumScore) > 0);
+          const isEvaluated = Boolean(currEval);
           const currCalc = calculateEvaluation(currEval);
           const prevCalc = prevEval ? calculateEvaluation(prevEval) : null;
           const diff = prevCalc !== null ? Number((currCalc.sumScore - prevCalc.sumScore).toFixed(2)) : null;
@@ -853,7 +867,6 @@
         });
       }, [staffList, currentUser, filterDivision, searchQuery, evaluations, selectedYear, compareYear, divisions, currentCycle, dashSort]);
 
-      // Reset page เมื่อตัวกรองเปลี่ยน
       useEffect(() => {
         setDashPage(1);
       }, [selectedYear, filterDivision, searchQuery]);
@@ -865,40 +878,18 @@
 
       const stats = useMemo(() => {
         const count = rankedRows.length;
+        const evaluatedCount = rankedRows.filter((r) => r.isEvaluated).length;
+        const pendingCount = count - evaluatedCount;
         if (!count) return { count: 0, evaluatedCount: 0, pendingCount: 0, avgTor: '0.00', avgCom: '0.00', avgSum: '0.00', excellent: 0 };
-        const evaluatedCount = rankedRows.filter((r) => Boolean(evaluations[`${selectedYear}_${r.staff.id}`])).length;
-        const pendingCount = Math.max(0, count - evaluatedCount);
         const avgTor = (rankedRows.reduce((a, r) => a + r.currCalc.torNetScore, 0) / count).toFixed(2);
         const avgCom = (rankedRows.reduce((a, r) => a + r.currCalc.compNetScore, 0) / count).toFixed(2);
         const avgSum = (rankedRows.reduce((a, r) => a + r.currCalc.sumScore, 0) / count).toFixed(2);
         const excellent = rankedRows.filter((r) => r.currCalc.sumScore >= 90).length;
         return { count, evaluatedCount, pendingCount, avgTor, avgCom, avgSum, excellent };
-      }, [rankedRows, evaluations, selectedYear]);
+      }, [rankedRows]);
 
-      // ฟังก์ชันแปลงวันที่จาก Google Sheets (เช่น ISO String 2568-05-31T17:00:00.000Z) เป็นวันที่ไทยที่อ่านง่าย
-      const formatThaiPeriodDate = (rawDate, fallbackText) => {
-        if (!rawDate) return fallbackText;
-        const str = String(rawDate).trim();
-        if (str.includes('T') || /^\d{4}-\d{2}-\d{2}/.test(str)) {
-          const parsed = new Date(str);
-          if (!isNaN(parsed.getTime())) {
-            const thaiMonths = [
-              'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
-              'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
-            ];
-            const bkkDate = new Date(parsed.getTime() + 7 * 60 * 60 * 1000);
-            const day = bkkDate.getUTCDate();
-            const month = thaiMonths[bkkDate.getUTCMonth()];
-            let year = bkkDate.getUTCFullYear();
-            if (year < 2400) year += 543;
-            return `${day} ${month} ${year}`;
-          }
-        }
-        return str;
-      };
-
-      const displayStartDate = formatThaiPeriodDate(currentCycle?.startDate, `1 มิถุนายน ${selectedYear - 1}`);
-      const displayEndDate = formatThaiPeriodDate(currentCycle?.endDate, `31 พฤษภาคม ${selectedYear}`);
+      const formattedStartDate = formatThaiCycleDate(currentCycle?.startDate, `1 มิถุนายน ${selectedYear - 1}`);
+      const formattedEndDate = formatThaiCycleDate(currentCycle?.endDate, `31 พฤษภาคม ${selectedYear}`);
 
       const handleExportExcel = () => {
         const headers = ['ลำดับ', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'ตำแหน่ง', 'ฝ่ายงาน', `TOR(80) ปี ${selectedYear}`, `COM(20) ปี ${selectedYear}`, `SUM(100) ปี ${selectedYear}`, `DIFF (เทียบ ${compareYear})`, 'ระดับ'];
@@ -928,7 +919,9 @@
                   {currentCycle?.isLocked ? '🔒 ปิดรอบแล้ว (View Only)' : '🟢 รอบปัจจุบัน'}
                 </span>
               </div>
-              <p className="text-sm text-slate-500 mt-1">ช่วงเวลาการประเมิน: {displayStartDate} – {displayEndDate}</p>
+              <p className="text-sm text-slate-500 mt-1">
+                ช่วงเวลาการประเมิน: <span className="font-medium text-slate-700">{formattedStartDate} – {formattedEndDate}</span>
+              </p>
             </div>
             <div className="flex gap-2 print:hidden">
               <button onClick={handleExportExcel} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-xs transition">
@@ -940,7 +933,7 @@
             </div>
           </div>
 
-          {/* แถบตัวกรอง 3 คอลัมน์: รอบประเมิน (ปี 2569) | ฝ่ายงาน | ค้นหาชื่อ / ชื่อเล่น */}
+          {/* แถบตัวกรอง 3 คอลัมน์ */}
           <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4 print:hidden">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">รอบประเมิน</label>
@@ -994,7 +987,7 @@
               <div className="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span className="text-emerald-700 font-semibold">กรอกแล้ว {stats.evaluatedCount}</span>
                 <span className="text-slate-300">•</span>
-                <span className={`font-bold px-1.5 py-0.5 rounded ${stats.pendingCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
+                <span className={`font-bold px-1.5 py-0.5 rounded-md ${stats.pendingCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
                   ยังไม่กรอก {stats.pendingCount} คน
                 </span>
               </div>
@@ -1005,7 +998,7 @@
             <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-2xs"><p className="text-xs font-semibold text-emerald-800">ระดับดีเด่น (≥90)</p><p className="text-2xl font-bold text-emerald-700 mt-1">{stats.excellent} คน</p></div>
           </div>
 
-          {/* ตารางสรุปคะแนนพร้อม Sorting ทุกคอลัมน์ + Pagination (10/50/100) */}
+          {/* ตารางสรุปคะแนน */}
           <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -1123,12 +1116,10 @@
       const diffScore = prevCalc !== null ? Number((calc.sumScore - prevCalc.sumScore).toFixed(2)) : null;
       const grade = getGradeInfo(calc.sumScore);
 
-      // ฟังก์ชันช่วย Select All ตัวเลขในช่องกรอกอัตโนมัติเมื่อคลิกหรือโฟกัส
-      const handleSelectAllOnFocus = (e) => {
-        e.target.select();
-      };
-      const handlePreventMouseUpDeselect = (e) => {
-        e.preventDefault();
+      // ตัดเลขข้อเก่าที่ติดมากับข้อความ (เช่น "1.1 ข้อความ" -> "ข้อความ") เพื่อให้เลขข้อด้านหน้าแก้ไขไม่ได้และเรียงอัตโนมัติ
+      const stripItemPrefix = (title, catNum) => {
+        const regex = new RegExp(`^${catNum}\\.\\d+\\s*`);
+        return String(title || '').replace(regex, '');
       };
 
       const handleCopyFromPreviousYear = () => {
@@ -1144,23 +1135,11 @@
 
       const handleSaveClick = () => {
         if (!calc.isCat1Valid || !calc.isCat2Valid || !calc.isCat1Plus2Valid || !calc.isTotalWeightValid) {
-          return showToast(
-            'สัดส่วนน้ำหนัก TOR ไม่ถูกต้อง',
-            'error',
-            `หมวด 1 (${calc.cat1Weight}%) + หมวด 2 (${calc.cat2Weight}%) ต้องรวมกันได้ 80% (หมวด 1: 40-70%, หมวด 2: 10-40%)`
-          );
+          return showToast('สัดส่วน TOR หมวด 1 (40-70%) + หมวด 2 (10-40%) ต้องรวมกันได้ 80%', 'error');
         }
         onSave(selectedYear, staff.id, draft);
         setHasUnsavedChanges(false);
       };
-
-      const isWeightInvalid = !calc.isCat1Valid || !calc.isCat2Valid || !calc.isCat1Plus2Valid || !calc.isTotalWeightValid;
-      const weightErrorText =
-        calc.cat1Weight + calc.cat2Weight > 80
-          ? 'สัดส่วนน้ำหนักเกิน'
-          : calc.cat1Weight + calc.cat2Weight < 80
-          ? 'สัดส่วนน้ำหนักไม่ครบ 80%'
-          : 'สัดส่วนหมวด 1/2 ผิดเกณฑ์';
 
       if (!staff) return null;
 
@@ -1191,15 +1170,21 @@
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* TOR 80% */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-3.5 flex flex-wrap justify-between items-center gap-2 shrink-0">
-                <div className="flex items-center gap-2.5">
+              <div className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-3.5 flex flex-wrap justify-between items-center gap-2">
+                <div className="flex items-center gap-2.5 flex-wrap">
                   <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
-                  {isWeightInvalid && (
+                  {(!calc.isCat1Valid || !calc.isCat2Valid || !calc.isCat1Plus2Valid) && (
                     <span
-                      className="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white text-xs font-extrabold shadow-xs border border-rose-300 animate-pulse"
-                      title={`หมวด 1 (${calc.cat1Weight}%) + หมวด 2 (${calc.cat2Weight}%) ต้องรวมกันได้ 80% (หมวด 1: 40-70%, หมวด 2: 10-40%)`}
+                      className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-xs font-extrabold shadow-xs border border-rose-300"
+                      title={`หมวด 1 (${calc.cat1Weight}%) + หมวด 2 (${calc.cat2Weight}%) = ${calc.cat1Weight + calc.cat2Weight}% (ต้องรวมกันได้ 80%)`}
                     >
-                      {weightErrorText} ({calc.cat1Weight + calc.cat2Weight}%)
+                      {calc.cat1Weight + calc.cat2Weight > 80
+                        ? `สัดส่วนน้ำหนักเกิน (${calc.cat1Weight + calc.cat2Weight}%)`
+                        : !calc.isCat1Valid
+                        ? `หมวด 1 ต้องอยู่ระหว่าง 40-70%`
+                        : !calc.isCat2Valid
+                        ? `หมวด 2 ต้องอยู่ระหว่าง 10-40%`
+                        : `สัดส่วนน้ำหนักไม่ครบ (${calc.cat1Weight + calc.cat2Weight}% / 80%)`}
                     </span>
                   )}
                 </div>
@@ -1214,10 +1199,14 @@
                     {!isReadOnly && (
                       <button
                         onClick={() => {
-                          setDraft((p) => {
-                            const nextNo = p.tor.cat1.length + 1;
-                            return { ...p, tor: { ...p.tor, cat1: [...p.tor.cat1, { id: `t1-${Date.now()}`, title: `ผลงานประจำ ${nextNo}`, weight: 0, score: 80 }] } };
-                          });
+                          const nextNo = draft.tor.cat1.length + 1;
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat1: [...p.tor.cat1, { id: `t1-${Date.now()}`, title: `ผลงานประจำ ${nextNo}`, weight: 0, score: 80 }]
+                            }
+                          }));
                           setHasUnsavedChanges(true);
                         }}
                         className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
@@ -1226,33 +1215,41 @@
                       </button>
                     )}
                   </div>
-                  {draft.tor.cat1.map((item, idx) => {
-                    const cleanTitle = String(item.title || '').replace(/^1\.\d+\s*/, '');
-                    return (
-                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
-                        <div className="col-span-6 flex items-center bg-white rounded-lg border border-slate-300 overflow-hidden focus-within:ring-1 focus-within:ring-indigo-500">
-                          <span className="px-2.5 py-1.5 bg-slate-100 text-slate-600 font-mono font-bold text-xs border-r border-slate-200 select-none shrink-0">
-                            1.{idx + 1}
-                          </span>
-                          <input
-                            type="text"
-                            disabled={isReadOnly}
-                            value={cleanTitle}
-                            onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.map((x) => x.id === item.id ? { ...x, title: e.target.value } : x) } })); setHasUnsavedChanges(true); }}
-                            className="w-full px-2.5 py-1.5 bg-white text-xs outline-none disabled:bg-slate-50"
-                          />
-                        </div>
-                        <input type="number" disabled={isReadOnly} value={item.weight} onFocus={handleSelectAllOnFocus} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.map((x) => x.id === item.id ? { ...x, weight: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700" />
-                        <input type="number" disabled={isReadOnly} value={item.score} onFocus={handleSelectAllOnFocus} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.map((x) => x.id === item.id ? { ...x, score: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono" />
-                        <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
-                          <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
-                          {!isReadOnly && draft.tor.cat1.length > 1 && (
-                            <button onClick={() => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.filter((x) => x.id !== item.id) } })); setHasUnsavedChanges(true); }} className="text-rose-500 hover:text-rose-700 px-1">✕</button>
-                          )}
-                        </div>
+                  {draft.tor.cat1.map((item, idx) => (
+                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
+                      <div className="col-span-6 flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
+                        <span className="px-2.5 py-1.5 bg-slate-100 border-r border-slate-300 text-xs font-bold text-slate-600 select-none shrink-0">
+                          1.{idx + 1}
+                        </span>
+                        <input
+                          type="text"
+                          disabled={isReadOnly}
+                          value={stripItemPrefix(item.title, 1)}
+                          placeholder={`ผลงานประจำ ${idx + 1}`}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDraft((p) => ({
+                              ...p,
+                              tor: {
+                                ...p.tor,
+                                cat1: p.tor.cat1.map((x) => (x.id === item.id ? { ...x, title: val } : x))
+                              }
+                            }));
+                            setHasUnsavedChanges(true);
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-white text-xs outline-none"
+                        />
                       </div>
-                    );
-                  })}
+                      <input type="number" disabled={isReadOnly} value={item.weight} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.map((x) => x.id === item.id ? { ...x, weight: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700" />
+                      <input type="number" disabled={isReadOnly} value={item.score} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.map((x) => x.id === item.id ? { ...x, score: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono" />
+                      <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
+                        <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
+                        {!isReadOnly && draft.tor.cat1.length > 1 && (
+                          <button onClick={() => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.filter((x) => x.id !== item.id) } })); setHasUnsavedChanges(true); }} className="text-rose-500 hover:text-rose-700 px-1">✕</button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 {/* หมวด 2 */}
@@ -1262,10 +1259,14 @@
                     {!isReadOnly && (
                       <button
                         onClick={() => {
-                          setDraft((p) => {
-                            const nextNo = p.tor.cat2.length + 1;
-                            return { ...p, tor: { ...p.tor, cat2: [...p.tor.cat2, { id: `t2-${Date.now()}`, title: `ผลงานเชิงพัฒนา ${nextNo}`, weight: 0, score: 80 }] } };
-                          });
+                          const nextNo = draft.tor.cat2.length + 1;
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat2: [...p.tor.cat2, { id: `t2-${Date.now()}`, title: `ผลงานเชิงพัฒนา ${nextNo}`, weight: 0, score: 80 }]
+                            }
+                          }));
                           setHasUnsavedChanges(true);
                         }}
                         className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
@@ -1274,40 +1275,50 @@
                       </button>
                     )}
                   </div>
-                  {draft.tor.cat2.map((item, idx) => {
-                    const cleanTitle = String(item.title || '').replace(/^2\.\d+\s*/, '');
-                    return (
-                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
-                        <div className="col-span-6 flex items-center bg-white rounded-lg border border-slate-300 overflow-hidden focus-within:ring-1 focus-within:ring-indigo-500">
-                          <span className="px-2.5 py-1.5 bg-slate-100 text-slate-600 font-mono font-bold text-xs border-r border-slate-200 select-none shrink-0">
-                            2.{idx + 1}
-                          </span>
-                          <input
-                            type="text"
-                            disabled={isReadOnly}
-                            value={cleanTitle}
-                            onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.map((x) => x.id === item.id ? { ...x, title: e.target.value } : x) } })); setHasUnsavedChanges(true); }}
-                            className="w-full px-2.5 py-1.5 bg-white text-xs outline-none disabled:bg-slate-50"
-                          />
-                        </div>
-                        <input type="number" disabled={isReadOnly} value={item.weight} onFocus={handleSelectAllOnFocus} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.map((x) => x.id === item.id ? { ...x, weight: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700" />
-                        <input type="number" disabled={isReadOnly} value={item.score} onFocus={handleSelectAllOnFocus} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.map((x) => x.id === item.id ? { ...x, score: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono" />
-                        <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
-                          <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
-                          {!isReadOnly && draft.tor.cat2.length > 1 && (
-                            <button onClick={() => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.filter((x) => x.id !== item.id) } })); setHasUnsavedChanges(true); }} className="text-rose-500 hover:text-rose-700 px-1">✕</button>
-                          )}
-                        </div>
+                  {draft.tor.cat2.map((item, idx) => (
+                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
+                      <div className="col-span-6 flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
+                        <span className="px-2.5 py-1.5 bg-slate-100 border-r border-slate-300 text-xs font-bold text-slate-600 select-none shrink-0">
+                          2.{idx + 1}
+                        </span>
+                        <input
+                          type="text"
+                          disabled={isReadOnly}
+                          value={stripItemPrefix(item.title, 2)}
+                          placeholder={`ผลงานเชิงพัฒนา ${idx + 1}`}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDraft((p) => ({
+                              ...p,
+                              tor: {
+                                ...p.tor,
+                                cat2: p.tor.cat2.map((x) => (x.id === item.id ? { ...x, title: val } : x))
+                              }
+                            }));
+                            setHasUnsavedChanges(true);
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-white text-xs outline-none"
+                        />
                       </div>
-                    );
-                  })}
+                      <input type="number" disabled={isReadOnly} value={item.weight} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.map((x) => x.id === item.id ? { ...x, weight: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700" />
+                      <input type="number" disabled={isReadOnly} value={item.score} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.map((x) => x.id === item.id ? { ...x, score: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono" />
+                      <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
+                        <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
+                        {!isReadOnly && draft.tor.cat2.length > 1 && (
+                          <button onClick={() => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.filter((x) => x.id !== item.id) } })); setHasUnsavedChanges(true); }} className="text-rose-500 hover:text-rose-700 px-1">✕</button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 {/* หมวด 3 */}
                 <div className="space-y-2.5">
                   <h4 className="text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</h4>
-                  <div className="space-y-2 bg-sky-50/40 p-3 rounded-xl border border-sky-100">
-                    <div className="text-xs font-bold text-sky-900">
+
+                  {/* กลุ่ม 3.1 */}
+                  <div className="p-3 rounded-xl bg-sky-50/50 border border-sky-200/80 space-y-2">
+                    <div className="text-xs font-bold text-sky-900 px-1">
                       3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ
                     </div>
                     {[
@@ -1317,15 +1328,17 @@
                       <div key={row.key} className="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-sky-100 text-xs">
                         <div className="col-span-6 font-medium text-slate-700 pl-2">{row.label}</div>
                         <div className="col-span-2 text-center font-bold bg-sky-50 border border-sky-200 text-sky-700 py-1 rounded-lg">{row.weight}%</div>
-                        <input type="number" disabled={isReadOnly} value={draft.tor.cat3[row.key]} onFocus={handleSelectAllOnFocus} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, [row.key]: Number(e.target.value) } } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold" />
+                        <input type="number" disabled={isReadOnly} value={draft.tor.cat3[row.key]} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, [row.key]: Number(e.target.value) } } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold" />
                         <div className="col-span-2 text-right font-mono font-bold text-slate-700">{((row.weight * (Number(draft.tor.cat3[row.key]) || 0)) / 100).toFixed(2)}</div>
                       </div>
                     ))}
                   </div>
-                  <div className="grid grid-cols-12 gap-2 items-center bg-sky-50/60 p-2.5 rounded-xl border border-sky-100 text-xs">
+
+                  {/* ข้อ 3.2 */}
+                  <div className="grid grid-cols-12 gap-2 items-center bg-sky-50/60 p-3 rounded-xl border border-sky-200/80 text-xs">
                     <div className="col-span-6 font-bold text-sky-900">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</div>
                     <div className="col-span-2 text-center font-bold bg-white border border-sky-200 text-sky-700 py-1 rounded-lg">8%</div>
-                    <input type="number" disabled={isReadOnly} value={draft.tor.cat3.item32Score} onFocus={handleSelectAllOnFocus} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, item32Score: Number(e.target.value) } } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold" />
+                    <input type="number" disabled={isReadOnly} value={draft.tor.cat3.item32Score} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, item32Score: Number(e.target.value) } } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold" />
                     <div className="col-span-2 text-right font-mono font-bold text-slate-700">{((8 * (Number(draft.tor.cat3.item32Score) || 0)) / 100).toFixed(2)}</div>
                   </div>
                 </div>
@@ -1338,7 +1351,9 @@
                 <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
                 <span className="font-mono font-bold text-lg text-amber-100">{calc.compNetScore.toFixed(2)} / 20</span>
               </div>
-              <div className="px-5 pt-2.5 pb-1.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
+
+              {/* Legend แถบอธิบายสัญลักษณ์กรอบค่าคาดหวัง & คะแนนปีก่อนหน้า */}
+              <div className="px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3.5 h-3.5 rounded border-2 border-teal-500 bg-white inline-block"></span>
                   <span>กรอบค่าคาดหวัง (ระดับ 3)</span>
@@ -1346,31 +1361,34 @@
                 {prevEval && (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3.5 h-3.5 rounded border border-amber-400 bg-amber-100 inline-block"></span>
-                    <span>คะแนนเดิมปี {compareYear} (เมื่อมีการเปลี่ยนระดับ)</span>
+                    <span>คะแนนเดิมปี {compareYear} (เมื่อมีการปรับเปลี่ยน)</span>
                   </span>
                 )}
               </div>
-              <div className="p-4 flex-1 flex flex-col justify-between gap-2">
+
+              <div className="p-5 flex-1 flex flex-col justify-between gap-2.5">
                 {COMPETENCY_TOPICS.map((topic) => {
                   const lvl = Number(draft.competency[topic.id]) || 1;
-                  const prevLvl = prevEval?.competency ? Number(prevEval.competency[topic.id]) || null : null;
+                  const prevLvl = prevEval?.competency?.[topic.id] !== undefined
+                    ? Number(prevEval.competency[topic.id])
+                    : null;
                   const isChangedFromPrev = prevLvl !== null && prevLvl !== lvl;
                   const shortPrevYear = String(compareYear).slice(-2);
 
                   return (
-                    <div key={topic.id} className="px-3 py-2 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5">
+                    <div key={topic.id} className="p-2.5 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5">
                       <div className="flex justify-between items-center text-xs font-bold text-slate-800 gap-2">
-                        <span className="truncate">{topic.name}</span>
+                        <span>{topic.name}</span>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {isChangedFromPrev && (
                             <span
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
                                 lvl > prevLvl
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-300'
                               }`}
                             >
-                              เดิมปี {shortPrevYear}: {prevLvl} ({lvl > prevLvl ? `+${lvl - prevLvl}` : lvl - prevLvl})
+                              {lvl > prevLvl ? `▲ เพิ่มจาก ${prevLvl}` : `▼ ลดจาก ${prevLvl}`} (ปี {shortPrevYear})
                             </span>
                           )}
                           <span className="text-sky-600 font-mono">{COMPETENCY_SCORE_MAP[lvl]} คะแนน</span>
@@ -1382,19 +1400,18 @@
                           const isExpected = n === 3;
                           const isPrevScore = isChangedFromPrev && prevLvl === n;
 
-                          let btnStyle = 'bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 hover:border-sky-300';
+                          let btnClass = 'bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 hover:border-sky-300';
                           if (isSelected) {
-                            btnStyle = 'bg-sky-600 text-white border border-sky-700 shadow-2xs';
+                            btnClass = 'bg-sky-600 text-white border border-sky-700 shadow-2xs';
                           } else if (isPrevScore) {
-                            btnStyle = 'bg-amber-100 text-amber-900 border border-amber-400 font-extrabold';
+                            btnClass = 'bg-amber-100 text-amber-900 border border-amber-400 font-extrabold';
                           }
 
-                          // กรอบเน้นค่าคาดหวัง (ระดับ 3)
-                          const expectedFrame = isExpected
-                            ? isSelected
-                              ? 'ring-2 ring-teal-400 ring-offset-1'
-                              : 'border-2 !border-teal-500 ring-1 ring-teal-200'
-                            : '';
+                          if (isExpected) {
+                            btnClass += isSelected
+                              ? ' ring-2 ring-teal-400 border-2 border-teal-200'
+                              : ' border-2 border-teal-500 ring-1 ring-teal-200/70';
+                          }
 
                           return (
                             <button
@@ -1402,14 +1419,7 @@
                               type="button"
                               disabled={isReadOnly}
                               onClick={() => { setDraft((p) => ({ ...p, competency: { ...p.competency, [topic.id]: n } })); setHasUnsavedChanges(true); }}
-                              className={`relative py-1.5 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center leading-tight ${btnStyle} ${expectedFrame}`}
-                              title={
-                                isExpected
-                                  ? `ระดับ 3 (ค่าคาดหวัง)${isPrevScore ? ` • คะแนนเดิมปี ${compareYear}` : ''}`
-                                  : isPrevScore
-                                  ? `คะแนนเดิมปี ${compareYear}`
-                                  : `ระดับ ${n}`
-                              }
+                              className={`py-1.5 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center leading-tight min-h-[34px] ${btnClass}`}
                             >
                               <span>{n}</span>
                               {isPrevScore ? (
@@ -1417,7 +1427,7 @@
                                   ปี {shortPrevYear}
                                 </span>
                               ) : isExpected ? (
-                                <span className={`text-[9px] font-medium leading-none mt-0.5 ${isSelected ? 'text-teal-100' : 'text-teal-700'}`}>
+                                <span className={`text-[9px] font-semibold leading-none mt-0.5 ${isSelected ? 'text-teal-100' : 'text-teal-600'}`}>
                                   คาดหวัง
                                 </span>
                               ) : null}
@@ -1457,12 +1467,15 @@
               {!isReadOnly && (
                 <div className="flex items-center gap-3">
                   {hasUnsavedChanges && (
-                    <span className="inline-flex items-center gap-1.5 text-amber-600 text-xs sm:text-sm font-bold select-none">
-                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-                      <span>ยังไม่ได้บันทึก</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-amber-700 select-none">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                      ยังไม่ได้บันทึก
                     </span>
                   )}
-                  <button onClick={handleSaveClick} className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md transition">
+                  <button
+                    onClick={handleSaveClick}
+                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md transition"
+                  >
                     💾 บันทึกผล
                   </button>
                 </div>
@@ -1474,15 +1487,21 @@
     }
 
     // ============================================================================
-    // 10. ADMIN SETTINGS VIEW (จัดการฝ่าย, บุคลากร + ค้นหา + เรียงชื่อ ก-ฮ + Pagination 10/50/100)
+    // 10. ADMIN SETTINGS VIEW
     // ============================================================================
     function AdminSettingsView({
-      divisions, setDivisions, staffList, setStaffList, cycles, setCycles,
+      divisions, setDivisions, executives, setExecutives, staffList, setStaffList, cycles, setCycles,
       users, setUsers, evaluations, setEvaluations,
       syncAdminTableToCloud, onRepairStaffCloud, isSyncing, gasUrl, onSaveGasUrl, showToast,
     }) {
       const [activeTab, setActiveTab] = useState('STAFF');
       const [tempUrl, setTempUrl] = useState(gasUrl);
+
+      // --- State: จัดการผู้บริหารสำนักฯ ---
+      const [newExecName, setNewExecName] = useState('');
+      const [newExecPos, setNewExecPos] = useState('ผู้อำนวยการสำนักฯ');
+      const [editingExecId, setEditingExecId] = useState(null);
+      const [editExecForm, setEditExecForm] = useState({ name: '', position: '' });
 
       // --- State: จัดการฝ่าย ---
       const [newDivName, setNewDivName] = useState('');
@@ -1515,15 +1534,58 @@
       const [newUserName, setNewUserName] = useState('');
       const [newUserRole, setNewUserRole] = useState('DIVISION_HEAD');
       const [newUserDiv, setNewUserDiv] = useState(divisions[0]?.id || 'div-1');
+      const [userPageSize, setUserPageSize] = useState(10);
+      const [userPage, setUserPage] = useState(1);
+
+      // Inline Edit User State
       const [editingUserId, setEditingUserId] = useState(null);
       const [editUserForm, setEditUserForm] = useState({
         name: '', email: '', password: '', role: 'DIVISION_HEAD', divisionId: ''
       });
-      const [userPageSize, setUserPageSize] = useState(10);
-      const [userPage, setUserPage] = useState(1);
 
       // --- State: รอบการประเมิน ---
       const [newYearBE, setNewYearBE] = useState(2570);
+
+      // ==================== HANDLERS: ผู้บริหารสำนักฯ (EXECUTIVES) ====================
+      const syncExecRows = (list) => list.map((ex) => [ex.id, ex.name, ex.position || '']);
+
+      const handleAddExecutive = async (e) => {
+        e.preventDefault();
+        if (!newExecName.trim()) return;
+        const newEx = {
+          id: `exec-${Date.now()}`,
+          name: newExecName.trim(),
+          position: newExecPos.trim() || 'ผู้บริหารสำนักฯ',
+        };
+        const updated = [...executives, newEx];
+        setExecutives(updated);
+        await syncAdminTableToCloud('Executives', syncExecRows(updated));
+        setNewExecName('');
+        showToast(`เพิ่มผู้บริหาร "${newEx.name}" เรียบร้อยแล้ว`);
+      };
+
+      const startEditingExecutive = (ex) => {
+        setEditingExecId(ex.id);
+        setEditExecForm({ name: ex.name || '', position: ex.position || '' });
+      };
+
+      const handleSaveEditExecutive = async (id) => {
+        if (!editExecForm.name.trim()) return showToast('กรุณากรอกชื่อ-นามสกุลผู้บริหาร', 'error');
+        const updated = executives.map((ex) =>
+          ex.id === id ? { ...ex, name: editExecForm.name.trim(), position: editExecForm.position.trim() } : ex
+        );
+        setExecutives(updated);
+        await syncAdminTableToCloud('Executives', syncExecRows(updated));
+        setEditingExecId(null);
+        showToast('บันทึกการแก้ไขข้อมูลผู้บริหารเรียบร้อยแล้ว');
+      };
+
+      const handleDeleteExecutive = async (id) => {
+        const updated = executives.filter((ex) => ex.id !== id);
+        setExecutives(updated);
+        await syncAdminTableToCloud('Executives', syncExecRows(updated));
+        showToast('ลบรายชื่อผู้บริหารสำนักฯ เรียบร้อยแล้ว');
+      };
 
       // ==================== HANDLERS: ฝ่ายงาน (DIVISIONS) ====================
       const handleAddDivision = async (e) => {
@@ -1638,9 +1700,21 @@
       // ==================== HANDLERS: หัวหน้าฝ่าย & บัญชีผู้ใช้ (USERS) ====================
       const syncUserRows = (list) => list.map((u) => [u.id, u.email, u.password, u.name, u.role, u.divisionId || '']);
 
-      const handleSelectStaffPresetForUser = (staffId) => {
-        setNewUserStaffPreset(staffId);
-        if (!staffId) return;
+      const handleSelectStaffPresetForUser = (presetValue) => {
+        setNewUserStaffPreset(presetValue);
+        if (!presetValue) return;
+
+        if (presetValue.startsWith('exec:')) {
+          const execId = presetValue.replace('exec:', '');
+          const foundExec = executives.find((ex) => ex.id === execId);
+          if (foundExec) {
+            setNewUserRole('EXECUTIVE');
+            setNewUserName(`${foundExec.name}${foundExec.position ? ` (${foundExec.position})` : ''}`);
+          }
+          return;
+        }
+
+        const staffId = presetValue.replace('staff:', '');
         const foundStaff = staffList.find((s) => s.id === staffId);
         if (foundStaff) {
           const roleSuffix =
@@ -1807,7 +1881,7 @@
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200">
             <h2 className="text-xl font-bold text-slate-900">⚙️ ตั้งค่าระบบหลังบ้าน (Admin Control Panel)</h2>
-            <p className="text-sm text-slate-500 mt-1">จัดการรายชื่อฝ่ายงาน บุคลากร กำหนดสิทธิ์หัวหน้าฝ่าย และรอบการประเมิน</p>
+            <p className="text-sm text-slate-500 mt-1">จัดการรายชื่อฝ่ายงาน ผู้บริหาร บุคลากร กำหนดสิทธิ์ผู้ใช้งาน และรอบการประเมิน</p>
 
             <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-slate-100">
               <button
@@ -1815,6 +1889,12 @@
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'STAFF' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
                 👥 บุคลากรแต่ละฝ่าย ({staffList.length})
+              </button>
+              <button
+                onClick={() => setActiveTab('EXECUTIVES')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'EXECUTIVES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+              >
+                🎖️ ผู้บริหารสำนักฯ ({executives.length})
               </button>
               <button
                 onClick={() => setActiveTab('DIVISIONS')}
@@ -1826,13 +1906,13 @@
                 onClick={() => setActiveTab('HEADS_USERS')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'HEADS_USERS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                🔑 ตั้งค่าหัวหน้าฝ่าย & สิทธิ์ผู้ใช้ ({users.length})
+                🔑 ตั้งค่าหัวหน้าฝ่าย &amp; สิทธิ์ผู้ใช้ ({users.length})
               </button>
               <button
                 onClick={() => setActiveTab('CYCLES')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'CYCLES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                📅 รอบปีประเมิน & API
+                📅 รอบปีประเมิน &amp; API
               </button>
             </div>
           </div>
@@ -2078,6 +2158,125 @@
             </div>
           )}
 
+          {/* TAB: ผู้บริหารสำนักฯ (ผอ., รอง ผอ., ผู้ช่วย ผอ.) */}
+          {activeTab === 'EXECUTIVES' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form onSubmit={handleAddExecutive} className="lg:col-span-5 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-4 h-fit">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">+ เพิ่มรายชื่อผู้บริหารสำนักฯ</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    บันทึกฐานข้อมูล ผอ., รอง ผอ., ผู้ช่วย ผอ. (ไม่นำไปรวมในตารางประเมินคะแนนบุคลากร)
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="เช่น รศ.ดร.วิชัย รุ่งเรือง"
+                    value={newExecName}
+                    onChange={(e) => setNewExecName(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่งบริหาร *</label>
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {['ผู้อำนวยการสำนักฯ', 'รองผู้อำนวยการ', 'ผู้ช่วยผู้อำนวยการ'].map((presetPos) => (
+                      <button
+                        key={presetPos}
+                        type="button"
+                        onClick={() => setNewExecPos(presetPos)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                          newExecPos === presetPos
+                            ? 'bg-amber-100 text-amber-900 border-amber-400'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {presetPos}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    placeholder="ระบุตำแหน่งบริหาร..."
+                    value={newExecPos}
+                    onChange={(e) => setNewExecPos(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-2xs transition">
+                  + บันทึกรายชื่อผู้บริหาร
+                </button>
+              </form>
+
+              <div className="lg:col-span-7 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-3">
+                <h3 className="text-base font-bold text-slate-900">ทำเนียบผู้บริหารสำนักฯ ({executives.length} ท่าน)</h3>
+                {executives.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-slate-400">
+                    ยังไม่มีรายชื่อผู้บริหารสำนักฯ
+                  </div>
+                ) : (
+                  executives.map((ex, idx) => (
+                    <div key={ex.id} className="p-4 rounded-xl bg-amber-50/40 border border-amber-200/80 flex items-center justify-between gap-3">
+                      {editingExecId === ex.id ? (
+                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                          <input
+                            type="text"
+                            value={editExecForm.name}
+                            onChange={(e) => setEditExecForm({ ...editExecForm, name: e.target.value })}
+                            placeholder="ชื่อ-นามสกุล"
+                            className="sm:col-span-5 px-3 py-1.5 rounded-lg border border-sky-400 text-xs font-semibold bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={editExecForm.position}
+                            onChange={(e) => setEditExecForm({ ...editExecForm, position: e.target.value })}
+                            placeholder="ตำแหน่งบริหาร"
+                            className="sm:col-span-4 px-3 py-1.5 rounded-lg border border-sky-400 text-xs bg-white"
+                          />
+                          <div className="sm:col-span-3 flex justify-end gap-1">
+                            <button onClick={() => handleSaveEditExecutive(ex.id)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">
+                              💾 บันทึก
+                            </button>
+                            <button onClick={() => setEditingExecId(null)} className="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">
+                              ยกเลิก
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-amber-700">#{idx + 1}</span>
+                              <span className="font-bold text-slate-900 text-sm">{ex.name}</span>
+                            </div>
+                            <div className="text-xs text-slate-600 mt-0.5 pl-6">{ex.position}</div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              onClick={() => startEditingExecutive(ex)}
+                              className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                            >
+                              ✏️ แก้ไข
+                            </button>
+                            <button
+                              onClick={() => handleDeleteExecutive(ex.id)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold"
+                            >
+                              🗑️ ลบ
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
           {/* TAB 2: จัดการชื่อฝ่าย */}
           {activeTab === 'DIVISIONS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -2184,21 +2383,32 @@
                   <h3 className="text-base font-bold text-slate-900">+ เพิ่มบัญชีผู้ใช้งานใหม่</h3>
                   <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5">
                     <label className="block text-[11px] font-bold text-sky-900">
-                      ✨ เลือกดึงชื่อจากบุคลากรในระบบ (สำหรับ ผอ./รองฯ ให้เว้นว่างแล้วพิมพ์ด้านล่าง)
+                      ✨ เลือกดึงรายชื่อจากฐานข้อมูลในระบบ (ผู้บริหารสำนักฯ / บุคลากร)
                     </label>
                     <select
                       value={newUserStaffPreset}
                       onChange={(e) => handleSelectStaffPresetForUser(e.target.value)}
                       className="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white text-xs text-slate-700"
                     >
-                      <option value="">-- พิมพ์ชื่อเอง (เช่น ผอ. / รอง ผอ. / บุคคลภายนอก) --</option>
-                      {[...staffList]
-                        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'))
-                        .map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} {s.nickname ? `(${s.nickname})` : ''} — {divisions.find((d) => d.id === s.divisionId)?.name || ''}
-                          </option>
-                        ))}
+                      <option value="">-- เลือกรายชื่อ หรือ พิมพ์เองด้านล่าง --</option>
+                      {executives.length > 0 && (
+                        <optgroup label="🎖️ ผู้บริหารสำนักฯ (ผอ. / รอง ผอ. / ผู้ช่วย ผอ.)">
+                          {executives.map((ex) => (
+                            <option key={ex.id} value={`exec:${ex.id}`}>
+                              {ex.name} ({ex.position})
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <optgroup label="👥 บุคลากรในฝ่ายงาน">
+                        {[...staffList]
+                          .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'))
+                          .map((s) => (
+                            <option key={s.id} value={`staff:${s.id}`}>
+                              {s.name} {s.nickname ? `(${s.nickname})` : ''} — {divisions.find((d) => d.id === s.divisionId)?.name || ''}
+                            </option>
+                          ))}
+                      </optgroup>
                     </select>
                   </div>
                   <div>
@@ -2242,7 +2452,7 @@
                         <tr className="bg-slate-100 border-b text-slate-600 font-bold">
                           <th className="py-3 px-4">ชื่อผู้ใช้งาน</th>
                           <th className="py-3 px-4">อีเมล / รหัสผ่าน</th>
-                          <th className="py-3 px-4">สิทธิ์ & ฝ่ายที่ดูแล</th>
+                          <th className="py-3 px-4">สิทธิ์ &amp; ฝ่ายที่ดูแล</th>
                           <th className="py-3 px-4 text-center">จัดการ</th>
                         </tr>
                       </thead>
