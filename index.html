@@ -653,12 +653,15 @@
             {/* Left Info */}
             <div className="lg:col-span-5 bg-gradient-to-br from-sky-600 via-indigo-600 to-blue-700 p-8 text-white flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center font-bold text-xl mb-6 shadow-sm">
-                  TOR
+                <div className="inline-flex px-4 py-2.5 rounded-2xl bg-white/20 backdrop-blur-xs items-center justify-center font-extrabold text-lg tracking-wider mb-6 shadow-sm">
+                  EILA-TOR
                 </div>
-                <h1 className="text-3xl font-bold leading-snug tracking-tight">
-                  ระบบคำนวณ TOR
+                <h1 className="text-2xl sm:text-3xl font-bold leading-snug tracking-tight">
+                  ระบบคำนวณคะแนน TOR &amp; Competency
                 </h1>
+                <p className="text-sky-100 text-sm sm:text-base font-medium mt-3">
+                  สำนักการศึกษาและนวัตกรรมการเรียนรู้
+                </p>
               </div>
               <div className="mt-8 pt-6 border-t border-white/20 text-xs text-sky-100">
                 <p>• รอบการประเมิน: 1 มิถุนายน – 31 พฤษภาคม</p>
@@ -1061,7 +1064,7 @@
                               onClick={() => onOpenSimulator(row.staff.id)}
                               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${canEdit ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-2xs' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}`}
                             >
-                              {canEdit ? 'จำลองคะแนน' : 'ดูรายละเอียด'}
+                              {canEdit ? 'คำนวณคะแนน' : 'ดูรายละเอียด'}
                             </button>
                           </td>
                         </tr>
