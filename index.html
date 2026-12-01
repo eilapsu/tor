@@ -33,7 +33,7 @@
     // ============================================================================
     // 1. CONFIGURATION: ใส่ URL ของ Google Apps Script Web App ตรงนี้
     // ============================================================================
-    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx7kNnBfGAB5pfsoBsHoc0avERe-cwYqQVxJANQ6Mg9ZQhGzTBAc1eaJ7oyCZeiZuAZ/exec";
+    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzBEHTBsm2B56O9F0KAFrXDS555UEfXIuAY2HvKPF40FEIvqYZV0XXds__VSz5Azquo/exec";
 
     // ============================================================================
     // 2. CONSTANTS & CALCULATION LOGIC (TOR 80% + COMPETENCY 20%)
@@ -288,6 +288,26 @@
         showToast(cleaned ? 'บันทึก Google Apps Script URL เรียบร้อยแล้ว' : 'เปลี่ยนเป็นโหมดทดสอบ (Local Demo)');
       };
 
+      // ฟังก์ชันช่วยแปลงแถวข้อมูลบุคลากร (รองรับทั้งข้อมูลปกติและข้อมูลที่คอลัมน์เลื่อน)
+      const normalizeStaffRow = (r) => {
+        const nick = String(r.nickname || '').trim();
+        const pos = String(r.position || '').trim();
+        const divId = String(r.divisionId || '').trim();
+
+        // กรณี Backend เก่ายังไม่ถูก Deploy ใหม่ แล้วส่งข้อมูลแบบเลื่อนคอลัมน์มา:
+        // position ว่าง แต่ divisionId ดันเป็นชื่อเล่น และ isActive ดันเป็นชื่อตำแหน่ง
+        if (nick === '' && pos === '' && divId !== '' && !divId.startsWith('div-')) {
+          return {
+            ...r,
+            nickname: divId,
+            position: typeof r.isActive === 'string' && r.isActive.toUpperCase() !== 'TRUE' && r.isActive.toUpperCase() !== 'FALSE' ? r.isActive : '',
+            divisionId: 'div-1',
+            isActive: false
+          };
+        }
+        return r;
+      };
+
       const loadCloudData = async (targetUrl) => {
         if (!targetUrl) return;
         setIsSyncing(true);
@@ -295,7 +315,9 @@
           const data = await callGasApi(targetUrl, { action: 'GET_INITIAL_DATA' });
           if (data.success) {
             if (data.divisions?.length) setDivisions(data.divisions);
-            if (data.staffList?.length) setStaffList(data.staffList);
+            if (data.staffList?.length) {
+              setStaffList(data.staffList.map(normalizeStaffRow));
+            }
             if (data.cycles?.length) {
               setCycles(data.cycles);
               const curr = data.cycles.find((c) => c.isCurrent);
@@ -306,6 +328,24 @@
           }
         } catch (err) {
           showToast('ไม่สามารถดึงข้อมูลจาก Google Sheets ได้: ' + err.message, 'error');
+        } finally {
+          setIsSyncing(false);
+        }
+      };
+
+      const handleRepairStaffCloud = async () => {
+        if (!gasUrl) return showToast('กรุณาเชื่อมต่อ Google Apps Script URL ก่อน', 'error');
+        setIsSyncing(true);
+        try {
+          const res = await callGasApi(gasUrl, { action: 'REPAIR_STAFF_SHEET' });
+          if (res.success) {
+            await loadCloudData(gasUrl);
+            showToast(`ซ่อมแซมและจัดเรียงคอลัมน์ชีต Staff จำนวน ${res.repairedCount || 0} รายการเรียบร้อยแล้ว`);
+          } else {
+            showToast('ซ่อมแซมไม่สำเร็จ: ' + (res.error || 'กรุณา Deploy code.gs เวอร์ชันล่าสุด'), 'error');
+          }
+        } catch (err) {
+          showToast('เกิดข้อผิดพลาดในการซ่อมแซมชีต: ' + err.message, 'error');
         } finally {
           setIsSyncing(false);
         }
@@ -514,6 +554,8 @@
                 evaluations={evaluations}
                 setEvaluations={setEvaluations}
                 syncAdminTableToCloud={syncAdminTableToCloud}
+                onRepairStaffCloud={handleRepairStaffCloud}
+                isSyncing={isSyncing}
                 gasUrl={gasUrl}
                 onSaveGasUrl={saveGasUrl}
                 showToast={showToast}
@@ -1189,7 +1231,7 @@
     function AdminSettingsView({
       divisions, setDivisions, staffList, setStaffList, cycles, setCycles,
       users, setUsers, evaluations, setEvaluations,
-      syncAdminTableToCloud, gasUrl, onSaveGasUrl, showToast,
+      syncAdminTableToCloud, onRepairStaffCloud, isSyncing, gasUrl, onSaveGasUrl, showToast,
     }) {
       const [activeTab, setActiveTab] = useState('STAFF');
       const [tempUrl, setTempUrl] = useState(gasUrl);
@@ -1492,7 +1534,20 @@
           {activeTab === 'STAFF' && (
             <div className="space-y-6">
               <form onSubmit={handleAddStaff} className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4">
-                <h3 className="text-sm font-bold text-slate-900">+ เพิ่มบุคลากรใหม่</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">+ เพิ่มบุคลากรใหม่</h3>
+                  {gasUrl && (
+                    <button
+                      type="button"
+                      disabled={isSyncing}
+                      onClick={onRepairStaffCloud}
+                      className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition"
+                      title="จัดเรียงหัวตารางและคอลัมน์ในชีต Staff ของ Google Sheets ให้ตรง 7 คอลัมน์"
+                    >
+                      🔧 ซ่อมแซมโครงสร้างชีต Staff (Google Sheets)
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
