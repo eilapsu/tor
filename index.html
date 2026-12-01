@@ -42,7 +42,7 @@
     // ============================================================================
     // 1. CONFIGURATION: ใส่ URL ของ Google Apps Script Web App ตรงนี้
     // ============================================================================
-    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx8nkBk_pWaqQANBxvT6iJz-32nb938ePgEt_FEQxqlZqngJj6XFpjqzSq2YgA39Vmp/exec";
+    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbweMB4J4CzoRc06zwzVE8Ygvq6Ud4xhIl6LeXddfnfTR6LRr8-MKqrhz3Wca-6nZYAE/exec";
 
     // ============================================================================
     // 2. CONSTANTS & CALCULATION LOGIC (TOR 80% + COMPETENCY 20%)
@@ -169,15 +169,15 @@
     // 3. INITIAL DATA (LOCAL DEMO FALLBACK)
     // ============================================================================
     const INITIAL_USERS = [
-      { id: 'u-admin', email: 'admin@university.ac.th', password: 'password123', name: 'ดร.สมชาย ใจดี (ผู้ดูแลระบบ)', role: 'ADMIN', divisionId: null },
-      { id: 'u-exec1', email: 'director@university.ac.th', password: 'password123', name: 'รศ.ดร.วิชัย รุ่งเรือง (ผู้อำนวยการสำนักฯ)', role: 'EXECUTIVE', divisionId: null },
-      { id: 'u-exec2', email: 'vicedirector@university.ac.th', password: 'password123', name: 'ผศ.นภา สว่างวงศ์ (รองผู้อำนวยการ)', role: 'EXECUTIVE', divisionId: null },
-      { id: 'u-hr1', email: 'hr@university.ac.th', password: 'password123', name: 'นางสาวสุภาพร บุคคล (เจ้าหน้าที่บุคคล HR)', role: 'HR', divisionId: null },
-      { id: 'u-head1', email: 'head1@university.ac.th', password: 'password123', name: 'นางสาวกานดา พัฒนา (หัวหน้าฝ่ายบริหารและการจัดการ)', role: 'DIVISION_HEAD', divisionId: 'div-1' },
-      { id: 'u-head2', email: 'head2@university.ac.th', password: 'password123', name: 'นายธนพล เทคโนโลยี (หัวหน้าฝ่ายเทคโนโลยีฯ)', role: 'DIVISION_HEAD', divisionId: 'div-2' },
-      { id: 'u-head3', email: 'head3@university.ac.th', password: 'password123', name: 'นายเอกชัย ศึกษา (หัวหน้าฝ่ายพัฒนาการจัดการศึกษา)', role: 'DIVISION_HEAD', divisionId: 'div-3' },
-      { id: 'u-head4', email: 'head4@university.ac.th', password: 'password123', name: 'นางสาวศิริพร ทะเบียน (หัวหน้าฝ่ายทะเบียนและประมวลผล)', role: 'DIVISION_HEAD', divisionId: 'div-4' },
-      { id: 'u-head5', email: 'head5@university.ac.th', password: 'password123', name: 'นางพิมพ์ใจ ทดสอบ (หัวหน้าศูนย์รับนักศึกษาและการทดสอบ)', role: 'DIVISION_HEAD', divisionId: 'div-5' },
+      { id: 'u-admin', email: 'admin@university.ac.th', password: 'password123', name: 'ดร.สมชาย ใจดี (ผู้ดูแลระบบ)', role: 'ADMIN', divisionId: null, canEditScore: true },
+      { id: 'u-exec1', email: 'director@university.ac.th', password: 'password123', name: 'รศ.ดร.วิชัย รุ่งเรือง (ผู้อำนวยการสำนักฯ)', role: 'EXECUTIVE', divisionId: null, canEditScore: false },
+      { id: 'u-exec2', email: 'vicedirector@university.ac.th', password: 'password123', name: 'ผศ.นภา สว่างวงศ์ (รองผู้อำนวยการ)', role: 'EXECUTIVE', divisionId: null, canEditScore: false },
+      { id: 'u-hr1', email: 'hr@university.ac.th', password: 'password123', name: 'นางสาวสุภาพร บุคคล (เจ้าหน้าที่บุคคล HR)', role: 'HR', divisionId: null, canEditScore: false },
+      { id: 'u-head1', email: 'head1@university.ac.th', password: 'password123', name: 'นางสาวกานดา พัฒนา (หัวหน้าฝ่ายบริหารและการจัดการ)', role: 'DIVISION_HEAD', divisionId: 'div-1', canEditScore: true },
+      { id: 'u-head2', email: 'head2@university.ac.th', password: 'password123', name: 'นายธนพล เทคโนโลยี (หัวหน้าฝ่ายเทคโนโลยีฯ)', role: 'DIVISION_HEAD', divisionId: 'div-2', canEditScore: true },
+      { id: 'u-head3', email: 'head3@university.ac.th', password: 'password123', name: 'นายเอกชัย ศึกษา (หัวหน้าฝ่ายพัฒนาการจัดการศึกษา)', role: 'DIVISION_HEAD', divisionId: 'div-3', canEditScore: true },
+      { id: 'u-head4', email: 'head4@university.ac.th', password: 'password123', name: 'นางสาวศิริพร ทะเบียน (หัวหน้าฝ่ายทะเบียนและประมวลผล)', role: 'DIVISION_HEAD', divisionId: 'div-4', canEditScore: true },
+      { id: 'u-head5', email: 'head5@university.ac.th', password: 'password123', name: 'นางพิมพ์ใจ ทดสอบ (หัวหน้าศูนย์รับนักศึกษาและการทดสอบ)', role: 'DIVISION_HEAD', divisionId: 'div-5', canEditScore: true },
     ];
 
     const INITIAL_STAFF = [
@@ -542,9 +542,9 @@
                     {currentUser.role === 'ADMIN'
                       ? 'ผู้ดูแลระบบ (Admin)'
                       : currentUser.role === 'EXECUTIVE'
-                      ? 'ผู้บริหารระดับสูง'
+                      ? `ผู้บริหารระดับสูง (${currentUser.canEditScore ? 'แก้ไขคะแนนได้' : 'ดูอย่างเดียว'})`
                       : currentUser.role === 'HR'
-                      ? 'เจ้าหน้าที่บุคคล (HR • ดูอย่างเดียว)'
+                      ? `เจ้าหน้าที่บุคคล HR (${currentUser.canEditScore ? 'แก้ไขคะแนนได้' : 'ดูอย่างเดียว'})`
                       : 'หัวหน้าฝ่าย'}
                   </span>
                 </div>
@@ -1038,7 +1038,11 @@
                     </tr>
                   ) : (
                     paginatedDashRows.map((row, idx) => {
-                      const canEdit = !currentCycle?.isLocked && (currentUser.role === 'ADMIN' || (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId === row.staff.divisionId));
+                      const canEdit =
+                        !currentCycle?.isLocked &&
+                        (currentUser.role === 'ADMIN' ||
+                          (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId === row.staff.divisionId) ||
+                          ((currentUser.role === 'EXECUTIVE' || currentUser.role === 'HR') && Boolean(currentUser.canEditScore)));
                       const displayIndex = (dashPage - 1) * dashPageSize + idx + 1;
                       return (
                         <tr key={row.staff.id} className="hover:bg-slate-50">
@@ -1096,8 +1100,7 @@
       const currentCycle = cycles.find((c) => c.yearBE === selectedYear) || cycles[0];
       const isReadOnly =
         currentCycle?.isLocked ||
-        currentUser.role === 'EXECUTIVE' ||
-        currentUser.role === 'HR' ||
+        ((currentUser.role === 'EXECUTIVE' || currentUser.role === 'HR') && !currentUser.canEditScore) ||
         (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId !== staff?.divisionId);
 
       const initialRecord = useMemo(() => {
@@ -1534,13 +1537,14 @@
       const [newUserName, setNewUserName] = useState('');
       const [newUserRole, setNewUserRole] = useState('DIVISION_HEAD');
       const [newUserDiv, setNewUserDiv] = useState(divisions[0]?.id || 'div-1');
+      const [newUserCanEditScore, setNewUserCanEditScore] = useState(false);
       const [userPageSize, setUserPageSize] = useState(10);
       const [userPage, setUserPage] = useState(1);
 
       // Inline Edit User State
       const [editingUserId, setEditingUserId] = useState(null);
       const [editUserForm, setEditUserForm] = useState({
-        name: '', email: '', password: '', role: 'DIVISION_HEAD', divisionId: ''
+        name: '', email: '', password: '', role: 'DIVISION_HEAD', divisionId: '', canEditScore: false
       });
 
       // --- State: รอบการประเมิน ---
@@ -1698,7 +1702,16 @@
       };
 
       // ==================== HANDLERS: หัวหน้าฝ่าย & บัญชีผู้ใช้ (USERS) ====================
-      const syncUserRows = (list) => list.map((u) => [u.id, u.email, u.password, u.name, u.role, u.divisionId || '']);
+      const syncUserRows = (list) =>
+        list.map((u) => [
+          u.id,
+          u.email,
+          u.password,
+          u.name,
+          u.role,
+          u.divisionId || '',
+          u.role === 'ADMIN' || u.role === 'DIVISION_HEAD' ? true : Boolean(u.canEditScore),
+        ]);
 
       const handleSelectStaffPresetForUser = (presetValue) => {
         setNewUserStaffPreset(presetValue);
@@ -1709,6 +1722,7 @@
           const foundExec = executives.find((ex) => ex.id === execId);
           if (foundExec) {
             setNewUserRole('EXECUTIVE');
+            setNewUserCanEditScore(false);
             setNewUserName(`${foundExec.name}${foundExec.position ? ` (${foundExec.position})` : ''}`);
           }
           return;
@@ -1734,6 +1748,8 @@
         if (users.some((u) => u.email.toLowerCase() === newUserEmail.trim().toLowerCase())) {
           return showToast('อีเมลนี้มีอยู่ในระบบแล้ว', 'error');
         }
+        const effectiveCanEdit =
+          newUserRole === 'ADMIN' || newUserRole === 'DIVISION_HEAD' ? true : Boolean(newUserCanEditScore);
         const newU = {
           id: `u-${Date.now()}`,
           email: newUserEmail.trim(),
@@ -1741,6 +1757,7 @@
           name: newUserName.trim(),
           role: newUserRole,
           divisionId: newUserRole === 'DIVISION_HEAD' ? newUserDiv : null,
+          canEditScore: effectiveCanEdit,
         };
         const updated = [...users, newU];
         setUsers(updated);
@@ -1748,6 +1765,7 @@
         setNewUserStaffPreset('');
         setNewUserEmail('');
         setNewUserName('');
+        setNewUserCanEditScore(false);
         showToast('สร้างบัญชีผู้ใช้งานและกำหนดสิทธิ์เรียบร้อยแล้ว');
       };
 
@@ -1759,6 +1777,7 @@
           password: u.password || 'password123',
           role: u.role || 'DIVISION_HEAD',
           divisionId: u.divisionId || divisions[0]?.id || 'div-1',
+          canEditScore: u.role === 'ADMIN' || u.role === 'DIVISION_HEAD' ? true : Boolean(u.canEditScore),
         });
       };
 
@@ -1766,18 +1785,21 @@
         if (!editUserForm.name.trim() || !editUserForm.email.trim()) {
           return showToast('กรุณากรอกชื่อและอีเมลให้ครบถ้วน', 'error');
         }
-        const updated = users.map((u) =>
-          u.id === id
-            ? {
-                ...u,
-                name: editUserForm.name.trim(),
-                email: editUserForm.email.trim(),
-                password: editUserForm.password.trim() || u.password,
-                role: u.role === 'ADMIN' ? 'ADMIN' : editUserForm.role,
-                divisionId: editUserForm.role === 'DIVISION_HEAD' ? editUserForm.divisionId : null,
-              }
-            : u
-        );
+        const updated = users.map((u) => {
+          if (u.id !== id) return u;
+          const finalRole = u.role === 'ADMIN' ? 'ADMIN' : editUserForm.role;
+          const finalCanEdit =
+            finalRole === 'ADMIN' || finalRole === 'DIVISION_HEAD' ? true : Boolean(editUserForm.canEditScore);
+          return {
+            ...u,
+            name: editUserForm.name.trim(),
+            email: editUserForm.email.trim(),
+            password: editUserForm.password.trim() || u.password,
+            role: finalRole,
+            divisionId: finalRole === 'DIVISION_HEAD' ? editUserForm.divisionId : null,
+            canEditScore: finalCanEdit,
+          };
+        });
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
         setEditingUserId(null);
@@ -2413,13 +2435,36 @@
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">บทบาทสิทธิ์ (Role)</label>
-                    <select value={newUserRole} onChange={(e) => setNewUserRole(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-xs bg-white font-semibold">
+                    <select
+                      value={newUserRole}
+                      onChange={(e) => {
+                        const r = e.target.value;
+                        setNewUserRole(r);
+                        if (r === 'EXECUTIVE' || r === 'HR') setNewUserCanEditScore(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border text-xs bg-white font-semibold"
+                    >
                       <option value="DIVISION_HEAD">หัวหน้าฝ่าย (กรอกคะแนนเฉพาะฝ่ายตน)</option>
-                      <option value="EXECUTIVE">ผู้บริหาร ผอ. / รอง ผอ. (ดูภาพรวมทุกฝ่าย Read-Only)</option>
-                      <option value="HR">เจ้าหน้าที่บุคคล HR (ดูภาพรวมทุกฝ่าย Read-Only)</option>
+                      <option value="EXECUTIVE">ผู้บริหาร ผอ. / รอง ผอ. / ผู้ช่วย ผอ.</option>
+                      <option value="HR">เจ้าหน้าที่บุคคล HR</option>
                       <option value="ADMIN">ผู้ดูแลระบบ (Admin)</option>
                     </select>
                   </div>
+                  {(newUserRole === 'EXECUTIVE' || newUserRole === 'HR') && (
+                    <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
+                      <label className="block text-[11px] font-bold text-amber-900">
+                        สิทธิ์การจัดการคะแนน (ไม่รวมสิทธิ์ตั้งค่าระบบ/Role)
+                      </label>
+                      <select
+                        value={newUserCanEditScore ? 'EDIT' : 'READONLY'}
+                        onChange={(e) => setNewUserCanEditScore(e.target.value === 'EDIT')}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800"
+                      >
+                        <option value="READONLY">👁️ ดูข้อมูลทุกฝ่ายอย่างเดียว (Read-Only)</option>
+                        <option value="EDIT">✏️ แก้ไขและบันทึกคะแนนได้ทุกฝ่าย (เคาะคะแนน)</option>
+                      </select>
+                    </div>
+                  )}
                   {newUserRole === 'DIVISION_HEAD' && (
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">สังกัดฝ่ายงาน</label>
@@ -2493,7 +2538,7 @@
                                       className="w-full px-2 py-1 rounded-lg border border-sky-400 text-xs bg-white disabled:bg-slate-100"
                                     >
                                       <option value="DIVISION_HEAD">หัวหน้าฝ่าย</option>
-                                      <option value="EXECUTIVE">ผู้บริหาร (ผอ./รองฯ)</option>
+                                      <option value="EXECUTIVE">ผู้บริหาร (ผอ./รองฯ/ผู้ช่วยฯ)</option>
                                       <option value="HR">HR (เจ้าหน้าที่บุคคล)</option>
                                       <option value="ADMIN">Admin</option>
                                     </select>
@@ -2504,6 +2549,16 @@
                                         className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white"
                                       >
                                         {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                                      </select>
+                                    )}
+                                    {(editUserForm.role === 'EXECUTIVE' || editUserForm.role === 'HR') && (
+                                      <select
+                                        value={editUserForm.canEditScore ? 'EDIT' : 'READONLY'}
+                                        onChange={(e) => setEditUserForm({ ...editUserForm, canEditScore: e.target.value === 'EDIT' })}
+                                        className="w-full px-2 py-1 rounded-lg border border-amber-400 text-xs font-semibold bg-amber-50/70 text-amber-950"
+                                      >
+                                        <option value="READONLY">👁️ ดูอย่างเดียว (Read-Only)</option>
+                                        <option value="EDIT">✏️ แก้ไขคะแนนได้ทุกฝ่าย</option>
                                       </select>
                                     )}
                                   </td>
@@ -2555,8 +2610,16 @@
                                       </div>
                                     )}
                                     {(u.role === 'HR' || u.role === 'EXECUTIVE') && (
-                                      <div className="text-slate-500 mt-1">
-                                        ดูข้อมูลทุกฝ่าย (Read-Only)
+                                      <div className="mt-1">
+                                        {u.canEditScore ? (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px]">
+                                            ✏️ แก้ไขคะแนนได้ทุกฝ่าย
+                                          </span>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 font-medium text-[11px]">
+                                            👁️ ดูข้อมูลทุกฝ่าย (Read-Only)
+                                          </span>
+                                        )}
                                       </div>
                                     )}
                                   </td>
