@@ -623,8 +623,7 @@
           if (
             searchQuery.trim() &&
             !st.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-            !(st.nickname || '').toLowerCase().includes(searchQuery.toLowerCase()) &&
-            !st.code.toLowerCase().includes(searchQuery.toLowerCase())
+            !(st.nickname || '').toLowerCase().includes(searchQuery.toLowerCase())
           ) return false;
           const hasEval = Boolean(evaluations[`${selectedYear}_${st.id}`]);
           if (currentCycle?.isLocked) return hasEval;
@@ -655,11 +654,11 @@
       }, [rankedRows]);
 
       const handleExportExcel = () => {
-        const headers = ['ลำดับ', 'รหัส', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'ฝ่ายงาน', `TOR(80) ปี ${selectedYear}`, `COM(20) ปี ${selectedYear}`, `SUM(100) ปี ${selectedYear}`, 'DIFF', 'ระดับ'];
+        const headers = ['ลำดับ', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'ตำแหน่ง', 'ฝ่ายงาน', `TOR(80) ปี ${selectedYear}`, `COM(20) ปี ${selectedYear}`, `SUM(100) ปี ${selectedYear}`, 'DIFF', 'ระดับ'];
         const csvRows = [
           headers.join(','),
           ...rankedRows.map((r, i) => [
-            i + 1, `"${r.staff.code}"`, `"${r.staff.name}"`, `"${r.staff.nickname || ''}"`, `"${r.divisionName}"`,
+            i + 1, `"${r.staff.name}"`, `"${r.staff.nickname || ''}"`, `"${r.staff.position || ''}"`, `"${r.divisionName}"`,
             r.currCalc.torNetScore.toFixed(2), r.currCalc.compNetScore.toFixed(2), r.currCalc.sumScore.toFixed(2),
             r.diff !== null ? r.diff.toFixed(2) : '-', `"${r.grade.label}"`
           ].join(','))
@@ -715,7 +714,7 @@
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">ค้นหาชื่อ / ชื่อเล่น / รหัส</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">ค้นหาชื่อ / ชื่อเล่น</label>
               <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="พิมพ์ค้นหา..." className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
@@ -753,7 +752,7 @@
                         <div className="font-semibold text-slate-900">
                           {row.staff.name} {row.staff.nickname ? <span className="text-sky-600 font-medium">({row.staff.nickname})</span> : ''}
                         </div>
-                        <div className="text-xs text-slate-500">{row.staff.code} • {row.staff.position}</div>
+                        <div className="text-xs text-slate-500">{row.staff.position}</div>
                       </td>
                       <td className="py-3.5 px-4 text-xs text-slate-600">{row.divisionName}</td>
                       <td className="py-3.5 px-4 text-right font-mono">{row.currCalc.torNetScore.toFixed(2)}</td>
@@ -836,7 +835,7 @@
               <button onClick={onBack} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">← กลับหน้าตาราง</button>
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  {staff.name} {staff.nickname ? `(${staff.nickname})` : ''} ({staff.code})
+                  {staff.name} {staff.nickname ? `(${staff.nickname})` : ''}
                 </h2>
                 <p className="text-xs text-slate-500">{staff.position} • {divisions.find((d) => d.id === staff.divisionId)?.name}</p>
               </div>
@@ -1029,7 +1028,7 @@
     }
 
     // ============================================================================
-    // 9. ADMIN SETTINGS VIEW (จัดการฝ่าย, บุคลากร + Sorting + แก้ไข, หัวหน้าฝ่าย, รอบปี)
+    // 9. ADMIN SETTINGS VIEW (จัดการฝ่าย, บุคลากร Auto ID + เรียงตามชื่อ ก-ฮ + แก้ไข)
     // ============================================================================
     function AdminSettingsView({
       divisions, setDivisions, staffList, setStaffList, cycles, setCycles,
@@ -1044,21 +1043,20 @@
       const [editingDivId, setEditingDivId] = useState(null);
       const [editingDivName, setEditingDivName] = useState('');
 
-      // --- State: จัดการบุคลากร (เพิ่ม + Sorting + แก้ไขรายแถว) ---
-      const [newStaffCode, setNewStaffCode] = useState('');
+      // --- State: จัดการบุคลากร (ไม่ต้องกรอกรหัส ระบบสร้าง Auto ให้) ---
       const [newStaffName, setNewStaffName] = useState('');
       const [newStaffNickname, setNewStaffNickname] = useState('');
       const [newStaffPos, setNewStaffPos] = useState('');
       const [newStaffDiv, setNewStaffDiv] = useState(divisions[0]?.id || 'div-1');
       const [staffFilterDiv, setStaffFilterDiv] = useState('ALL');
 
-      // Sorting State
-      const [sortConfig, setSortConfig] = useState({ key: 'code', direction: 'asc' });
+      // Sorting State: ตั้งค่าเริ่มต้นเรียงตามตัวอักษรของชื่อ-นามสกุล (ก-ฮ)
+      const [sortConfig, setSortConfig] = useState({ key: 'name', direction: 'asc' });
 
       // Inline Edit Staff State
       const [editingStaffId, setEditingStaffId] = useState(null);
       const [editStaffForm, setEditStaffForm] = useState({
-        code: '', name: '', nickname: '', position: '', divisionId: ''
+        name: '', nickname: '', position: '', divisionId: ''
       });
 
       // --- State: จัดการหัวหน้าฝ่ายและผู้ใช้งาน ---
@@ -1102,12 +1100,12 @@
       };
 
       // ==================== HANDLERS: บุคลากร (STAFF) ====================
-      const syncStaffRows = (list) => list.map((s) => [s.id, s.code, s.name, s.nickname || '', s.position || '', s.divisionId, s.isActive]);
+      const syncStaffRows = (list) => list.map((s) => [s.id, s.code || '', s.name, s.nickname || '', s.position || '', s.divisionId, s.isActive]);
 
       const handleAddStaff = async (e) => {
         e.preventDefault();
         if (!newStaffName.trim()) return;
-        const autoCode = newStaffCode.trim() || `EMP-${String(staffList.length + 1).padStart(3, '0')}`;
+        const autoCode = `EMP-${String(Date.now()).slice(-5)}`;
         const newMember = {
           id: `s-${Date.now()}`,
           code: autoCode,
@@ -1120,7 +1118,6 @@
         const updated = [...staffList, newMember];
         setStaffList(updated);
         await syncAdminTableToCloud('Staff', syncStaffRows(updated));
-        setNewStaffCode('');
         setNewStaffName('');
         setNewStaffNickname('');
         setNewStaffPos('');
@@ -1130,7 +1127,6 @@
       const startEditingStaff = (s) => {
         setEditingStaffId(s.id);
         setEditStaffForm({
-          code: s.code || '',
           name: s.name || '',
           nickname: s.nickname || '',
           position: s.position || '',
@@ -1144,7 +1140,6 @@
           s.id === id
             ? {
                 ...s,
-                code: editStaffForm.code.trim() || s.code,
                 name: editStaffForm.name.trim(),
                 nickname: editStaffForm.nickname.trim(),
                 position: editStaffForm.position.trim(),
@@ -1260,7 +1255,7 @@
         showToast(`อัปเดตสถานะรอบปี ${yr} แล้ว`);
       };
 
-      // Filter & Sort Staff List
+      // Filter & Sort Staff List (ค่าเริ่มต้นเรียงตามชื่อ-นามสกุล ก-ฮ)
       const filteredAndSortedStaff = useMemo(() => {
         const filtered = staffFilterDiv === 'ALL' ? staffList : staffList.filter((s) => s.divisionId === staffFilterDiv);
         return [...filtered].sort((a, b) => {
@@ -1315,16 +1310,12 @@
             </div>
           </div>
 
-          {/* TAB 1: จัดการบุคลากร */}
+          {/* TAB 1: จัดการบุคลากร (ไม่มีช่องกรอกรหัส, คอลัมน์แรกลำดับ 1,2,3..., เรียงตามชื่อ ก-ฮ) */}
           {activeTab === 'STAFF' && (
             <div className="space-y-6">
               <form onSubmit={handleAddStaff} className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4">
                 <h3 className="text-sm font-bold text-slate-900">+ เพิ่มบุคลากรใหม่</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">รหัสพนักงาน (ไม่บังคับ)</label>
-                    <input type="text" placeholder="เช่น EMP-020" value={newStaffCode} onChange={(e) => setNewStaffCode(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
                     <input type="text" required placeholder="เช่น นารา แก้วแพง" value={newStaffName} onChange={(e) => setNewStaffName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
@@ -1354,7 +1345,7 @@
               <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-700">
-                    รายชื่อบุคลากรทั้งหมด ({filteredAndSortedStaff.length} คน) — <span className="font-normal text-slate-500">คลิกที่หัวตารางเพื่อเรียงลำดับข้อมูล</span>
+                    รายชื่อบุคลากรทั้งหมด ({filteredAndSortedStaff.length} คน) — <span className="font-normal text-slate-500">เรียงตามตัวอักษรชื่อ (คลิกที่หัวตารางเพื่อสลับการเรียงลำดับ)</span>
                   </span>
                   <select value={staffFilterDiv} onChange={(e) => setStaffFilterDiv(e.target.value)} className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-medium">
                     <option value="ALL">แสดงทุกฝ่าย</option>
@@ -1365,8 +1356,8 @@
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b text-slate-700 font-bold select-none">
-                        <th onClick={() => handleSort('code')} className="py-3 px-4 cursor-pointer hover:bg-slate-200/70 transition whitespace-nowrap">
-                          รหัส {renderSortArrow('code')}
+                        <th className="py-3 px-4 text-center w-16 whitespace-nowrap">
+                          ลำดับ
                         </th>
                         <th onClick={() => handleSort('name')} className="py-3 px-4 cursor-pointer hover:bg-slate-200/70 transition whitespace-nowrap">
                           ชื่อ-นามสกุล {renderSortArrow('name')}
@@ -1387,19 +1378,14 @@
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {filteredAndSortedStaff.map((s) => {
+                      {filteredAndSortedStaff.map((s, idx) => {
                         const isEditing = editingStaffId === s.id;
                         return (
                           <tr key={s.id} className={!s.isActive ? 'bg-slate-50 opacity-70' : 'hover:bg-slate-50/80'}>
                             {isEditing ? (
                               <>
-                                <td className="py-2.5 px-3">
-                                  <input
-                                    type="text"
-                                    value={editStaffForm.code}
-                                    onChange={(e) => setEditStaffForm({ ...editStaffForm, code: e.target.value })}
-                                    className="w-24 px-2 py-1.5 rounded-lg border border-sky-400 font-mono text-xs bg-white"
-                                  />
+                                <td className="py-2.5 px-4 text-center font-semibold text-slate-500">
+                                  {idx + 1}
                                 </td>
                                 <td className="py-2.5 px-3">
                                   <input
@@ -1456,7 +1442,7 @@
                               </>
                             ) : (
                               <>
-                                <td className="py-3 px-4 font-mono font-semibold text-slate-700 whitespace-nowrap">{s.code}</td>
+                                <td className="py-3 px-4 text-center font-semibold text-slate-500 whitespace-nowrap">{idx + 1}</td>
                                 <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{s.name}</td>
                                 <td className="py-3 px-4 text-sky-700 font-semibold whitespace-nowrap">{s.nickname || '-'}</td>
                                 <td className="py-3 px-4 text-slate-600">{s.position || '-'}</td>
