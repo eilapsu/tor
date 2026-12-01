@@ -2660,7 +2660,7 @@
                                   </td>
                                   <td className="py-3 px-4">
                                     <span
-                                      className={`px-2 py-0.5 rounded font-bold border ${
+                                      className={`inline-block whitespace-nowrap px-2 py-0.5 rounded font-bold border ${
                                         u.role === 'ADMIN'
                                           ? 'bg-rose-50 text-rose-700 border-rose-200'
                                           : u.role === 'HR'
@@ -2670,11 +2670,7 @@
                                           : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                                       }`}
                                     >
-                                      {u.role === 'HR'
-                                        ? 'HR (เจ้าหน้าที่บุคคล)'
-                                        : u.role === 'EXECUTIVE'
-                                        ? 'EXECUTIVE (ผอ./รองฯ)'
-                                        : u.role}
+                                      {u.role === 'HR' ? 'HR (เจ้าหน้าที่บุคคล)' : u.role}
                                     </span>
                                     {u.role === 'DIVISION_HEAD' && (
                                       <div className="text-slate-600 mt-1">
