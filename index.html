@@ -465,11 +465,11 @@
     }
 
     // ============================================================================
-    // 6. LOGIN PAGE (CLEAN & COMPACT)
+    // 6. LOGIN PAGE (CLEAN & COMPACT WITH ROLE DEMO BUTTONS)
     // ============================================================================
     function LoginPage({ onLogin, users, gasUrl, onSaveGasUrl, isSyncing }) {
-      const [email, setEmail] = useState(gasUrl ? '' : 'head2@university.ac.th');
-      const [password, setPassword] = useState(gasUrl ? '' : 'password123');
+      const [email, setEmail] = useState('head2@university.ac.th');
+      const [password, setPassword] = useState('password123');
       const [errorMsg, setErrorMsg] = useState('');
       const [showApiConfig, setShowApiConfig] = useState(false);
       const [tempUrl, setTempUrl] = useState(gasUrl);
@@ -577,25 +577,25 @@
                 </button>
               </form>
 
-              {/* แสดงบัญชีทดสอบเฉพาะตอนที่ยังไม่ได้เชื่อมต่อ Google Apps Script จริง */}
-              {!gasUrl && (
-                <div className="mt-6 pt-5 border-t border-slate-200">
-                  <p className="text-[11px] font-semibold text-slate-500 mb-2">บัญชีทดสอบ (ซ่อนอัตโนมัติเมื่อต่อ API จริง):</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {users.slice(0, 4).map((u) => (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() => { setEmail(u.email); setPassword(u.password); }}
-                        className="text-left px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 text-xs flex justify-between items-center transition"
-                      >
-                        <span className="truncate">{u.email}</span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border">{u.role}</span>
-                      </button>
-                    ))}
-                  </div>
+              {/* กล่องบัญชีทดสอบจำลองบทบาท (แสดงตลอดเพื่อให้คลิกสลับทดสอบบทบาทได้สะดวก) */}
+              <div className="mt-6 pt-5 border-t border-slate-200">
+                <p className="text-[11px] font-semibold text-slate-500 mb-2">บัญชีทดสอบตามบทบาท (คลิกเพื่อกรอกอัตโนมัติ):</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {users.slice(0, 6).map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => { setEmail(u.email); setPassword(u.password); setErrorMsg(''); }}
+                      className="text-left px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-xs flex justify-between items-center transition"
+                    >
+                      <span className="truncate font-medium text-slate-700">{u.email}</span>
+                      <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 shrink-0">
+                        {u.role === 'ADMIN' ? 'Admin' : u.role === 'EXECUTIVE' ? 'ผอ./รองฯ' : 'หน.ฝ่าย'}
+                      </span>
+                    </button>
+                  ))}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </div>
