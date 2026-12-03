@@ -27,6 +27,17 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
+    /* ปรับแต่งลูกศร Dropdown (<select>) ทุกหน้าให้มีระยะห่างจากขอบขวาอย่างสวยงาม */
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem 1rem;
+      padding-right: 2.25rem !important;
+    }
     @media print {
       .print\:hidden { display: none !important; }
       body { background: white !important; }
@@ -411,7 +422,7 @@
             setCurrentUser(res.user);
             setFilterDivision(res.user.role === 'DIVISION_HEAD' ? res.user.divisionId : 'ALL');
             setActivePage('DASHBOARD');
-            showToast(`เข้าสู่ระบบสำเร็จ: ${res.user.name}`);
+            showToast('เข้าสู่ระบบสำเร็จ');
             setIsSyncing(false);
             return { success: true };
           } catch (err) {
@@ -424,7 +435,7 @@
           setCurrentUser(found);
           setFilterDivision(found.role === 'DIVISION_HEAD' ? found.divisionId : 'ALL');
           setActivePage('DASHBOARD');
-          showToast(`ยินดีต้อนรับ ${found.name}`);
+          showToast('เข้าสู่ระบบสำเร็จ');
           return { success: true };
         }
       };
@@ -485,7 +496,7 @@
       };
 
       if (!currentUser) {
-        return <LoginPage onLogin={handleLogin} users={users} gasUrl={gasUrl} onSaveGasUrl={saveGasUrl} isSyncing={isSyncing} />;
+        return <LoginPage onLogin={handleLogin} users={users} isSyncing={isSyncing} />;
       }
 
       return (
@@ -655,12 +666,10 @@
     // ============================================================================
     // 7. LOGIN PAGE
     // ============================================================================
-    function LoginPage({ onLogin, users, gasUrl, onSaveGasUrl, isSyncing }) {
+    function LoginPage({ onLogin, users, isSyncing }) {
       const [email, setEmail] = useState('head2@university.ac.th');
       const [password, setPassword] = useState('password123');
       const [errorMsg, setErrorMsg] = useState('');
-      const [showApiConfig, setShowApiConfig] = useState(false);
-      const [tempUrl, setTempUrl] = useState(gasUrl);
 
       const handleSubmit = async (e) => {
         e.preventDefault();
@@ -692,43 +701,10 @@
 
             {/* Right Login Form */}
             <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900">เข้าสู่ระบบ (Sign In)</h2>
-                  <p className="text-sm text-slate-500">กรุณากรอกอีเมลและรหัสผ่านเพื่อเข้าใช้งาน</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowApiConfig(!showApiConfig)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition"
-                >
-                  🔗 ตั้งค่า API URL
-                </button>
+              <div className="mb-6">
+                <h2 className="text-xl font-bold text-slate-900">เข้าสู่ระบบ (Sign In)</h2>
+                <p className="text-sm text-slate-500">กรุณากรอกอีเมลและรหัสผ่านเพื่อเข้าใช้งาน</p>
               </div>
-
-              {showApiConfig && (
-                <div className="mb-5 p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2">
-                  <label className="block text-xs font-bold text-sky-900">
-                    Google Apps Script Web App URL (โฟลเดอร์ TOR-System):
-                  </label>
-                  <input
-                    type="text"
-                    value={tempUrl}
-                    onChange={(e) => setTempUrl(e.target.value)}
-                    placeholder="https://script.google.com/macros/s/.../exec"
-                    className="w-full px-3 py-2 rounded-xl border border-sky-300 text-xs bg-white"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => { onSaveGasUrl(tempUrl); setShowApiConfig(false); }}
-                      className="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-semibold"
-                    >
-                      บันทึก URL
-                    </button>
-                  </div>
-                </div>
-              )}
 
               {errorMsg && (
                 <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
