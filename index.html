@@ -1279,7 +1279,7 @@
                   disabled={isSyncing}
                   className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white font-semibold text-sm shadow-md transition"
                 >
-                  {isSyncing ? 'กำลังตรวจสอบสิทธิ์...' : 'เข้าสู่ระบบ'}
+                  {isSyncing ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
                 </button>
               </form>
 
@@ -3891,16 +3891,14 @@
                           : 'border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500'
                       }`}
                     />
-                    {!isDuplicateCycleYear && (
-                      <button
-                        type="submit"
-                        disabled={!trimmedNewYearStr}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold shadow-2xs transition"
-                      >
-                        <Icon name="plus" className="w-3.5 h-3.5" />
-                        <span>สร้างรอบปีใหม่</span>
-                      </button>
-                    )}
+                    <button
+                      type="submit"
+                      disabled={!trimmedNewYearStr || isDuplicateCycleYear}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold shadow-2xs transition"
+                    >
+                      <Icon name="plus" className="w-3.5 h-3.5" />
+                      <span>สร้างรอบปีใหม่</span>
+                    </button>
                   </form>
                 </div>
 
