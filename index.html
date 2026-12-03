@@ -18,7 +18,7 @@
     body {
       font-family: 'Noto Sans Thai', 'Inter', sans-serif;
     }
-    /* ซ่อนลูกศรขึ้น-ลงในช่องกรอกตัวเลข (input type="number") */
+    /* ซ่อนลูกศรเลื่อนขึ้น-ลงของช่องกรอกตัวเลขทั้งหมด */
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -27,12 +27,12 @@
     input[type="number"] {
       -moz-appearance: textfield;
     }
-    /* ปรับแต่งลูกศร Dropdown (<select>) ทุกหน้าให้มีระยะห่างจากขอบขวาอย่างสวยงาม */
+    /* ปรับระยะห่างลูกศร Dropdown ให้ไม่ชิดขอบขวา */
     select {
       -webkit-appearance: none;
       -moz-appearance: none;
       appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2.2' stroke='%23475569'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5' /%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 0.75rem center;
       background-size: 1rem 1rem;
@@ -80,31 +80,15 @@
       { id: 'div-5', name: 'ศูนย์รับนักศึกษาและการทดสอบ' },
     ];
 
-    const INITIAL_EXECUTIVES = [
-      { id: 'exec-1', name: 'รศ.ดร.วิชัย รุ่งเรือง', position: 'ผู้อำนวยการสำนักการศึกษาและนวัตกรรมการเรียนรู้' },
-      { id: 'exec-2', name: 'ผศ.นภา สว่างวงศ์', position: 'รองผู้อำนวยการ' },
-      { id: 'exec-3', name: 'ดร.กิตติพงษ์ พัฒนาการ', position: 'ผู้ช่วยผู้อำนวยการ' },
-    ];
-
-    const getGradeInfo = (sumScore) => {
-      const score = Number(sumScore) || 0;
-      if (score >= 90.0) return { label: 'ดีเด่น', badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300', dot: 'bg-emerald-500' };
-      if (score >= 80.0) return { label: 'ดีมาก', badgeBg: 'bg-sky-100 text-sky-800 border-sky-300', dot: 'bg-sky-500' };
-      if (score >= 70.0) return { label: 'ดี', badgeBg: 'bg-amber-100 text-amber-800 border-amber-300', dot: 'bg-amber-500' };
-      if (score >= 60.0) return { label: 'พอใช้', badgeBg: 'bg-orange-100 text-orange-800 border-orange-300', dot: 'bg-orange-500' };
-      return { label: 'ต้องปรับปรุง', badgeBg: 'bg-rose-100 text-rose-800 border-rose-300', dot: 'bg-rose-500' };
-    };
-
     const THAI_MONTHS_FULL = [
       'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
       'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
     ];
 
-    // แปลงวันที่จาก Google Sheets (เช่น 2568-05-31T17:00:00.000Z) ให้เป็นวันที่ภาษาไทยที่อ่านง่าย
-    const formatThaiCycleDate = (rawDate, fallbackText = '') => {
-      if (!rawDate) return fallbackText;
-      const str = String(rawDate).trim();
-      if (str.includes('T') && str.endsWith('Z')) {
+    const formatThaiCycleDate = (rawVal, fallbackStr) => {
+      if (!rawVal) return fallbackStr || '';
+      const str = String(rawVal).trim();
+      if (str.includes('T') && str.includes('Z')) {
         const d = new Date(str);
         if (!isNaN(d.getTime())) {
           const bkk = new Date(d.getTime() + 7 * 60 * 60 * 1000);
@@ -115,15 +99,26 @@
           return `${day} ${month} ${year}`;
         }
       }
-      return str;
+      return str
+        .replace('มิ.ย.', 'มิถุนายน')
+        .replace('พ.ค.', 'พฤษภาคม');
     };
 
-    // Helper: คลุมเลขทั้งหมดในช่องกรอกทันทีที่คลิกหรือ Tab เข้าไป
-    const handleAutoSelectInput = (e) => {
-      e.target.select();
+    const getGradeInfo = (sumScore) => {
+      const score = Number(sumScore) || 0;
+      if (score >= 90.0) return { label: 'ดีเด่น', badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300', dot: 'bg-emerald-500' };
+      if (score >= 80.0) return { label: 'ดีมาก', badgeBg: 'bg-sky-100 text-sky-800 border-sky-300', dot: 'bg-sky-500' };
+      if (score >= 70.0) return { label: 'ดี', badgeBg: 'bg-amber-100 text-amber-800 border-amber-300', dot: 'bg-amber-500' };
+      if (score >= 60.0) return { label: 'พอใช้', badgeBg: 'bg-orange-100 text-orange-800 border-orange-300', dot: 'bg-orange-500' };
+      return { label: 'ต้องปรับปรุง', badgeBg: 'bg-rose-100 text-rose-800 border-rose-300', dot: 'bg-rose-500' };
     };
-    const handlePreventMouseUpDeselect = (e) => {
-      e.preventDefault();
+
+    const stripLeadingItemNumber = (title) => {
+      return String(title || '').replace(/^\d+\.\d+\s*/, '').trim();
+    };
+
+    const stripTrailingPosition = (fullName) => {
+      return String(fullName || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
     };
 
     const calculateEvaluation = (evalRecord) => {
@@ -183,12 +178,17 @@
       { id: 'u-admin', email: 'admin@university.ac.th', password: 'password123', name: 'ดร.สมชาย ใจดี (ผู้ดูแลระบบ)', role: 'ADMIN', divisionId: null, canEditScore: true },
       { id: 'u-exec1', email: 'director@university.ac.th', password: 'password123', name: 'รศ.ดร.วิชัย รุ่งเรือง (ผู้อำนวยการสำนักฯ)', role: 'EXECUTIVE', divisionId: null, canEditScore: false },
       { id: 'u-exec2', email: 'vicedirector@university.ac.th', password: 'password123', name: 'ผศ.นภา สว่างวงศ์ (รองผู้อำนวยการ)', role: 'EXECUTIVE', divisionId: null, canEditScore: false },
-      { id: 'u-hr1', email: 'hr@university.ac.th', password: 'password123', name: 'นางสาวสุภาพร บุคคล (เจ้าหน้าที่บุคคล HR)', role: 'HR', divisionId: null, canEditScore: false },
+      { id: 'u-hr1', email: 'hr@university.ac.th', password: 'password123', name: 'นางสาวรัตนา งานบุคคล (เจ้าหน้าที่บุคคล HR)', role: 'HR', divisionId: null, canEditScore: false },
       { id: 'u-head1', email: 'head1@university.ac.th', password: 'password123', name: 'นางสาวกานดา พัฒนา (หัวหน้าฝ่ายบริหารและการจัดการ)', role: 'DIVISION_HEAD', divisionId: 'div-1', canEditScore: true },
       { id: 'u-head2', email: 'head2@university.ac.th', password: 'password123', name: 'นายธนพล เทคโนโลยี (หัวหน้าฝ่ายเทคโนโลยีฯ)', role: 'DIVISION_HEAD', divisionId: 'div-2', canEditScore: true },
       { id: 'u-head3', email: 'head3@university.ac.th', password: 'password123', name: 'นายเอกชัย ศึกษา (หัวหน้าฝ่ายพัฒนาการจัดการศึกษา)', role: 'DIVISION_HEAD', divisionId: 'div-3', canEditScore: true },
       { id: 'u-head4', email: 'head4@university.ac.th', password: 'password123', name: 'นางสาวศิริพร ทะเบียน (หัวหน้าฝ่ายทะเบียนและประมวลผล)', role: 'DIVISION_HEAD', divisionId: 'div-4', canEditScore: true },
       { id: 'u-head5', email: 'head5@university.ac.th', password: 'password123', name: 'นางพิมพ์ใจ ทดสอบ (หัวหน้าศูนย์รับนักศึกษาและการทดสอบ)', role: 'DIVISION_HEAD', divisionId: 'div-5', canEditScore: true },
+    ];
+
+    const INITIAL_EXECUTIVES = [
+      { id: 'exec-1', name: 'รศ.ดร.วิชัย รุ่งเรือง', position: 'ผู้อำนวยการสำนักฯ' },
+      { id: 'exec-2', name: 'ผศ.นภา สว่างวงศ์', position: 'รองผู้อำนวยการ' },
     ];
 
     const INITIAL_STAFF = [
@@ -319,8 +319,8 @@
 
       const [currentUser, setCurrentUser] = useState(null);
       const [users, setUsers] = useState(INITIAL_USERS);
-      const [divisions, setDivisions] = useState(INITIAL_DIVISIONS);
       const [executives, setExecutives] = useState(INITIAL_EXECUTIVES);
+      const [divisions, setDivisions] = useState(INITIAL_DIVISIONS);
       const [staffList, setStaffList] = useState(INITIAL_STAFF);
       const [cycles, setCycles] = useState(INITIAL_CYCLES);
       const [evaluations, setEvaluations] = useState(buildInitialEvaluations);
@@ -332,12 +332,11 @@
       const [simulatingStaffId, setSimulatingStaffId] = useState(null);
       const [toast, setToast] = useState(null);
 
-      // ปีฐานเปรียบเทียบ (DIFF) คำนวณอัตโนมัติเป็นปีก่อนหน้า 1 ปี
       const compareYear = selectedYear - 1;
 
-      const showToast = (message, type = 'success', subMessage = '') => {
-        setToast({ message, type, subMessage });
-        setTimeout(() => setToast(null), 3200);
+      const showToast = (message, type = 'success', subtitle = '') => {
+        setToast({ message, type, subtitle });
+        setTimeout(() => setToast(null), type === 'prominent' ? 3800 : 3200);
       };
 
       const saveGasUrl = (newUrl) => {
@@ -347,24 +346,6 @@
         showToast(cleaned ? 'บันทึก Google Apps Script URL เรียบร้อยแล้ว' : 'เปลี่ยนเป็นโหมดทดสอบ (Local Demo)');
       };
 
-      // ฟังก์ชันช่วยแปลงแถวข้อมูลบุคลากร (รองรับทั้งข้อมูลปกติและข้อมูลที่คอลัมน์เลื่อน)
-      const normalizeStaffRow = (r) => {
-        const nick = String(r.nickname || '').trim();
-        const pos = String(r.position || '').trim();
-        const divId = String(r.divisionId || '').trim();
-
-        if (nick === '' && pos === '' && divId !== '' && !divId.startsWith('div-')) {
-          return {
-            ...r,
-            nickname: divId,
-            position: typeof r.isActive === 'string' && r.isActive.toUpperCase() !== 'TRUE' && r.isActive.toUpperCase() !== 'FALSE' ? r.isActive : '',
-            divisionId: 'div-1',
-            isActive: false
-          };
-        }
-        return r;
-      };
-
       const loadCloudData = async (targetUrl) => {
         if (!targetUrl) return;
         setIsSyncing(true);
@@ -372,10 +353,8 @@
           const data = await callGasApi(targetUrl, { action: 'GET_INITIAL_DATA' });
           if (data.success) {
             if (data.divisions?.length) setDivisions(data.divisions);
-            if (data.executives?.length) setExecutives(data.executives);
-            if (data.staffList?.length) {
-              setStaffList(data.staffList.map(normalizeStaffRow));
-            }
+            if (data.staffList?.length) setStaffList(data.staffList);
+            if (data.executivesList) setExecutives(data.executivesList);
             if (data.cycles?.length) {
               setCycles(data.cycles);
               const curr = data.cycles.find((c) => c.isCurrent);
@@ -391,19 +370,19 @@
         }
       };
 
-      const handleRepairStaffCloud = async () => {
+      const handleRepairCloudStaff = async () => {
         if (!gasUrl) return showToast('กรุณาเชื่อมต่อ Google Apps Script URL ก่อน', 'error');
         setIsSyncing(true);
         try {
           const res = await callGasApi(gasUrl, { action: 'REPAIR_STAFF_SHEET' });
           if (res.success) {
-            await loadCloudData(gasUrl);
-            showToast(`ซ่อมแซมและจัดเรียงคอลัมน์ชีต Staff จำนวน ${res.repairedCount || 0} รายการเรียบร้อยแล้ว`);
+            if (res.staffList?.length) setStaffList(res.staffList);
+            showToast('ซ่อมแซมโครงสร้างคอลัมน์ Staff และโหลดข้อมูลล่าสุดเรียบร้อยแล้ว!');
           } else {
-            showToast('ซ่อมแซมไม่สำเร็จ: ' + (res.error || 'กรุณา Deploy code.gs เวอร์ชันล่าสุด'), 'error');
+            showToast('ซ่อมแซมไม่สำเร็จ: ' + res.error, 'error');
           }
         } catch (err) {
-          showToast('เกิดข้อผิดพลาดในการซ่อมแซมชีต: ' + err.message, 'error');
+          showToast('เกิดข้อผิดพลาดในการซ่อมแซม: ' + err.message, 'error');
         } finally {
           setIsSyncing(false);
         }
@@ -443,6 +422,8 @@
       const handleSaveEvaluation = async (yearBE, staffId, updatedRecord) => {
         const nowStr = new Date().toLocaleString('th-TH');
         const nextRecord = { ...updatedRecord, updatedAt: nowStr };
+        const staffObj = staffList.find((s) => s.id === staffId);
+        const staffLabel = staffObj ? `${staffObj.name} (รอบปี ${yearBE})` : `รอบปี ${yearBE}`;
 
         setEvaluations((prev) => ({
           ...prev,
@@ -459,27 +440,17 @@
               record: nextRecord,
             });
             if (res.success) {
-              const targetStaff = staffList.find((s) => s.id === staffId);
-              showToast(
-                'บันทึกข้อมูลเรียบร้อยแล้ว',
-                'success',
-                targetStaff ? `${targetStaff.name} (รอบประเมินปี ${yearBE})` : `รอบประเมินปี ${yearBE}`
-              );
+              showToast('บันทึกข้อมูลเรียบร้อยแล้ว', 'prominent', `${staffLabel} • บันทึกลงฐานข้อมูลสำเร็จ`);
             } else {
-              showToast('เกิดข้อผิดพลาดในการบันทึกลง Cloud', 'error', res.error);
+              showToast('เกิดข้อผิดพลาดในการบันทึกลง Cloud: ' + res.error, 'error');
             }
           } catch (err) {
-            showToast('เชื่อมต่อ Cloud ไม่สำเร็จ', 'error', 'ข้อมูลถูกบันทึกชั่วคราวบนหน้าจอ');
+            showToast('เชื่อมต่อ Cloud ไม่สำเร็จ ข้อมูลถูกบันทึกชั่วคราวบนหน้าจอ', 'error');
           } finally {
             setIsSyncing(false);
           }
         } else {
-          const targetStaff = staffList.find((s) => s.id === staffId);
-          showToast(
-            'บันทึกข้อมูลเรียบร้อยแล้ว',
-            'success',
-            targetStaff ? `${targetStaff.name} (รอบประเมินปี ${yearBE})` : `รอบประเมินปี ${yearBE}`
-          );
+          showToast('บันทึกข้อมูลเรียบร้อยแล้ว', 'prominent', `${staffLabel}`);
         }
       };
 
@@ -499,12 +470,18 @@
         return <LoginPage onLogin={handleLogin} users={users} isSyncing={isSyncing} />;
       }
 
+      const renderRoleBadgeText = (u) => {
+        if (u.role === 'ADMIN') return 'Admin';
+        if (u.role === 'EXECUTIVE') return u.canEditScore ? 'ผู้บริหารระดับสูง (Can Edit)' : 'ผู้บริหารระดับสูง (Read-Only)';
+        if (u.role === 'HR') return u.canEditScore ? 'ฝ่ายบุคคล HR (Can Edit)' : 'ฝ่ายบุคคล HR (Read-Only)';
+        return 'หัวหน้าฝ่าย';
+      };
+
       return (
         <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
           {/* Top Navbar */}
           <header className="bg-white border-b border-slate-200 text-slate-800 shadow-xs sticky top-0 z-40 print:hidden">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-              {/* Left: Logo */}
               <div onClick={() => setActivePage('DASHBOARD')} className="flex items-center gap-3 cursor-pointer">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
                   TOR
@@ -517,7 +494,6 @@
                 </div>
               </div>
 
-              {/* Right: Navigation + User Profile + Logout */}
               <div className="flex items-center gap-2 sm:gap-3">
                 <nav className="flex items-center gap-1.5">
                   <button
@@ -548,15 +524,9 @@
 
                 {isSyncing && <span className="text-xs text-amber-600 font-medium animate-pulse">กำลังซิงค์...</span>}
                 <div className="hidden md:flex flex-col items-end">
-                  <span className="text-xs font-bold text-slate-800">{currentUser.name}</span>
+                  <span className="text-xs font-bold text-slate-800">{stripTrailingPosition(currentUser.name)}</span>
                   <span className="text-[11px] text-sky-600 font-medium">
-                    {currentUser.role === 'ADMIN'
-                      ? 'ผู้ดูแลระบบ (Admin)'
-                      : currentUser.role === 'EXECUTIVE'
-                      ? `ผู้บริหารระดับสูง (${currentUser.canEditScore ? 'แก้ไขคะแนนได้' : 'ดูอย่างเดียว'})`
-                      : currentUser.role === 'HR'
-                      ? `เจ้าหน้าที่บุคคล HR (${currentUser.canEditScore ? 'แก้ไขคะแนนได้' : 'ดูอย่างเดียว'})`
-                      : 'หัวหน้าฝ่าย'}
+                    {renderRoleBadgeText(currentUser)}
                   </span>
                 </div>
                 <button
@@ -571,27 +541,25 @@
 
           {/* Prominent Center-Top Notification Banner */}
           {toast && (
-            <div className="fixed inset-x-0 top-20 z-50 flex justify-center px-4 pointer-events-none">
+            <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-auto">
               <div
-                className={`pointer-events-auto flex items-center gap-3.5 px-6 py-4 rounded-2xl shadow-2xl border-2 transition-all duration-200 ${
+                className={`px-5 py-4 rounded-2xl shadow-2xl border-2 flex items-center gap-3.5 transition-all ${
                   toast.type === 'error'
                     ? 'bg-rose-600 text-white border-rose-300'
                     : 'bg-emerald-600 text-white border-emerald-300'
                 }`}
               >
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl font-bold shrink-0">
-                  {toast.type === 'error' ? '⚠️' : '✓'}
+                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl font-extrabold shrink-0">
+                  {toast.type === 'error' ? '✕' : '✓'}
                 </div>
-                <div>
-                  <div className="text-base font-extrabold tracking-wide">{toast.message}</div>
-                  {toast.subMessage && (
-                    <div className="text-xs text-white/90 font-medium mt-0.5">{toast.subMessage}</div>
-                  )}
+                <div className="flex-1 min-w-0">
+                  <div className="font-extrabold text-base leading-snug">{toast.message}</div>
+                  {toast.subtitle && <div className="text-xs text-emerald-100 mt-0.5 truncate">{toast.subtitle}</div>}
                 </div>
                 <button
                   type="button"
                   onClick={() => setToast(null)}
-                  className="ml-3 text-white/80 hover:text-white text-sm font-bold px-1.5"
+                  className="text-white/80 hover:text-white text-sm font-bold px-1.5"
                 >
                   ✕
                 </button>
@@ -651,8 +619,7 @@
                 evaluations={evaluations}
                 setEvaluations={setEvaluations}
                 syncAdminTableToCloud={syncAdminTableToCloud}
-                onRepairStaffCloud={handleRepairStaffCloud}
-                isSyncing={isSyncing}
+                onRepairCloudStaff={handleRepairCloudStaff}
                 gasUrl={gasUrl}
                 onSaveGasUrl={saveGasUrl}
                 showToast={showToast}
@@ -678,19 +645,26 @@
         if (!res.success) setErrorMsg(res.error);
       };
 
+      const getDemoRoleShortLabel = (u) => {
+        if (u.role === 'ADMIN') return 'Admin';
+        if (u.role === 'EXECUTIVE') return 'ผู้บริหาร';
+        if (u.role === 'HR') return 'HR';
+        return 'หน.ฝ่าย';
+      };
+
       return (
         <div className="min-h-screen bg-gradient-to-br from-sky-50 via-indigo-50 to-slate-100 flex items-center justify-center p-4">
           <div className="max-w-4xl w-full bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
             {/* Left Info */}
             <div className="lg:col-span-5 bg-gradient-to-br from-sky-600 via-indigo-600 to-blue-700 p-8 text-white flex flex-col justify-between">
               <div>
-                <div className="inline-flex px-3.5 py-2 rounded-2xl bg-white/20 backdrop-blur-xs items-center justify-center font-extrabold text-base tracking-wider mb-6 shadow-sm">
+                <div className="inline-flex px-4 py-2 rounded-2xl bg-white/20 backdrop-blur-xs items-center justify-center font-extrabold text-lg tracking-wide mb-6 shadow-sm">
                   EILA-TOR
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-bold leading-snug tracking-tight">
-                  ระบบคำนวณคะแนน TOR &amp; Competency
+                  ระบบคำนวณคะแนน<br />TOR & Competency
                 </h1>
-                <p className="mt-2.5 text-sm font-medium text-sky-100">
+                <p className="text-sm sm:text-base text-sky-100 font-medium mt-2">
                   สำนักการศึกษาและนวัตกรรมการเรียนรู้
                 </p>
               </div>
@@ -756,7 +730,7 @@
                     >
                       <span className="truncate font-medium text-slate-700">{u.email}</span>
                       <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 shrink-0">
-                        {u.role === 'ADMIN' ? 'Admin' : u.role === 'EXECUTIVE' ? 'ผอ./รองฯ' : u.role === 'HR' ? 'HR' : 'หน.ฝ่าย'}
+                        {getDemoRoleShortLabel(u)}
                       </span>
                     </button>
                   ))}
@@ -812,12 +786,12 @@
         const mapped = visibleStaff.map((st) => {
           const currEval = evaluations[`${selectedYear}_${st.id}`];
           const prevEval = evaluations[`${compareYear}_${st.id}`];
-          const isEvaluated = Boolean(currEval);
+          const hasSavedEval = Boolean(currEval);
           const currCalc = calculateEvaluation(currEval);
           const prevCalc = prevEval ? calculateEvaluation(prevEval) : null;
           const diff = prevCalc !== null ? Number((currCalc.sumScore - prevCalc.sumScore).toFixed(2)) : null;
           const divisionName = divisions.find((d) => d.id === st.divisionId)?.name || 'ไม่ระบุฝ่าย';
-          return { staff: st, divisionName, isEvaluated, currCalc, prevCalc, diff, grade: getGradeInfo(currCalc.sumScore) };
+          return { staff: st, divisionName, hasSavedEval, currCalc, prevCalc, diff, grade: getGradeInfo(currCalc.sumScore) };
         });
 
         return mapped.sort((a, b) => {
@@ -854,13 +828,14 @@
 
       const stats = useMemo(() => {
         const count = rankedRows.length;
-        const evaluatedCount = rankedRows.filter((r) => r.isEvaluated).length;
-        const pendingCount = count - evaluatedCount;
-        if (!count) return { count: 0, evaluatedCount: 0, pendingCount: 0, excellent: 0, veryGood: 0, good: 0 };
-        const excellent = rankedRows.filter((r) => r.isEvaluated && r.currCalc.sumScore >= 90).length;
-        const veryGood = rankedRows.filter((r) => r.isEvaluated && r.currCalc.sumScore >= 80 && r.currCalc.sumScore < 90).length;
-        const good = rankedRows.filter((r) => r.isEvaluated && r.currCalc.sumScore >= 70 && r.currCalc.sumScore < 80).length;
-        return { count, evaluatedCount, pendingCount, excellent, veryGood, good };
+        if (!count) return { count: 0, evaluatedCount: 0, unevaluatedCount: 0, excellent: 0, veryGood: 0, good: 0 };
+        const evaluatedRows = rankedRows.filter((r) => r.hasSavedEval);
+        const evaluatedCount = evaluatedRows.length;
+        const unevaluatedCount = count - evaluatedCount;
+        const excellent = evaluatedRows.filter((r) => r.currCalc.sumScore >= 90.0).length;
+        const veryGood = evaluatedRows.filter((r) => r.currCalc.sumScore >= 80.0 && r.currCalc.sumScore < 90.0).length;
+        const good = evaluatedRows.filter((r) => r.currCalc.sumScore >= 70.0 && r.currCalc.sumScore < 80.0).length;
+        return { count, evaluatedCount, unevaluatedCount, excellent, veryGood, good };
       }, [rankedRows]);
 
       const formattedStartDate = formatThaiCycleDate(currentCycle?.startDate, `1 มิถุนายน ${selectedYear - 1}`);
@@ -884,6 +859,14 @@
         showToast(`ส่งออกไฟล์ Excel ปี ${selectedYear} สำเร็จ`);
       };
 
+      const checkCanEditStaffScore = (staffDivisionId) => {
+        if (currentCycle?.isLocked) return false;
+        if (currentUser.role === 'ADMIN') return true;
+        if (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId === staffDivisionId) return true;
+        if ((currentUser.role === 'EXECUTIVE' || currentUser.role === 'HR') && Boolean(currentUser.canEditScore)) return true;
+        return false;
+      };
+
       return (
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -891,12 +874,10 @@
               <div className="flex items-center gap-2.5">
                 <h2 className="text-xl font-bold text-slate-900">ภาพรวมผลการคำนวณคะแนนประเมิน</h2>
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${currentCycle?.isLocked ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                  {currentCycle?.isLocked ? '🔒 ปิดรอบแล้ว (View Only)' : '🟢 รอบปัจจุบัน'}
+                  {currentCycle?.isLocked ? '🔒 ปิดรอบแล้ว (Read-Only)' : '🟢 รอบปัจจุบัน'}
                 </span>
               </div>
-              <p className="text-sm text-slate-500 mt-1">
-                ช่วงเวลาการประเมิน: <span className="font-medium text-slate-700">{formattedStartDate} – {formattedEndDate}</span>
-              </p>
+              <p className="text-sm text-slate-500 mt-1">ช่วงเวลาการประเมิน: {formattedStartDate} – {formattedEndDate}</p>
             </div>
             <div className="flex gap-2 print:hidden">
               <button onClick={handleExportExcel} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-xs transition">
@@ -908,7 +889,6 @@
             </div>
           </div>
 
-          {/* แถบตัวกรอง 3 คอลัมน์ */}
           <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4 print:hidden">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">รอบประเมิน</label>
@@ -952,36 +932,42 @@
             </div>
           </div>
 
-          {/* Summary KPI Cards */}
+          {/* 4 Summary KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div>
                 <p className="text-xs text-slate-500">จำนวนบุคลากร</p>
                 <p className="text-2xl font-bold mt-1 text-slate-800">{stats.count} คน</p>
               </div>
-              <div className="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span className="text-emerald-700 font-semibold">กรอกแล้ว {stats.evaluatedCount}</span>
+              <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span className="text-emerald-700">กรอกแล้ว {stats.evaluatedCount}</span>
                 <span className="text-slate-300">•</span>
-                <span className={`font-bold px-1.5 py-0.5 rounded-md ${stats.pendingCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
-                  ยังไม่กรอก {stats.pendingCount} คน
-                </span>
+                {stats.unevaluatedCount > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                    ยังไม่กรอก {stats.unevaluatedCount} คน
+                  </span>
+                ) : (
+                  <span className="text-emerald-600">ครบทุกคนแล้ว ✓</span>
+                )}
               </div>
             </div>
+
             <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-2xs flex flex-col justify-between">
               <p className="text-xs font-semibold text-emerald-800">ระดับดีเด่น (≥90)</p>
               <p className="text-2xl font-bold text-emerald-700 mt-1">{stats.excellent} คน</p>
             </div>
+
             <div className="bg-sky-50 p-4 rounded-2xl border border-sky-200 shadow-2xs flex flex-col justify-between">
               <p className="text-xs font-semibold text-sky-800">ระดับดีมาก (80–89.99)</p>
               <p className="text-2xl font-bold text-sky-700 mt-1">{stats.veryGood} คน</p>
             </div>
+
             <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-2xs flex flex-col justify-between">
               <p className="text-xs font-semibold text-amber-800">ระดับดี (70–79.99)</p>
               <p className="text-2xl font-bold text-amber-700 mt-1">{stats.good} คน</p>
             </div>
           </div>
 
-          {/* ตารางสรุปคะแนน */}
           <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -1021,11 +1007,7 @@
                     </tr>
                   ) : (
                     paginatedDashRows.map((row, idx) => {
-                      const canEdit =
-                        !currentCycle?.isLocked &&
-                        (currentUser.role === 'ADMIN' ||
-                          (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId === row.staff.divisionId) ||
-                          ((currentUser.role === 'EXECUTIVE' || currentUser.role === 'HR') && Boolean(currentUser.canEditScore)));
+                      const canEdit = checkCanEditStaffScore(row.staff.divisionId);
                       const displayIndex = (dashPage - 1) * dashPageSize + idx + 1;
                       return (
                         <tr key={row.staff.id} className="hover:bg-slate-50">
@@ -1083,12 +1065,24 @@
       const currentCycle = cycles.find((c) => c.yearBE === selectedYear) || cycles[0];
       const isReadOnly =
         currentCycle?.isLocked ||
-        ((currentUser.role === 'EXECUTIVE' || currentUser.role === 'HR') && !currentUser.canEditScore) ||
-        (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId !== staff?.divisionId);
+        (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId !== staff?.divisionId) ||
+        ((currentUser.role === 'EXECUTIVE' || currentUser.role === 'HR') && !Boolean(currentUser.canEditScore));
 
       const initialRecord = useMemo(() => {
         const existing = evaluations[`${selectedYear}_${staff?.id}`];
-        return existing ? JSON.parse(JSON.stringify(existing)) : createDefaultEvalRecord(staff?.id, selectedYear, 0);
+        if (existing) {
+          const cloned = JSON.parse(JSON.stringify(existing));
+          cloned.tor.cat1 = (cloned.tor.cat1 || []).map((item, i) => ({
+            ...item,
+            title: stripLeadingItemNumber(item.title) || `ผลงานประจำ ${i + 1}`,
+          }));
+          cloned.tor.cat2 = (cloned.tor.cat2 || []).map((item, i) => ({
+            ...item,
+            title: stripLeadingItemNumber(item.title) || `ผลงานเชิงพัฒนา ${i + 1}`,
+          }));
+          return cloned;
+        }
+        return createDefaultEvalRecord(staff?.id, selectedYear, 0);
       }, [evaluations, selectedYear, staff]);
 
       const [draft, setDraft] = useState(initialRecord);
@@ -1102,10 +1096,12 @@
       const diffScore = prevCalc !== null ? Number((calc.sumScore - prevCalc.sumScore).toFixed(2)) : null;
       const grade = getGradeInfo(calc.sumScore);
 
-      // ตัดเลขข้อเก่าที่ติดมากับข้อความ (เช่น "1.1 ข้อความ" -> "ข้อความ") เพื่อให้เลขข้อด้านหน้าแก้ไขไม่ได้และเรียงอัตโนมัติ
-      const stripItemPrefix = (title, catNum) => {
-        const regex = new RegExp(`^${catNum}\\.\\d+\\s*`);
-        return String(title || '').replace(regex, '');
+      const handleSelectAllOnFocus = (e) => {
+        const inputEl = e.target;
+        inputEl.select();
+        requestAnimationFrame(() => {
+          try { inputEl.select(); } catch (_) {}
+        });
       };
 
       const handleCopyFromPreviousYear = () => {
@@ -1114,6 +1110,14 @@
         if (!src) return showToast(`ไม่พบข้อมูลปี ${prevYear}`, 'error');
         const cloned = JSON.parse(JSON.stringify(src));
         cloned.yearBE = selectedYear;
+        cloned.tor.cat1 = (cloned.tor.cat1 || []).map((item, i) => ({
+          ...item,
+          title: stripLeadingItemNumber(item.title) || `ผลงานประจำ ${i + 1}`,
+        }));
+        cloned.tor.cat2 = (cloned.tor.cat2 || []).map((item, i) => ({
+          ...item,
+          title: stripLeadingItemNumber(item.title) || `ผลงานเชิงพัฒนา ${i + 1}`,
+        }));
         setDraft(cloned);
         setHasUnsavedChanges(true);
         showToast(`คัดลอกโครงสร้างจากปี ${prevYear} เรียบร้อยแล้ว`);
@@ -1129,15 +1133,25 @@
 
       if (!staff) return null;
 
+      const isWeightInvalid = !calc.isCat1Valid || !calc.isCat2Valid || !calc.isCat1Plus2Valid;
+      const weightCombined = calc.cat1Weight + calc.cat2Weight;
+
       return (
         <div className="space-y-5 pb-24">
           <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button onClick={onBack} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">← กลับหน้าตาราง</button>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  {staff.name} {staff.nickname ? `(${staff.nickname})` : ''}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-bold text-slate-900">
+                    {staff.name} {staff.nickname ? `(${staff.nickname})` : ''}
+                  </h2>
+                  {isReadOnly && (
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-semibold">
+                      Read-Only
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-500">{staff.position} • {divisions.find((d) => d.id === staff.divisionId)?.name}</p>
               </div>
             </div>
@@ -1154,23 +1168,21 @@
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* TOR 80% */}
+            {/* ส่วนที่ 1: TOR 80% */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
               <div className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-3.5 flex flex-wrap justify-between items-center gap-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
-                  {(!calc.isCat1Valid || !calc.isCat2Valid || !calc.isCat1Plus2Valid) && (
+                  {isWeightInvalid && (
                     <span
-                      className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-xs font-extrabold shadow-xs border border-rose-300"
-                      title={`หมวด 1 (${calc.cat1Weight}%) + หมวด 2 (${calc.cat2Weight}%) = ${calc.cat1Weight + calc.cat2Weight}% (ต้องรวมกันได้ 80%)`}
+                      title={`หมวด 1 (${calc.cat1Weight}%) + หมวด 2 (${calc.cat2Weight}%) = ${weightCombined}% (ต้องรวมได้ 80% และหมวด 1: 40-70%, หมวด 2: 10-40%)`}
+                      className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-sm border border-rose-300 animate-pulse"
                     >
-                      {calc.cat1Weight + calc.cat2Weight > 80
-                        ? `สัดส่วนน้ำหนักเกิน (${calc.cat1Weight + calc.cat2Weight}%)`
-                        : !calc.isCat1Valid
-                        ? `หมวด 1 ต้องอยู่ระหว่าง 40-70%`
-                        : !calc.isCat2Valid
-                        ? `หมวด 2 ต้องอยู่ระหว่าง 10-40%`
-                        : `สัดส่วนน้ำหนักไม่ครบ (${calc.cat1Weight + calc.cat2Weight}% / 80%)`}
+                      {weightCombined > 80
+                        ? `สัดส่วนน้ำหนักเกิน (${weightCombined}%)`
+                        : weightCombined < 80
+                        ? `สัดส่วนน้ำหนักไม่ครบ (${weightCombined}%)`
+                        : `สัดส่วนหมวด 1/2 ไม่ตามเกณฑ์`}
                     </span>
                   )}
                 </div>
@@ -1185,13 +1197,13 @@
                     {!isReadOnly && (
                       <button
                         onClick={() => {
-                          const nextNo = draft.tor.cat1.length + 1;
+                          const nextNum = draft.tor.cat1.length + 1;
                           setDraft((p) => ({
                             ...p,
                             tor: {
                               ...p.tor,
-                              cat1: [...p.tor.cat1, { id: `t1-${Date.now()}`, title: `ผลงานประจำ ${nextNo}`, weight: 0, score: 80 }]
-                            }
+                              cat1: [...p.tor.cat1, { id: `t1-${Date.now()}`, title: `ผลงานประจำ ${nextNum}`, weight: 0, score: 80 }],
+                            },
                           }));
                           setHasUnsavedChanges(true);
                         }}
@@ -1203,35 +1215,78 @@
                   </div>
                   {draft.tor.cat1.map((item, idx) => (
                     <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
-                      <div className="col-span-6 flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
-                        <span className="px-2.5 py-1.5 bg-slate-100 border-r border-slate-300 text-xs font-bold text-slate-600 select-none shrink-0">
+                      <div className="col-span-6 flex items-center gap-1.5">
+                        <span className="px-2 py-1.5 rounded-lg bg-slate-200/80 text-slate-700 font-mono text-xs font-bold select-none shrink-0">
                           1.{idx + 1}
                         </span>
                         <input
                           type="text"
                           disabled={isReadOnly}
-                          value={stripItemPrefix(item.title, 1)}
-                          placeholder={`ผลงานประจำ ${idx + 1}`}
+                          value={item.title}
                           onChange={(e) => {
-                            const val = e.target.value;
                             setDraft((p) => ({
                               ...p,
                               tor: {
                                 ...p.tor,
-                                cat1: p.tor.cat1.map((x) => (x.id === item.id ? { ...x, title: val } : x))
-                              }
+                                cat1: p.tor.cat1.map((x) => (x.id === item.id ? { ...x, title: e.target.value } : x)),
+                              },
                             }));
                             setHasUnsavedChanges(true);
                           }}
-                          className="w-full px-2.5 py-1.5 bg-white text-xs outline-none"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
                         />
                       </div>
-                      <input type="number" disabled={isReadOnly} value={item.weight} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.map((x) => x.id === item.id ? { ...x, weight: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700" />
-                      <input type="number" disabled={isReadOnly} value={item.score} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.map((x) => x.id === item.id ? { ...x, score: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono" />
+                      <input
+                        type="number"
+                        disabled={isReadOnly}
+                        value={item.weight}
+                        onFocus={handleSelectAllOnFocus}
+                        onMouseUp={(e) => e.preventDefault()}
+                        onChange={(e) => {
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat1: p.tor.cat1.map((x) => (x.id === item.id ? { ...x, weight: Number(e.target.value) } : x)),
+                            },
+                          }));
+                          setHasUnsavedChanges(true);
+                        }}
+                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-400 outline-none"
+                      />
+                      <input
+                        type="number"
+                        disabled={isReadOnly}
+                        value={item.score}
+                        onFocus={handleSelectAllOnFocus}
+                        onMouseUp={(e) => e.preventDefault()}
+                        onChange={(e) => {
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat1: p.tor.cat1.map((x) => (x.id === item.id ? { ...x, score: Number(e.target.value) } : x)),
+                            },
+                          }));
+                          setHasUnsavedChanges(true);
+                        }}
+                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
+                      />
                       <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
                         <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
                         {!isReadOnly && draft.tor.cat1.length > 1 && (
-                          <button onClick={() => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat1: p.tor.cat1.filter((x) => x.id !== item.id) } })); setHasUnsavedChanges(true); }} className="text-rose-500 hover:text-rose-700 px-1">✕</button>
+                          <button
+                            onClick={() => {
+                              setDraft((p) => ({
+                                ...p,
+                                tor: { ...p.tor, cat1: p.tor.cat1.filter((x) => x.id !== item.id) },
+                              }));
+                              setHasUnsavedChanges(true);
+                            }}
+                            className="text-rose-500 hover:text-rose-700 px-1"
+                          >
+                            ✕
+                          </button>
                         )}
                       </div>
                     </div>
@@ -1245,13 +1300,13 @@
                     {!isReadOnly && (
                       <button
                         onClick={() => {
-                          const nextNo = draft.tor.cat2.length + 1;
+                          const nextNum = draft.tor.cat2.length + 1;
                           setDraft((p) => ({
                             ...p,
                             tor: {
                               ...p.tor,
-                              cat2: [...p.tor.cat2, { id: `t2-${Date.now()}`, title: `ผลงานเชิงพัฒนา ${nextNo}`, weight: 0, score: 80 }]
-                            }
+                              cat2: [...p.tor.cat2, { id: `t2-${Date.now()}`, title: `ผลงานเชิงพัฒนา ${nextNum}`, weight: 0, score: 80 }],
+                            },
                           }));
                           setHasUnsavedChanges(true);
                         }}
@@ -1263,35 +1318,78 @@
                   </div>
                   {draft.tor.cat2.map((item, idx) => (
                     <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
-                      <div className="col-span-6 flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
-                        <span className="px-2.5 py-1.5 bg-slate-100 border-r border-slate-300 text-xs font-bold text-slate-600 select-none shrink-0">
+                      <div className="col-span-6 flex items-center gap-1.5">
+                        <span className="px-2 py-1.5 rounded-lg bg-slate-200/80 text-slate-700 font-mono text-xs font-bold select-none shrink-0">
                           2.{idx + 1}
                         </span>
                         <input
                           type="text"
                           disabled={isReadOnly}
-                          value={stripItemPrefix(item.title, 2)}
-                          placeholder={`ผลงานเชิงพัฒนา ${idx + 1}`}
+                          value={item.title}
                           onChange={(e) => {
-                            const val = e.target.value;
                             setDraft((p) => ({
                               ...p,
                               tor: {
                                 ...p.tor,
-                                cat2: p.tor.cat2.map((x) => (x.id === item.id ? { ...x, title: val } : x))
-                              }
+                                cat2: p.tor.cat2.map((x) => (x.id === item.id ? { ...x, title: e.target.value } : x)),
+                              },
                             }));
                             setHasUnsavedChanges(true);
                           }}
-                          className="w-full px-2.5 py-1.5 bg-white text-xs outline-none"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
                         />
                       </div>
-                      <input type="number" disabled={isReadOnly} value={item.weight} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.map((x) => x.id === item.id ? { ...x, weight: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700" />
-                      <input type="number" disabled={isReadOnly} value={item.score} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.map((x) => x.id === item.id ? { ...x, score: Number(e.target.value) } : x) } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono" />
+                      <input
+                        type="number"
+                        disabled={isReadOnly}
+                        value={item.weight}
+                        onFocus={handleSelectAllOnFocus}
+                        onMouseUp={(e) => e.preventDefault()}
+                        onChange={(e) => {
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat2: p.tor.cat2.map((x) => (x.id === item.id ? { ...x, weight: Number(e.target.value) } : x)),
+                            },
+                          }));
+                          setHasUnsavedChanges(true);
+                        }}
+                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-400 outline-none"
+                      />
+                      <input
+                        type="number"
+                        disabled={isReadOnly}
+                        value={item.score}
+                        onFocus={handleSelectAllOnFocus}
+                        onMouseUp={(e) => e.preventDefault()}
+                        onChange={(e) => {
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat2: p.tor.cat2.map((x) => (x.id === item.id ? { ...x, score: Number(e.target.value) } : x)),
+                            },
+                          }));
+                          setHasUnsavedChanges(true);
+                        }}
+                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
+                      />
                       <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
                         <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
                         {!isReadOnly && draft.tor.cat2.length > 1 && (
-                          <button onClick={() => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat2: p.tor.cat2.filter((x) => x.id !== item.id) } })); setHasUnsavedChanges(true); }} className="text-rose-500 hover:text-rose-700 px-1">✕</button>
+                          <button
+                            onClick={() => {
+                              setDraft((p) => ({
+                                ...p,
+                                tor: { ...p.tor, cat2: p.tor.cat2.filter((x) => x.id !== item.id) },
+                              }));
+                              setHasUnsavedChanges(true);
+                            }}
+                            className="text-rose-500 hover:text-rose-700 px-1"
+                          >
+                            ✕
+                          </button>
                         )}
                       </div>
                     </div>
@@ -1302,9 +1400,8 @@
                 <div className="space-y-2.5">
                   <h4 className="text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</h4>
 
-                  {/* กลุ่ม 3.1 */}
-                  <div className="p-3 rounded-xl bg-sky-50/50 border border-sky-200/80 space-y-2">
-                    <div className="text-xs font-bold text-sky-900 px-1">
+                  <div className="p-3 rounded-xl bg-sky-50/40 border border-sky-200/80 space-y-2">
+                    <div className="text-xs font-bold text-sky-900">
                       3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ
                     </div>
                     {[
@@ -1314,67 +1411,83 @@
                       <div key={row.key} className="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-sky-100 text-xs">
                         <div className="col-span-6 font-medium text-slate-700 pl-2">{row.label}</div>
                         <div className="col-span-2 text-center font-bold bg-sky-50 border border-sky-200 text-sky-700 py-1 rounded-lg">{row.weight}%</div>
-                        <input type="number" disabled={isReadOnly} value={draft.tor.cat3[row.key]} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, [row.key]: Number(e.target.value) } } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold" />
-                        <div className="col-span-2 text-right font-mono font-bold text-slate-700">{((row.weight * (Number(draft.tor.cat3[row.key]) || 0)) / 100).toFixed(2)}</div>
+                        <input
+                          type="number"
+                          disabled={isReadOnly}
+                          value={draft.tor.cat3[row.key]}
+                          onFocus={handleSelectAllOnFocus}
+                          onMouseUp={(e) => e.preventDefault()}
+                          onChange={(e) => {
+                            setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, [row.key]: Number(e.target.value) } } }));
+                            setHasUnsavedChanges(true);
+                          }}
+                          className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold focus:ring-2 focus:ring-sky-400 outline-none"
+                        />
+                        <div className="col-span-2 text-right font-mono font-bold text-slate-700">
+                          {((row.weight * (Number(draft.tor.cat3[row.key]) || 0)) / 100).toFixed(2)}
+                        </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* ข้อ 3.2 */}
                   <div className="grid grid-cols-12 gap-2 items-center bg-sky-50/60 p-3 rounded-xl border border-sky-200/80 text-xs">
                     <div className="col-span-6 font-bold text-sky-900">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</div>
                     <div className="col-span-2 text-center font-bold bg-white border border-sky-200 text-sky-700 py-1 rounded-lg">8%</div>
-                    <input type="number" disabled={isReadOnly} value={draft.tor.cat3.item32Score} onFocus={handleAutoSelectInput} onMouseUp={handlePreventMouseUpDeselect} onChange={(e) => { setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, item32Score: Number(e.target.value) } } })); setHasUnsavedChanges(true); }} className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold" />
-                    <div className="col-span-2 text-right font-mono font-bold text-slate-700">{((8 * (Number(draft.tor.cat3.item32Score) || 0)) / 100).toFixed(2)}</div>
+                    <input
+                      type="number"
+                      disabled={isReadOnly}
+                      value={draft.tor.cat3.item32Score}
+                      onFocus={handleSelectAllOnFocus}
+                      onMouseUp={(e) => e.preventDefault()}
+                      onChange={(e) => {
+                        setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, item32Score: Number(e.target.value) } } }));
+                        setHasUnsavedChanges(true);
+                      }}
+                      className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold focus:ring-2 focus:ring-sky-400 outline-none"
+                    />
+                    <div className="col-span-2 text-right font-mono font-bold text-slate-700">
+                      {((8 * (Number(draft.tor.cat3.item32Score) || 0)) / 100).toFixed(2)}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Competency 20% */}
+            {/* ส่วนที่ 2: Competency 20% */}
             <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-sky-500 to-teal-600 text-white px-5 py-3.5 flex justify-between items-center shrink-0">
+              <div className="bg-gradient-to-r from-sky-500 to-teal-600 text-white px-5 py-3.5 flex justify-between items-center">
                 <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
                 <span className="font-mono font-bold text-lg text-amber-100">{calc.compNetScore.toFixed(2)} / 20</span>
               </div>
 
-              {/* Legend แถบอธิบายสัญลักษณ์กรอบค่าคาดหวัง & คะแนนปีก่อนหน้า */}
-              <div className="px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3.5 h-3.5 rounded border-2 border-teal-500 bg-white inline-block"></span>
-                  <span>กรอบค่าคาดหวัง (ระดับ 3)</span>
+              <div className="px-4 py-2 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <span className="w-4 h-3.5 rounded border-2 border-teal-500 bg-white inline-block"></span>
+                  กรอบค่าคาดหวัง (ระดับ 3)
                 </span>
                 {prevEval && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3.5 h-3.5 rounded border border-amber-400 bg-amber-100 inline-block"></span>
-                    <span>คะแนนเดิมปี {compareYear} (เมื่อมีการปรับเปลี่ยน)</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-amber-800">
+                    <span className="w-4 h-3.5 rounded border border-amber-400 bg-amber-100 inline-block"></span>
+                    คะแนนเดิมปี {compareYear} (เมื่อมีการเปลี่ยนแปลง)
                   </span>
                 )}
               </div>
 
-              <div className="p-5 flex-1 flex flex-col justify-between gap-2.5">
+              <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
                 {COMPETENCY_TOPICS.map((topic) => {
                   const lvl = Number(draft.competency[topic.id]) || 1;
-                  const prevLvl = prevEval?.competency?.[topic.id] !== undefined
-                    ? Number(prevEval.competency[topic.id])
-                    : null;
+                  const prevLvl = prevEval?.competency ? Number(prevEval.competency[topic.id]) || null : null;
                   const isChangedFromPrev = prevLvl !== null && prevLvl !== lvl;
                   const shortPrevYear = String(compareYear).slice(-2);
 
                   return (
                     <div key={topic.id} className="p-2.5 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5">
-                      <div className="flex justify-between items-center text-xs font-bold text-slate-800 gap-2">
-                        <span>{topic.name}</span>
+                      <div className="flex justify-between items-center gap-2 text-xs font-bold text-slate-800">
+                        <span className="truncate">{topic.name}</span>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {isChangedFromPrev && (
-                            <span
-                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
-                                lvl > prevLvl
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-amber-50 text-amber-800 border-amber-300'
-                              }`}
-                            >
-                              {lvl > prevLvl ? `▲ เพิ่มจาก ${prevLvl}` : `▼ ลดจาก ${prevLvl}`} (ปี {shortPrevYear})
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">
+                              เดิมปี {shortPrevYear}: {prevLvl}
                             </span>
                           )}
                           <span className="text-sky-600 font-mono">{COMPETENCY_SCORE_MAP[lvl]} คะแนน</span>
@@ -1384,36 +1497,39 @@
                         {[1, 2, 3, 4, 5].map((n) => {
                           const isSelected = lvl === n;
                           const isExpected = n === 3;
-                          const isPrevScore = isChangedFromPrev && prevLvl === n;
+                          const isPrevMarker = isChangedFromPrev && prevLvl === n;
 
-                          let btnClass = 'bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 hover:border-sky-300';
+                          let btnStyle = 'bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 hover:border-sky-300';
                           if (isSelected) {
-                            btnClass = 'bg-sky-600 text-white border border-sky-700 shadow-2xs';
-                          } else if (isPrevScore) {
-                            btnClass = 'bg-amber-100 text-amber-900 border border-amber-400 font-extrabold';
+                            btnStyle = 'bg-sky-600 text-white border border-sky-700 shadow-2xs';
+                          } else if (isPrevMarker) {
+                            btnStyle = 'bg-amber-100 text-amber-900 border border-amber-400 font-extrabold';
                           }
 
-                          if (isExpected) {
-                            btnClass += isSelected
-                              ? ' ring-2 ring-teal-400 border-2 border-teal-200'
-                              : ' border-2 border-teal-500 ring-1 ring-teal-200/70';
-                          }
+                          const expectedRing = isExpected
+                            ? isSelected
+                              ? 'ring-2 ring-teal-400 ring-offset-1 border-teal-300'
+                              : 'border-2 border-teal-500'
+                            : '';
 
                           return (
                             <button
                               key={n}
                               type="button"
                               disabled={isReadOnly}
-                              onClick={() => { setDraft((p) => ({ ...p, competency: { ...p.competency, [topic.id]: n } })); setHasUnsavedChanges(true); }}
-                              className={`py-1.5 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center leading-tight min-h-[34px] ${btnClass}`}
+                              onClick={() => {
+                                setDraft((p) => ({ ...p, competency: { ...p.competency, [topic.id]: n } }));
+                                setHasUnsavedChanges(true);
+                              }}
+                              className={`py-1.5 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center leading-tight min-h-[38px] ${btnStyle} ${expectedRing}`}
                             >
                               <span>{n}</span>
-                              {isPrevScore ? (
-                                <span className="text-[9px] font-semibold text-amber-800 leading-none mt-0.5">
+                              {isPrevMarker ? (
+                                <span className="text-[9px] font-bold text-amber-800 leading-none mt-0.5">
                                   ปี {shortPrevYear}
                                 </span>
                               ) : isExpected ? (
-                                <span className={`text-[9px] font-semibold leading-none mt-0.5 ${isSelected ? 'text-teal-100' : 'text-teal-600'}`}>
+                                <span className={`text-[9px] font-semibold leading-none mt-0.5 ${isSelected ? 'text-teal-100' : 'text-teal-700'}`}>
                                   คาดหวัง
                                 </span>
                               ) : null}
@@ -1450,11 +1566,12 @@
                 )}
                 <span className={`px-3 py-1 rounded-full text-xs font-bold border ${grade.badgeBg}`}>{grade.label}</span>
               </div>
+
               {!isReadOnly && (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-4">
                   {hasUnsavedChanges && (
-                    <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-amber-700 select-none">
-                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-rose-600 select-none">
+                      <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
                       ยังไม่ได้บันทึก
                     </span>
                   )}
@@ -1478,21 +1595,21 @@
     function AdminSettingsView({
       divisions, setDivisions, executives, setExecutives, staffList, setStaffList, cycles, setCycles,
       users, setUsers, evaluations, setEvaluations,
-      syncAdminTableToCloud, onRepairStaffCloud, isSyncing, gasUrl, onSaveGasUrl, showToast,
+      syncAdminTableToCloud, onRepairCloudStaff, gasUrl, onSaveGasUrl, showToast,
     }) {
       const [activeTab, setActiveTab] = useState('STAFF');
       const [tempUrl, setTempUrl] = useState(gasUrl);
-
-      // --- State: จัดการผู้บริหารสำนักฯ ---
-      const [newExecName, setNewExecName] = useState('');
-      const [newExecPos, setNewExecPos] = useState('ผู้อำนวยการสำนักฯ');
-      const [editingExecId, setEditingExecId] = useState(null);
-      const [editExecForm, setEditExecForm] = useState({ name: '', position: '' });
 
       // --- State: จัดการฝ่าย ---
       const [newDivName, setNewDivName] = useState('');
       const [editingDivId, setEditingDivId] = useState(null);
       const [editingDivName, setEditingDivName] = useState('');
+
+      // --- State: ผู้บริหารสำนักฯ ---
+      const [newExecName, setNewExecName] = useState('');
+      const [newExecPos, setNewExecPos] = useState('รองผู้อำนวยการ');
+      const [editingExecId, setEditingExecId] = useState(null);
+      const [editExecForm, setEditExecForm] = useState({ name: '', position: '' });
 
       // --- State: จัดการบุคลากร ---
       const [newStaffName, setNewStaffName] = useState('');
@@ -1502,79 +1619,101 @@
       const [staffFilterDiv, setStaffFilterDiv] = useState('ALL');
       const [staffSearchQuery, setStaffSearchQuery] = useState('');
 
-      // Sorting & Pagination State สำหรับตารางบุคลากร
       const [sortConfig, setSortConfig] = useState({ key: 'name', direction: 'asc' });
       const [staffPageSize, setStaffPageSize] = useState(10);
       const [staffPage, setStaffPage] = useState(1);
 
-      // Inline Edit Staff State
       const [editingStaffId, setEditingStaffId] = useState(null);
       const [editStaffForm, setEditStaffForm] = useState({
         name: '', nickname: '', position: '', divisionId: ''
       });
 
-      // --- State: จัดการหัวหน้าฝ่ายและผู้ใช้งาน + Pagination ---
-      const [newUserStaffPreset, setNewUserStaffPreset] = useState('');
+      // --- State: ตั้งค่าสิทธิ์ผู้ใช้ ---
+      const [userDirectoryQuery, setUserDirectoryQuery] = useState('');
+      const [showUserDirectoryDropdown, setShowUserDirectoryDropdown] = useState(false);
+      const [selectedDirectoryPerson, setSelectedDirectoryPerson] = useState(null);
+
       const [newUserEmail, setNewUserEmail] = useState('');
       const [newUserPassword, setNewUserPassword] = useState('password123');
+      const [showNewUserPassword, setShowNewUserPassword] = useState(false);
       const [newUserName, setNewUserName] = useState('');
       const [newUserRole, setNewUserRole] = useState('DIVISION_HEAD');
       const [newUserDiv, setNewUserDiv] = useState(divisions[0]?.id || 'div-1');
-      const [newUserCanEditScore, setNewUserCanEditScore] = useState(false);
-      const [showNewUserPassword, setShowNewUserPassword] = useState(false);
-      const [visiblePasswords, setVisiblePasswords] = useState({});
-      const [showEditUserPassword, setShowEditUserPassword] = useState(false);
-      const [userPageSize, setUserPageSize] = useState(10);
-      const [userPage, setUserPage] = useState(1);
+      const [newUserCanEdit, setNewUserCanEdit] = useState(false);
 
-      // Inline Edit User State
       const [editingUserId, setEditingUserId] = useState(null);
       const [editUserForm, setEditUserForm] = useState({
         name: '', email: '', password: '', role: 'DIVISION_HEAD', divisionId: '', canEditScore: false
       });
+      const [showEditUserPassword, setShowEditUserPassword] = useState(false);
+      const [revealedUserIds, setRevealedUserIds] = useState({});
 
-      // --- State: รอบการประเมิน ---
+      const [userPageSize, setUserPageSize] = useState(10);
+      const [userPage, setUserPage] = useState(1);
+
       const [newYearBE, setNewYearBE] = useState(2570);
 
-      // ==================== HANDLERS: ผู้บริหารสำนักฯ (EXECUTIVES) ====================
-      const syncExecRows = (list) => list.map((ex) => [ex.id, ex.name, ex.position || '']);
+      // รวมรายชื่อผู้บริหารและบุคลากรสำหรับการพิมพ์ค้นหา (Autocomplete)
+      const directoryPeople = useMemo(() => {
+        const execEntries = executives.map((ex) => ({
+          uid: `exec:${ex.id}`,
+          type: 'EXECUTIVE',
+          name: ex.name,
+          nickname: '',
+          position: ex.position,
+          divisionId: null,
+          divisionName: 'ผู้บริหารสำนักฯ',
+          formattedName: `${ex.name} (${ex.position})`,
+        }));
 
-      const handleAddExecutive = async (e) => {
-        e.preventDefault();
-        if (!newExecName.trim()) return;
-        const newEx = {
-          id: `exec-${Date.now()}`,
-          name: newExecName.trim(),
-          position: newExecPos.trim() || 'ผู้บริหารสำนักฯ',
-        };
-        const updated = [...executives, newEx];
-        setExecutives(updated);
-        await syncAdminTableToCloud('Executives', syncExecRows(updated));
-        setNewExecName('');
-        showToast(`เพิ่มผู้บริหาร "${newEx.name}" เรียบร้อยแล้ว`);
-      };
+        const staffEntries = [...staffList]
+          .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'))
+          .map((st) => {
+            const divName = divisions.find((d) => d.id === st.divisionId)?.name || 'ไม่ระบุฝ่าย';
+            return {
+              uid: `staff:${st.id}`,
+              type: 'STAFF',
+              name: st.name,
+              nickname: st.nickname || '',
+              position: st.position || '',
+              divisionId: st.divisionId,
+              divisionName: divName,
+              formattedName: `${st.name} (${divName})`,
+            };
+          });
 
-      const startEditingExecutive = (ex) => {
-        setEditingExecId(ex.id);
-        setEditExecForm({ name: ex.name || '', position: ex.position || '' });
-      };
+        return [...execEntries, ...staffEntries];
+      }, [executives, staffList, divisions]);
 
-      const handleSaveEditExecutive = async (id) => {
-        if (!editExecForm.name.trim()) return showToast('กรุณากรอกชื่อ-นามสกุลผู้บริหาร', 'error');
-        const updated = executives.map((ex) =>
-          ex.id === id ? { ...ex, name: editExecForm.name.trim(), position: editExecForm.position.trim() } : ex
+      const filteredDirectoryPeople = useMemo(() => {
+        const q = userDirectoryQuery.trim().toLowerCase();
+        if (!q) return directoryPeople;
+        return directoryPeople.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            (p.nickname && p.nickname.toLowerCase().includes(q)) ||
+            (p.position && p.position.toLowerCase().includes(q)) ||
+            p.divisionName.toLowerCase().includes(q)
         );
-        setExecutives(updated);
-        await syncAdminTableToCloud('Executives', syncExecRows(updated));
-        setEditingExecId(null);
-        showToast('บันทึกการแก้ไขข้อมูลผู้บริหารเรียบร้อยแล้ว');
+      }, [directoryPeople, userDirectoryQuery]);
+
+      const handleSelectDirectoryPerson = (person) => {
+        setSelectedDirectoryPerson(person);
+        setUserDirectoryQuery(person.name);
+        setNewUserName(person.formattedName);
+        setShowUserDirectoryDropdown(false);
+
+        if (person.type === 'EXECUTIVE') {
+          setNewUserRole('EXECUTIVE');
+          setNewUserCanEdit(false);
+        } else {
+          setNewUserRole('DIVISION_HEAD');
+          if (person.divisionId) setNewUserDiv(person.divisionId);
+        }
       };
 
-      const handleDeleteExecutive = async (id) => {
-        const updated = executives.filter((ex) => ex.id !== id);
-        setExecutives(updated);
-        await syncAdminTableToCloud('Executives', syncExecRows(updated));
-        showToast('ลบรายชื่อผู้บริหารสำนักฯ เรียบร้อยแล้ว');
+      const toggleRevealPassword = (userId) => {
+        setRevealedUserIds((prev) => ({ ...prev, [userId]: !prev[userId] }));
       };
 
       // ==================== HANDLERS: ฝ่ายงาน (DIVISIONS) ====================
@@ -1605,6 +1744,47 @@
         setDivisions(updated);
         await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
         showToast('ลบฝ่ายงานเรียบร้อยแล้ว');
+      };
+
+      // ==================== HANDLERS: ผู้บริหารสำนักฯ (EXECUTIVES) ====================
+      const syncExecRows = (list) => list.map((ex) => [ex.id, ex.name, ex.position]);
+
+      const handleAddExecutive = async (e) => {
+        e.preventDefault();
+        if (!newExecName.trim()) return;
+        const newExec = {
+          id: `exec-${Date.now()}`,
+          name: newExecName.trim(),
+          position: newExecPos.trim() || 'ผู้บริหารสำนักฯ',
+        };
+        const updated = [...executives, newExec];
+        setExecutives(updated);
+        await syncAdminTableToCloud('Executives', syncExecRows(updated));
+        setNewExecName('');
+        showToast(`เพิ่มรายชื่อผู้บริหาร "${newExec.name}" เรียบร้อยแล้ว`);
+      };
+
+      const startEditingExec = (ex) => {
+        setEditingExecId(ex.id);
+        setEditExecForm({ name: ex.name, position: ex.position });
+      };
+
+      const handleSaveEditExec = async (id) => {
+        if (!editExecForm.name.trim()) return showToast('กรุณากรอกชื่อ-นามสกุลผู้บริหาร', 'error');
+        const updated = executives.map((ex) =>
+          ex.id === id ? { ...ex, name: editExecForm.name.trim(), position: editExecForm.position.trim() } : ex
+        );
+        setExecutives(updated);
+        await syncAdminTableToCloud('Executives', syncExecRows(updated));
+        setEditingExecId(null);
+        showToast('บันทึกการแก้ไขข้อมูลผู้บริหารเรียบร้อยแล้ว');
+      };
+
+      const handleDeleteExec = async (id) => {
+        const updated = executives.filter((ex) => ex.id !== id);
+        setExecutives(updated);
+        await syncAdminTableToCloud('Executives', syncExecRows(updated));
+        showToast('ลบรายชื่อผู้บริหารออกจากระบบแล้ว');
       };
 
       // ==================== HANDLERS: บุคลากร (STAFF) ====================
@@ -1687,7 +1867,7 @@
         return <span className="text-sky-600 ml-1">{sortConfig.direction === 'asc' ? '▲' : '▼'}</span>;
       };
 
-      // ==================== HANDLERS: หัวหน้าฝ่าย & บัญชีผู้ใช้ (USERS) ====================
+      // ==================== HANDLERS: ตั้งค่าสิทธิ์ผู้ใช้ (USERS) ====================
       const syncUserRows = (list) =>
         list.map((u) => [
           u.id,
@@ -1699,59 +1879,35 @@
           u.role === 'ADMIN' || u.role === 'DIVISION_HEAD' ? true : Boolean(u.canEditScore),
         ]);
 
-      const handleSelectStaffPresetForUser = (presetValue) => {
-        setNewUserStaffPreset(presetValue);
-        if (!presetValue) return;
-
-        if (presetValue.startsWith('exec:')) {
-          const execId = presetValue.replace('exec:', '');
-          const foundExec = executives.find((ex) => ex.id === execId);
-          if (foundExec) {
-            setNewUserRole('EXECUTIVE');
-            setNewUserCanEditScore(false);
-            setNewUserName(`${foundExec.name}${foundExec.position ? ` (${foundExec.position})` : ''}`);
-          }
-          return;
-        }
-
-        const staffId = presetValue.replace('staff:', '');
-        const foundStaff = staffList.find((s) => s.id === staffId);
-        if (foundStaff) {
-          const roleSuffix =
-            newUserRole === 'DIVISION_HEAD'
-              ? ` (หัวหน้า${divisions.find((d) => d.id === foundStaff.divisionId)?.name || 'ฝ่าย'})`
-              : foundStaff.position
-              ? ` (${foundStaff.position})`
-              : '';
-          setNewUserName(`${foundStaff.name}${roleSuffix}`);
-          if (foundStaff.divisionId) setNewUserDiv(foundStaff.divisionId);
-        }
-      };
-
       const handleAddUser = async (e) => {
         e.preventDefault();
-        if (!newUserEmail.trim() || !newUserName.trim()) return;
+        const finalName = selectedDirectoryPerson ? selectedDirectoryPerson.formattedName : userDirectoryQuery.trim();
+        if (!finalName || !newUserEmail.trim()) {
+          return showToast('กรุณาเลือกหรือพิมพ์ชื่อผู้ใช้งาน และระบุอีเมลให้ครบถ้วน', 'error');
+        }
         if (users.some((u) => u.email.toLowerCase() === newUserEmail.trim().toLowerCase())) {
           return showToast('อีเมลนี้มีอยู่ในระบบแล้ว', 'error');
         }
-        const effectiveCanEdit =
-          newUserRole === 'ADMIN' || newUserRole === 'DIVISION_HEAD' ? true : Boolean(newUserCanEditScore);
+        const resolvedCanEdit =
+          newUserRole === 'ADMIN' || newUserRole === 'DIVISION_HEAD' ? true : Boolean(newUserCanEdit);
+
         const newU = {
           id: `u-${Date.now()}`,
           email: newUserEmail.trim(),
           password: newUserPassword.trim() || 'password123',
-          name: newUserName.trim(),
+          name: finalName,
           role: newUserRole,
           divisionId: newUserRole === 'DIVISION_HEAD' ? newUserDiv : null,
-          canEditScore: effectiveCanEdit,
+          canEditScore: resolvedCanEdit,
         };
         const updated = [...users, newU];
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
-        setNewUserStaffPreset('');
         setNewUserEmail('');
         setNewUserName('');
-        setNewUserCanEditScore(false);
+        setUserDirectoryQuery('');
+        setSelectedDirectoryPerson(null);
+        setNewUserCanEdit(false);
         showToast('สร้างบัญชีผู้ใช้งานและกำหนดสิทธิ์เรียบร้อยแล้ว');
       };
 
@@ -1759,12 +1915,12 @@
         setEditingUserId(u.id);
         setShowEditUserPassword(false);
         setEditUserForm({
-          name: u.name || '',
+          name: stripTrailingPosition(u.name) || '',
           email: u.email || '',
-          password: u.password || 'password123',
+          password: u.password || '',
           role: u.role || 'DIVISION_HEAD',
           divisionId: u.divisionId || divisions[0]?.id || 'div-1',
-          canEditScore: u.role === 'ADMIN' || u.role === 'DIVISION_HEAD' ? true : Boolean(u.canEditScore),
+          canEditScore: Boolean(u.canEditScore),
         });
       };
 
@@ -1772,48 +1928,35 @@
         if (!editUserForm.name.trim() || !editUserForm.email.trim()) {
           return showToast('กรุณากรอกชื่อและอีเมลให้ครบถ้วน', 'error');
         }
-        const updated = users.map((u) => {
-          if (u.id !== id) return u;
-          const finalRole = u.role === 'ADMIN' ? 'ADMIN' : editUserForm.role;
-          const finalCanEdit =
-            finalRole === 'ADMIN' || finalRole === 'DIVISION_HEAD' ? true : Boolean(editUserForm.canEditScore);
-          return {
-            ...u,
-            name: editUserForm.name.trim(),
-            email: editUserForm.email.trim(),
-            password: editUserForm.password.trim() || u.password,
-            role: finalRole,
-            divisionId: finalRole === 'DIVISION_HEAD' ? editUserForm.divisionId : null,
-            canEditScore: finalCanEdit,
-          };
-        });
+        const resolvedCanEdit =
+          editUserForm.role === 'ADMIN' || editUserForm.role === 'DIVISION_HEAD'
+            ? true
+            : Boolean(editUserForm.canEditScore);
+
+        const updated = users.map((u) =>
+          u.id === id
+            ? {
+                ...u,
+                name: editUserForm.name.trim(),
+                email: editUserForm.email.trim(),
+                password: editUserForm.password.trim() || u.password,
+                role: editUserForm.role,
+                divisionId: editUserForm.role === 'DIVISION_HEAD' ? editUserForm.divisionId : null,
+                canEditScore: resolvedCanEdit,
+              }
+            : u
+        );
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
         setEditingUserId(null);
-        showToast('บันทึกการแก้ไขบัญชีผู้ใช้งานเรียบร้อยแล้ว');
+        showToast('บันทึกการแก้ไขสิทธิ์ผู้ใช้งานเรียบร้อยแล้ว');
       };
 
-      const handleAssignDivisionHead = async (divId, selectedUserId) => {
-        const updated = users.map((u) => {
-          if (u.role === 'DIVISION_HEAD' && u.divisionId === divId && u.id !== selectedUserId) {
-            return { ...u, divisionId: '' };
-          }
-          if (u.id === selectedUserId) {
-            return { ...u, role: 'DIVISION_HEAD', divisionId: divId };
-          }
-          return u;
-        });
-        setUsers(updated);
-        await syncAdminTableToCloud('Users', syncUserRows(updated));
-        showToast('อัปเดตผู้รับผิดชอบหัวหน้าฝ่ายเรียบร้อยแล้ว');
-      };
-
-      const handleDeleteUser = async (id) => {
-        const target = users.find((u) => u.id === id);
-        if (target?.role === 'ADMIN') {
-          return showToast('ไม่อนุญาตให้ลบบัญชีผู้ดูแลระบบ (Admin ใหญ่)', 'error');
+      const handleDeleteUser = async (targetUser) => {
+        if (targetUser.role === 'ADMIN') {
+          return showToast('ไม่อนุญาตให้ลบบัญชีผู้ดูแลระบบ (Admin) หลักออกจากระบบ', 'error');
         }
-        const updated = users.filter((u) => u.id !== id);
+        const updated = users.filter((u) => u.id !== targetUser.id);
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
         showToast('ลบบัญชีผู้ใช้งานเรียบร้อยแล้ว');
@@ -1840,7 +1983,6 @@
         showToast(`อัปเดตสถานะรอบปี ${yr} แล้ว`);
       };
 
-      // Filter & Sort Staff List
       const filteredAndSortedStaff = useMemo(() => {
         const q = staffSearchQuery.trim().toLowerCase();
         const filtered = staffList.filter((s) => {
@@ -1890,7 +2032,7 @@
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200">
             <h2 className="text-xl font-bold text-slate-900">⚙️ ตั้งค่าระบบหลังบ้าน (Admin Control Panel)</h2>
-            <p className="text-sm text-slate-500 mt-1">จัดการรายชื่อฝ่ายงาน ผู้บริหาร บุคลากร กำหนดสิทธิ์ผู้ใช้งาน และรอบการประเมิน</p>
+            <p className="text-sm text-slate-500 mt-1">จัดการรายชื่อฝ่ายงาน บุคลากร ผู้บริหารสำนักฯ กำหนดสิทธิ์ผู้ใช้งาน และรอบการประเมิน</p>
 
             <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-slate-100">
               <button
@@ -1915,13 +2057,13 @@
                 onClick={() => setActiveTab('HEADS_USERS')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'HEADS_USERS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                🔑 ตั้งค่าหัวหน้าฝ่าย &amp; สิทธิ์ผู้ใช้ ({users.length})
+                🔑 ตั้งค่าสิทธิ์ผู้ใช้ ({users.length})
               </button>
               <button
                 onClick={() => setActiveTab('CYCLES')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'CYCLES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                📅 รอบปีประเมิน &amp; API
+                📅 รอบปีประเมิน & API
               </button>
             </div>
           </div>
@@ -1935,10 +2077,8 @@
                   {gasUrl && (
                     <button
                       type="button"
-                      disabled={isSyncing}
-                      onClick={onRepairStaffCloud}
+                      onClick={onRepairCloudStaff}
                       className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition"
-                      title="จัดเรียงหัวตารางและคอลัมน์ในชีต Staff ของ Google Sheets ให้ตรง 7 คอลัมน์"
                     >
                       🔧 ซ่อมแซมโครงสร้างชีต Staff (Google Sheets)
                     </button>
@@ -1996,7 +2136,6 @@
                           type="button"
                           onClick={() => setStaffSearchQuery('')}
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
-                          title="ล้างคำค้นหา"
                         >
                           ✕
                         </button>
@@ -2018,9 +2157,7 @@
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 border-b text-slate-700 font-bold select-none">
-                        <th className="py-3 px-4 text-center w-16 whitespace-nowrap">
-                          ลำดับ
-                        </th>
+                        <th className="py-3 px-4 text-center w-16 whitespace-nowrap">ลำดับ</th>
                         <th onClick={() => handleSort('name')} className="py-3 px-4 cursor-pointer hover:bg-slate-200/70 transition whitespace-nowrap">
                           ชื่อ-นามสกุล {renderSortArrow('name')}
                         </th>
@@ -2055,39 +2192,18 @@
                             <tr key={s.id} className={!s.isActive ? 'bg-slate-50 opacity-70' : 'hover:bg-slate-50/80'}>
                               {isEditing ? (
                                 <>
-                                  <td className="py-2.5 px-4 text-center font-semibold text-slate-500">
-                                    {displayIndex}
+                                  <td className="py-2.5 px-4 text-center font-semibold text-slate-500">{displayIndex}</td>
+                                  <td className="py-2.5 px-3">
+                                    <input type="text" value={editStaffForm.name} onChange={(e) => setEditStaffForm({ ...editStaffForm, name: e.target.value })} className="w-full min-w-[160px] px-2 py-1.5 rounded-lg border border-sky-400 text-xs font-semibold bg-white" />
                                   </td>
                                   <td className="py-2.5 px-3">
-                                    <input
-                                      type="text"
-                                      value={editStaffForm.name}
-                                      onChange={(e) => setEditStaffForm({ ...editStaffForm, name: e.target.value })}
-                                      className="w-full min-w-[160px] px-2 py-1.5 rounded-lg border border-sky-400 text-xs font-semibold bg-white"
-                                    />
+                                    <input type="text" value={editStaffForm.nickname} onChange={(e) => setEditStaffForm({ ...editStaffForm, nickname: e.target.value })} className="w-20 px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white" />
                                   </td>
                                   <td className="py-2.5 px-3">
-                                    <input
-                                      type="text"
-                                      value={editStaffForm.nickname}
-                                      onChange={(e) => setEditStaffForm({ ...editStaffForm, nickname: e.target.value })}
-                                      className="w-20 px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white"
-                                    />
+                                    <input type="text" value={editStaffForm.position} onChange={(e) => setEditStaffForm({ ...editStaffForm, position: e.target.value })} className="w-full min-w-[160px] px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white" />
                                   </td>
                                   <td className="py-2.5 px-3">
-                                    <input
-                                      type="text"
-                                      value={editStaffForm.position}
-                                      onChange={(e) => setEditStaffForm({ ...editStaffForm, position: e.target.value })}
-                                      className="w-full min-w-[160px] px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white"
-                                    />
-                                  </td>
-                                  <td className="py-2.5 px-3">
-                                    <select
-                                      value={editStaffForm.divisionId}
-                                      onChange={(e) => setEditStaffForm({ ...editStaffForm, divisionId: e.target.value })}
-                                      className="px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white"
-                                    >
+                                    <select value={editStaffForm.divisionId} onChange={(e) => setEditStaffForm({ ...editStaffForm, divisionId: e.target.value })} className="px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white">
                                       {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                                     </select>
                                   </td>
@@ -2096,18 +2212,8 @@
                                   </td>
                                   <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                     <div className="inline-flex items-center gap-1">
-                                      <button
-                                        onClick={() => handleSaveEditStaff(s.id)}
-                                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-                                      >
-                                        💾 บันทึก
-                                      </button>
-                                      <button
-                                        onClick={() => setEditingStaffId(null)}
-                                        className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold"
-                                      >
-                                        ยกเลิก
-                                      </button>
+                                      <button onClick={() => handleSaveEditStaff(s.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">💾 บันทึก</button>
+                                      <button onClick={() => setEditingStaffId(null)} className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
                                     </div>
                                   </td>
                                 </>
@@ -2130,20 +2236,8 @@
                                   </td>
                                   <td className="py-3 px-4 text-center whitespace-nowrap">
                                     <div className="inline-flex items-center gap-1.5">
-                                      <button
-                                        onClick={() => startEditingStaff(s)}
-                                        className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition"
-                                        title="แก้ไขข้อมูล / ย้ายฝ่าย"
-                                      >
-                                        ✏️ แก้ไข
-                                      </button>
-                                      <button
-                                        onClick={() => handleDeleteStaff(s.id)}
-                                        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition"
-                                        title="ลบรายชื่อบุคลากร"
-                                      >
-                                        🗑️ ลบ
-                                      </button>
+                                      <button onClick={() => startEditingStaff(s)} className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition">✏️ แก้ไข</button>
+                                      <button onClick={() => handleDeleteStaff(s.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition">🗑️ ลบ</button>
                                     </div>
                                   </td>
                                 </>
@@ -2167,18 +2261,18 @@
             </div>
           )}
 
-          {/* TAB: ผู้บริหารสำนักฯ (ผอ., รอง ผอ., ผู้ช่วย ผอ.) */}
+          {/* TAB 2: ผู้บริหารสำนักฯ */}
           {activeTab === 'EXECUTIVES' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <form onSubmit={handleAddExecutive} className="lg:col-span-5 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-4 h-fit">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">+ เพิ่มรายชื่อผู้บริหารสำนักฯ</h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    บันทึกฐานข้อมูล ผอ., รอง ผอ., ผู้ช่วย ผอ. (ไม่นำไปรวมในตารางประเมินคะแนนบุคลากร)
+                    เก็บฐานรายชื่อ ผอ. / รอง ผอ. / ผู้ช่วย ผอ. (ไม่ปะปนกับบุคลากรที่ถูกคำนวณคะแนน)
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล (พร้อมคำนำหน้า/ตำแหน่งวิชาการ) *</label>
                   <input
                     type="text"
                     required
@@ -2190,103 +2284,108 @@
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่งบริหาร *</label>
-                  <div className="flex flex-wrap gap-1.5 mb-2">
-                    {['ผู้อำนวยการสำนักฯ', 'รองผู้อำนวยการ', 'ผู้ช่วยผู้อำนวยการ'].map((presetPos) => (
-                      <button
-                        key={presetPos}
-                        type="button"
-                        onClick={() => setNewExecPos(presetPos)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
-                          newExecPos === presetPos
-                            ? 'bg-amber-100 text-amber-900 border-amber-400'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {presetPos}
-                      </button>
-                    ))}
-                  </div>
                   <input
                     type="text"
                     required
-                    placeholder="ระบุตำแหน่งบริหาร..."
+                    placeholder="เช่น ผู้อำนวยการสำนักฯ, รองผู้อำนวยการ, ผู้ช่วยผู้อำนวยการ"
                     value={newExecPos}
                     onChange={(e) => setNewExecPos(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
                   />
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {['ผู้อำนวยการสำนักฯ', 'รองผู้อำนวยการ', 'ผู้ช่วยผู้อำนวยการ'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setNewExecPos(preset)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                          newExecPos === preset
+                            ? 'bg-sky-600 text-white border-sky-700'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-2xs transition">
-                  + บันทึกรายชื่อผู้บริหาร
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-2xs">
+                  + บันทึกเพิ่มผู้บริหาร
                 </button>
               </form>
 
               <div className="lg:col-span-7 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-3">
-                <h3 className="text-base font-bold text-slate-900">ทำเนียบผู้บริหารสำนักฯ ({executives.length} ท่าน)</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold text-slate-900">รายชื่อผู้บริหารสำนักฯ ({executives.length} ท่าน)</h3>
+                  <span className="text-xs text-slate-400">สามารถดึงไปสร้างบัญชี Login ได้ที่แท็บ "ตั้งค่าสิทธิ์ผู้ใช้"</span>
+                </div>
+
                 {executives.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-slate-400">
+                  <div className="py-10 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">
                     ยังไม่มีรายชื่อผู้บริหารสำนักฯ
                   </div>
                 ) : (
-                  executives.map((ex, idx) => (
-                    <div key={ex.id} className="p-4 rounded-xl bg-amber-50/40 border border-amber-200/80 flex items-center justify-between gap-3">
-                      {editingExecId === ex.id ? (
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                          <input
-                            type="text"
-                            value={editExecForm.name}
-                            onChange={(e) => setEditExecForm({ ...editExecForm, name: e.target.value })}
-                            placeholder="ชื่อ-นามสกุล"
-                            className="sm:col-span-5 px-3 py-1.5 rounded-lg border border-sky-400 text-xs font-semibold bg-white"
-                          />
-                          <input
-                            type="text"
-                            value={editExecForm.position}
-                            onChange={(e) => setEditExecForm({ ...editExecForm, position: e.target.value })}
-                            placeholder="ตำแหน่งบริหาร"
-                            className="sm:col-span-4 px-3 py-1.5 rounded-lg border border-sky-400 text-xs bg-white"
-                          />
-                          <div className="sm:col-span-3 flex justify-end gap-1">
-                            <button onClick={() => handleSaveEditExecutive(ex.id)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">
-                              💾 บันทึก
-                            </button>
-                            <button onClick={() => setEditingExecId(null)} className="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">
-                              ยกเลิก
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-amber-700">#{idx + 1}</span>
-                              <span className="font-bold text-slate-900 text-sm">{ex.name}</span>
+                  executives.map((ex, idx) => {
+                    const isEditing = editingExecId === ex.id;
+                    return (
+                      <div key={ex.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                        {isEditing ? (
+                          <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <input
+                              type="text"
+                              value={editExecForm.name}
+                              onChange={(e) => setEditExecForm({ ...editExecForm, name: e.target.value })}
+                              placeholder="ชื่อ-นามสกุล"
+                              className="sm:col-span-6 px-3 py-1.5 rounded-lg border border-sky-400 text-xs font-semibold bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={editExecForm.position}
+                              onChange={(e) => setEditExecForm({ ...editExecForm, position: e.target.value })}
+                              placeholder="ตำแหน่งบริหาร"
+                              className="sm:col-span-4 px-3 py-1.5 rounded-lg border border-sky-400 text-xs bg-white"
+                            />
+                            <div className="sm:col-span-2 flex justify-end gap-1">
+                              <button onClick={() => handleSaveEditExec(ex.id)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">บันทึก</button>
+                              <button onClick={() => setEditingExecId(null)} className="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">ยกเลิก</button>
                             </div>
-                            <div className="text-xs text-slate-600 mt-0.5 pl-6">{ex.position}</div>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              onClick={() => startEditingExecutive(ex)}
-                              className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
-                            >
-                              ✏️ แก้ไข
-                            </button>
-                            <button
-                              onClick={() => handleDeleteExecutive(ex.id)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold"
-                            >
-                              🗑️ ลบ
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  ))
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-3">
+                              <span className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <div>
+                                <div className="font-bold text-slate-900 text-sm">{ex.name}</div>
+                                <div className="text-xs text-sky-700 font-medium">{ex.position}</div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                onClick={() => startEditingExec(ex)}
+                                className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                              >
+                                ✏️ แก้ไข
+                              </button>
+                              <button
+                                onClick={() => handleDeleteExec(ex.id)}
+                                className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold"
+                              >
+                                🗑️ ลบ
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
           )}
 
-          {/* TAB 2: จัดการชื่อฝ่าย */}
+          {/* TAB 3: จัดการชื่อฝ่าย */}
           {activeTab === 'DIVISIONS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <form onSubmit={handleAddDivision} className="lg:col-span-5 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-4 h-fit">
@@ -2353,367 +2452,363 @@
             </div>
           )}
 
-          {/* TAB 3: ตั้งค่าหัวหน้าฝ่าย & บัญชีผู้ใช้งาน */}
+          {/* TAB 4: ตั้งค่าสิทธิ์ผู้ใช้ */}
           {activeTab === 'HEADS_USERS' && (
-            <div className="space-y-6">
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-sky-200 space-y-4">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">👑 กำหนดผู้รับผิดชอบ "หัวหน้าฝ่าย" ประจำแต่ละฝ่าย</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    เลือกบัญชีผู้ใช้งานที่จะได้รับสิทธิ์เข้ากรอก/จำลองคะแนนของฝ่ายนั้นๆ (กรณีหัวหน้าฝ่ายคนเดิมเกษียณ สามารถเลือกบัญชีหัวหน้าฝ่ายคนใหม่แทนได้ทันที)
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {divisions.map((div) => {
-                    const currentHead = users.find((u) => u.role === 'DIVISION_HEAD' && u.divisionId === div.id);
-                    return (
-                      <div key={div.id} className="p-4 rounded-xl bg-sky-50/60 border border-sky-100 space-y-2">
-                        <div className="font-bold text-sm text-sky-900">{div.name}</div>
-                        <select
-                          value={currentHead?.id || ''}
-                          onChange={(e) => handleAssignDivisionHead(div.id, e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-sky-300 bg-white text-xs font-semibold text-slate-800"
-                        >
-                          <option value="">-- ยังไม่ได้กำหนดหัวหน้าฝ่าย --</option>
-                          {users.filter((u) => u.role !== 'ADMIN' && u.role !== 'HR').map((u) => (
-                            <option key={u.id} value={u.id}>
-                              {u.name} ({u.email})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* ฟอร์มเพิ่มบัญชีผู้ใช้งานใหม่ */}
+              <form onSubmit={handleAddUser} className="lg:col-span-4 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-3.5 h-fit">
+                <h3 className="text-base font-bold text-slate-900">+ เพิ่มบัญชีผู้ใช้งานใหม่</h3>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <form onSubmit={handleAddUser} className="lg:col-span-4 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-3 h-fit">
-                  <h3 className="text-base font-bold text-slate-900">+ เพิ่มบัญชีผู้ใช้งานใหม่</h3>
-                  <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5">
-                    <label className="block text-[11px] font-bold text-sky-900">
-                      ✨ เลือกดึงรายชื่อจากฐานข้อมูลในระบบ (ผู้บริหารสำนักฯ / บุคลากร)
-                    </label>
-                    <select
-                      value={newUserStaffPreset}
-                      onChange={(e) => handleSelectStaffPresetForUser(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white text-xs text-slate-700"
-                    >
-                      <option value="">-- เลือกรายชื่อ หรือ พิมพ์เองด้านล่าง --</option>
-                      {executives.length > 0 && (
-                        <optgroup label="🎖️ ผู้บริหารสำนักฯ (ผอ. / รอง ผอ. / ผู้ช่วย ผอ.)">
-                          {executives.map((ex) => (
-                            <option key={ex.id} value={`exec:${ex.id}`}>
-                              {ex.name} ({ex.position})
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      <optgroup label="👥 บุคลากรในฝ่ายงาน">
-                        {[...staffList]
-                          .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'))
-                          .map((s) => (
-                            <option key={s.id} value={`staff:${s.id}`}>
-                              {s.name} {s.nickname ? `(${s.nickname})` : ''} — {divisions.find((d) => d.id === s.divisionId)?.name || ''}
-                            </option>
-                          ))}
-                      </optgroup>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">บทบาทสิทธิ์ (Role)</label>
-                    <select
-                      value={newUserRole}
+                {/* ช่องพิมพ์ค้นหารายชื่อจากฐานข้อมูล (Autocomplete) */}
+                <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5 relative">
+                  <label className="block text-[11px] font-bold text-sky-900">
+                    🔍 พิมพ์ค้นหารายชื่อผู้บริหาร หรือ บุคลากร *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={userDirectoryQuery}
+                      onFocus={() => setShowUserDirectoryDropdown(true)}
+                      onBlur={() => setTimeout(() => setShowUserDirectoryDropdown(false), 180)}
                       onChange={(e) => {
-                        const r = e.target.value;
-                        setNewUserRole(r);
-                        if (r === 'EXECUTIVE' || r === 'HR') setNewUserCanEditScore(false);
+                        setUserDirectoryQuery(e.target.value);
+                        setSelectedDirectoryPerson(null);
+                        setShowUserDirectoryDropdown(true);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border text-xs bg-white font-semibold"
-                    >
-                      <option value="DIVISION_HEAD">หัวหน้าฝ่าย (กรอกคะแนนเฉพาะฝ่ายตน)</option>
-                      <option value="EXECUTIVE">ผู้บริหาร ผอ. / รอง ผอ. / ผู้ช่วย ผอ.</option>
-                      <option value="HR">เจ้าหน้าที่บุคคล HR</option>
-                      <option value="ADMIN">ผู้ดูแลระบบ (Admin)</option>
-                    </select>
-                  </div>
-                  {(newUserRole === 'EXECUTIVE' || newUserRole === 'HR') && (
-                    <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
-                      <label className="block text-[11px] font-bold text-amber-900">
-                        สิทธิ์การจัดการคะแนน (ไม่รวมสิทธิ์ตั้งค่าระบบ/Role)
-                      </label>
-                      <select
-                        value={newUserCanEditScore ? 'EDIT' : 'READONLY'}
-                        onChange={(e) => setNewUserCanEditScore(e.target.value === 'EDIT')}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800"
-                      >
-                        <option value="READONLY">Read-Only</option>
-                        <option value="EDIT">Can Edit</option>
-                      </select>
-                    </div>
-                  )}
-                  {newUserRole === 'DIVISION_HEAD' && (
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">สังกัดฝ่ายงาน</label>
-                      <select value={newUserDiv} onChange={(e) => setNewUserDiv(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-xs bg-white">
-                        {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                      </select>
-                    </div>
-                  )}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล / ตำแหน่ง *</label>
-                    <input type="text" required placeholder="เช่น รศ.ดร.วิชัย (ผู้อำนวยการสำนักฯ)" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-xs" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">อีเมลสำหรับ Login *</label>
-                    <input type="email" required placeholder="name@university.ac.th" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-xs" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน (Password) *</label>
-                    <div className="relative">
-                      <input
-                        type={showNewUserPassword ? 'text' : 'password'}
-                        required
-                        value={newUserPassword}
-                        onChange={(e) => setNewUserPassword(e.target.value)}
-                        className="w-full pl-3 pr-9 py-2 rounded-xl border text-xs font-mono"
-                      />
+                      placeholder="พิมพ์ชื่อ-สกุล หรือ ชื่อเล่น เพื่อเลือก..."
+                      className="w-full px-3 py-2 pr-7 rounded-xl border border-sky-300 text-xs bg-white font-medium text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none"
+                    />
+                    {userDirectoryQuery && (
                       <button
                         type="button"
-                        onClick={() => setShowNewUserPassword((prev) => !prev)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition"
-                        title={showNewUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                        onClick={() => {
+                          setUserDirectoryQuery('');
+                          setSelectedDirectoryPerson(null);
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
                       >
-                        {showNewUserPassword ? (
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.543 7a9.97 9.97 0 01-1.563 3.029m-5.858.908a3 3 0 01-4.243-4.243M9.878 9.878L3 3m6.878 6.878L21 21" />
-                          </svg>
-                        ) : (
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                          </svg>
-                        )}
+                        ✕
                       </button>
-                    </div>
+                    )}
                   </div>
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
-                    + สร้างบัญชีผู้ใช้งาน
-                  </button>
-                </form>
 
-                <div className="lg:col-span-8 bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-100 border-b text-slate-600 font-bold">
-                          <th className="py-3 px-4">ชื่อผู้ใช้งาน</th>
-                          <th className="py-3 px-4">อีเมล / รหัสผ่าน</th>
-                          <th className="py-3 px-4">สิทธิ์ &amp; ฝ่ายที่ดูแล</th>
-                          <th className="py-3 px-4 text-center">จัดการ</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {paginatedUserRows.map((u) => {
-                          const isEditing = editingUserId === u.id;
+                  {/* แสดงป้ายยืนยันรายการที่คลิกเลือกแล้ว */}
+                  {selectedDirectoryPerson && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between gap-2">
+                      <span className="truncate font-semibold">
+                        ✓ {selectedDirectoryPerson.name}
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-emerald-300 text-emerald-700 font-bold shrink-0">
+                        {selectedDirectoryPerson.type === 'EXECUTIVE' ? selectedDirectoryPerson.position : selectedDirectoryPerson.divisionName}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* รายการผลลัพธ์ Autocomplete */}
+                  {showUserDirectoryDropdown && (
+                    <div className="absolute left-3 right-3 top-[calc(100%-4px)] z-30 max-h-60 overflow-y-auto rounded-xl bg-white border border-slate-300 shadow-xl divide-y divide-slate-100">
+                      {filteredDirectoryPeople.length === 0 ? (
+                        <div className="p-3 text-xs text-slate-500 text-center">
+                          ไม่พบรายชื่อในระบบ (สามารถกดสร้างบัญชีด้วยชื่อที่พิมพ์ได้ทันที)
+                        </div>
+                      ) : (
+                        filteredDirectoryPeople.map((person) => (
+                          <button
+                            key={person.uid}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectDirectoryPerson(person);
+                            }}
+                            className="w-full text-left px-3 py-2 hover:bg-sky-50 transition flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 truncate">
+                                {person.name} {person.nickname ? <span className="text-sky-600 font-medium">({person.nickname})</span> : ''}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {person.type === 'EXECUTIVE' ? person.position : person.divisionName}
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                person.type === 'EXECUTIVE'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-sky-100 text-sky-800'
+                              }`}
+                            >
+                              {person.type === 'EXECUTIVE' ? 'ผู้บริหาร' : 'บุคลากร'}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">บทบาทสิทธิ์ (Role)</label>
+                  <select
+                    value={newUserRole}
+                    onChange={(e) => {
+                      const nextRole = e.target.value;
+                      setNewUserRole(nextRole);
+                      if (nextRole === 'EXECUTIVE' || nextRole === 'HR') setNewUserCanEdit(false);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-medium"
+                  >
+                    <option value="DIVISION_HEAD">หัวหน้าฝ่าย</option>
+                    <option value="EXECUTIVE">ผู้บริหารระดับสูง</option>
+                    <option value="HR">ฝ่ายบุคคล HR</option>
+                    <option value="ADMIN">Admin</option>
+                  </select>
+                </div>
+
+                {newUserRole === 'DIVISION_HEAD' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">สังกัดฝ่ายงาน</label>
+                    <select value={newUserDiv} onChange={(e) => setNewUserDiv(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                      {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                  </div>
+                )}
+
+                {(newUserRole === 'EXECUTIVE' || newUserRole === 'HR') && (
+                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
+                    <label className="block text-xs font-bold text-amber-900">สิทธิ์การจัดการคะแนน:</label>
+                    <select
+                      value={newUserCanEdit ? 'EDIT' : 'READ_ONLY'}
+                      onChange={(e) => setNewUserCanEdit(e.target.value === 'EDIT')}
+                      className="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs bg-white font-semibold text-slate-800"
+                    >
+                      <option value="READ_ONLY">Read-Only</option>
+                      <option value="EDIT">Can Edit</option>
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">อีเมลสำหรับ Login *</label>
+                  <input type="email" required placeholder="name@university.ac.th" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน (Password) *</label>
+                  <div className="relative">
+                    <input
+                      type={showNewUserPassword ? 'text' : 'password'}
+                      required
+                      value={newUserPassword}
+                      onChange={(e) => setNewUserPassword(e.target.value)}
+                      className="w-full px-3 py-2 pr-9 rounded-xl border border-slate-300 text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewUserPassword((v) => !v)}
+                      title={showNewUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm"
+                    >
+                      {showNewUserPassword ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs">
+                  + สร้างบัญชีผู้ใช้งาน
+                </button>
+              </form>
+
+              {/* ตารางรายชื่อผู้ใช้งานทั้งหมด */}
+              <div className="lg:col-span-8 bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100 border-b text-slate-600 font-bold">
+                        <th className="py-3 px-4">ชื่อ-นามสกุล</th>
+                        <th className="py-3 px-4">อีเมล / รหัสผ่าน</th>
+                        <th className="py-3 px-4">สิทธิ์ & ฝ่ายที่ดูแล</th>
+                        <th className="py-3 px-4 text-center">จัดการ</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {paginatedUserRows.map((u) => {
+                        const isEditing = editingUserId === u.id;
+                        const isAdminUser = u.role === 'ADMIN';
+                        const isRevealed = Boolean(revealedUserIds[u.id]);
+
+                        if (isEditing) {
                           return (
-                            <tr key={u.id}>
-                              {isEditing ? (
-                                <>
-                                  <td className="py-2.5 px-3">
-                                    <input
-                                      type="text"
-                                      value={editUserForm.name}
-                                      onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
-                                      className="w-full min-w-[160px] px-2 py-1.5 rounded-lg border border-sky-400 text-xs font-semibold bg-white"
-                                    />
-                                  </td>
-                                  <td className="py-2.5 px-3 space-y-1">
-                                    <input
-                                      type="email"
-                                      value={editUserForm.email}
-                                      onChange={(e) => setEditUserForm({ ...editUserForm, email: e.target.value })}
-                                      className="w-full min-w-[150px] px-2 py-1 rounded-lg border border-sky-400 text-xs font-mono bg-white"
-                                    />
-                                    <div className="relative">
-                                      <input
-                                        type={showEditUserPassword ? 'text' : 'password'}
-                                        value={editUserForm.password}
-                                        onChange={(e) => setEditUserForm({ ...editUserForm, password: e.target.value })}
-                                        className="w-full pl-2 pr-7 py-1 rounded-lg border border-slate-300 text-xs font-mono bg-white"
-                                      />
-                                      <button
-                                        type="button"
-                                        onClick={() => setShowEditUserPassword((prev) => !prev)}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                                        title={showEditUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                                      >
-                                        {showEditUserPassword ? (
-                                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.543 7a9.97 9.97 0 01-1.563 3.029m-5.858.908a3 3 0 01-4.243-4.243M9.878 9.878L3 3m6.878 6.878L21 21" />
-                                          </svg>
-                                        ) : (
-                                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                          </svg>
-                                        )}
-                                      </button>
-                                    </div>
-                                  </td>
-                                  <td className="py-2.5 px-3 space-y-1">
-                                    <select
-                                      disabled={u.role === 'ADMIN'}
-                                      value={editUserForm.role}
-                                      onChange={(e) => setEditUserForm({ ...editUserForm, role: e.target.value })}
-                                      className="w-full px-2 py-1 rounded-lg border border-sky-400 text-xs bg-white disabled:bg-slate-100"
-                                    >
-                                      <option value="DIVISION_HEAD">หัวหน้าฝ่าย</option>
-                                      <option value="EXECUTIVE">ผู้บริหาร (ผอ./รองฯ/ผู้ช่วยฯ)</option>
-                                      <option value="HR">HR (เจ้าหน้าที่บุคคล)</option>
-                                      <option value="ADMIN">Admin</option>
-                                    </select>
-                                    {editUserForm.role === 'DIVISION_HEAD' && (
-                                      <select
-                                        value={editUserForm.divisionId}
-                                        onChange={(e) => setEditUserForm({ ...editUserForm, divisionId: e.target.value })}
-                                        className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white"
-                                      >
-                                        {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                      </select>
-                                    )}
-                                    {(editUserForm.role === 'EXECUTIVE' || editUserForm.role === 'HR') && (
-                                      <select
-                                        value={editUserForm.canEditScore ? 'EDIT' : 'READONLY'}
-                                        onChange={(e) => setEditUserForm({ ...editUserForm, canEditScore: e.target.value === 'EDIT' })}
-                                        className="w-full px-2 py-1 rounded-lg border border-amber-400 text-xs font-semibold bg-amber-50/70 text-amber-950"
-                                      >
-                                        <option value="READONLY">Read-Only</option>
-                                        <option value="EDIT">Can Edit</option>
-                                      </select>
-                                    )}
-                                  </td>
-                                  <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                                    <div className="inline-flex items-center gap-1">
-                                      <button
-                                        onClick={() => handleSaveEditUser(u.id)}
-                                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-                                      >
-                                        💾 บันทึก
-                                      </button>
-                                      <button
-                                        onClick={() => setEditingUserId(null)}
-                                        className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold"
-                                      >
-                                        ยกเลิก
-                                      </button>
-                                    </div>
-                                  </td>
-                                </>
-                              ) : (
-                                <>
-                                  <td className="py-3 px-4 font-bold text-slate-900">{u.name}</td>
-                                  <td className="py-3 px-4 font-mono">
-                                    <div>{u.email}</div>
-                                    <div className="flex items-center gap-1.5 text-slate-500 mt-0.5">
-                                      <span>PW: {visiblePasswords[u.id] ? u.password : '••••••••'}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setVisiblePasswords((prev) => ({
-                                            ...prev,
-                                            [u.id]: !prev[u.id],
-                                          }))
-                                        }
-                                        className="p-1 rounded hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition"
-                                        title={visiblePasswords[u.id] ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                                      >
-                                        {visiblePasswords[u.id] ? (
-                                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.543 7a9.97 9.97 0 01-1.563 3.029m-5.858.908a3 3 0 01-4.243-4.243M9.878 9.878L3 3m6.878 6.878L21 21" />
-                                          </svg>
-                                        ) : (
-                                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                          </svg>
-                                        )}
-                                      </button>
-                                    </div>
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    <span
-                                      className={`inline-block whitespace-nowrap px-2 py-0.5 rounded font-bold border ${
-                                        u.role === 'ADMIN'
-                                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                          : u.role === 'HR'
-                                          ? 'bg-teal-50 text-teal-700 border-teal-200'
-                                          : u.role === 'EXECUTIVE'
-                                          ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                          : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                      }`}
-                                    >
-                                      {u.role === 'HR' ? 'HR (เจ้าหน้าที่บุคคล)' : u.role}
-                                    </span>
-                                    {u.role === 'DIVISION_HEAD' && (
-                                      <div className="text-slate-600 mt-1">
-                                        {divisions.find((d) => d.id === u.divisionId)?.name || '⚠️ ยังไม่ผูกฝ่าย'}
-                                      </div>
-                                    )}
-                                    {(u.role === 'HR' || u.role === 'EXECUTIVE') && (
-                                      <div className="mt-1">
-                                        {u.canEditScore ? (
-                                          <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px]">
-                                            Can Edit
-                                          </span>
-                                        ) : (
-                                          <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 font-medium text-[11px]">
-                                            Read-Only
-                                          </span>
-                                        )}
-                                      </div>
-                                    )}
-                                  </td>
-                                  <td className="py-3 px-4 text-center whitespace-nowrap">
-                                    <div className="inline-flex items-center gap-1.5">
-                                      <button
-                                        onClick={() => startEditingUser(u)}
-                                        className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition"
-                                      >
-                                        ✏️ แก้ไข
-                                      </button>
-                                      {u.role === 'ADMIN' ? (
-                                        <span className="text-[11px] text-slate-400 font-semibold select-none px-1" title="บัญชี Admin หลักได้รับการป้องกันการลบ">
-                                          🔒
-                                        </span>
-                                      ) : (
-                                        <button onClick={() => handleDeleteUser(u.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold">
-                                          🗑️ ลบ
-                                        </button>
-                                      )}
-                                    </div>
-                                  </td>
-                                </>
-                              )}
+                            <tr key={u.id} className="bg-sky-50/60">
+                              <td className="py-3 px-3">
+                                <input
+                                  type="text"
+                                  value={editUserForm.name}
+                                  onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
+                                  className="w-full min-w-[150px] px-2 py-1.5 rounded-lg border border-sky-400 text-xs font-bold bg-white"
+                                />
+                              </td>
+                              <td className="py-3 px-3 space-y-1.5">
+                                <input
+                                  type="email"
+                                  value={editUserForm.email}
+                                  onChange={(e) => setEditUserForm({ ...editUserForm, email: e.target.value })}
+                                  className="w-full px-2 py-1 rounded-lg border border-sky-400 text-xs font-mono bg-white"
+                                />
+                                <div className="relative">
+                                  <input
+                                    type={showEditUserPassword ? 'text' : 'password'}
+                                    value={editUserForm.password}
+                                    onChange={(e) => setEditUserForm({ ...editUserForm, password: e.target.value })}
+                                    className="w-full px-2 py-1 pr-7 rounded-lg border border-sky-400 text-xs font-mono bg-white"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowEditUserPassword((v) => !v)}
+                                    title={showEditUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"
+                                  >
+                                    {showEditUserPassword ? '🙈' : '👁️'}
+                                  </button>
+                                </div>
+                              </td>
+                              <td className="py-3 px-3 space-y-1.5">
+                                <select
+                                  value={editUserForm.role}
+                                  disabled={isAdminUser}
+                                  onChange={(e) => setEditUserForm({ ...editUserForm, role: e.target.value })}
+                                  className="w-full px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white font-semibold disabled:bg-slate-100"
+                                >
+                                  <option value="DIVISION_HEAD">หัวหน้าฝ่าย</option>
+                                  <option value="EXECUTIVE">ผู้บริหารระดับสูง</option>
+                                  <option value="HR">ฝ่ายบุคคล HR</option>
+                                  <option value="ADMIN">Admin</option>
+                                </select>
+                                {editUserForm.role === 'DIVISION_HEAD' && (
+                                  <select
+                                    value={editUserForm.divisionId}
+                                    onChange={(e) => setEditUserForm({ ...editUserForm, divisionId: e.target.value })}
+                                    className="w-full px-2 py-1 rounded-lg border border-sky-400 text-xs bg-white"
+                                  >
+                                    {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                                  </select>
+                                )}
+                                {(editUserForm.role === 'EXECUTIVE' || editUserForm.role === 'HR') && (
+                                  <select
+                                    value={editUserForm.canEditScore ? 'EDIT' : 'READ_ONLY'}
+                                    onChange={(e) => setEditUserForm({ ...editUserForm, canEditScore: e.target.value === 'EDIT' })}
+                                    className="w-full px-2 py-1 rounded-lg border border-amber-400 text-xs bg-amber-50 font-semibold text-amber-900"
+                                  >
+                                    <option value="READ_ONLY">Read-Only</option>
+                                    <option value="EDIT">Can Edit</option>
+                                  </select>
+                                )}
+                              </td>
+                              <td className="py-3 px-3 text-center whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1">
+                                  <button onClick={() => handleSaveEditUser(u.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">💾 บันทึก</button>
+                                  <button onClick={() => setEditingUserId(null)} className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
+                                </div>
+                              </td>
                             </tr>
                           );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                  <TablePaginationBar
-                    totalItems={users.length}
-                    pageSize={userPageSize}
-                    setPageSize={setUserPageSize}
-                    currentPage={userPage}
-                    setCurrentPage={setUserPage}
-                  />
+                        }
+
+                        return (
+                          <tr key={u.id} className="hover:bg-slate-50">
+                            <td className="py-3 px-4 font-bold text-slate-900">{stripTrailingPosition(u.name)}</td>
+                            <td className="py-3 px-4 font-mono">
+                              <div>{u.email}</div>
+                              <div className="flex items-center gap-1.5 text-slate-400 mt-0.5">
+                                <span>PW: {isRevealed ? u.password : '••••••••'}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleRevealPassword(u.id)}
+                                  title={isRevealed ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                                  className="text-slate-400 hover:text-sky-600 transition px-1"
+                                >
+                                  {isRevealed ? '🙈' : '👁️'}
+                                </button>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`inline-block whitespace-nowrap px-2 py-0.5 rounded font-bold border ${
+                                  u.role === 'ADMIN'
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : u.role === 'EXECUTIVE'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : u.role === 'HR'
+                                    ? 'bg-teal-50 text-teal-800 border-teal-200'
+                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                }`}
+                              >
+                                {u.role}
+                              </span>
+
+                              {u.role === 'DIVISION_HEAD' && (
+                                <div className="text-slate-600 mt-1">
+                                  {divisions.find((d) => d.id === u.divisionId)?.name || '⚠️ ยังไม่ผูกฝ่าย'}
+                                </div>
+                              )}
+
+                              {(u.role === 'EXECUTIVE' || u.role === 'HR') && (
+                                <div className="mt-1">
+                                  {u.canEditScore ? (
+                                    <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                                      Can Edit
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                                      Read-Only
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-center whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  onClick={() => startEditingUser(u)}
+                                  className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition"
+                                >
+                                  ✏️ แก้ไข
+                                </button>
+                                {!isAdminUser ? (
+                                  <button
+                                    onClick={() => handleDeleteUser(u)}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition"
+                                  >
+                                    🗑️ ลบ
+                                  </button>
+                                ) : (
+                                  <span
+                                    title="สงวนสิทธิ์ป้องกันการลบบัญชี Admin หลัก"
+                                    className="px-2 py-1 text-[11px] text-slate-400 select-none"
+                                  >
+                                    🔒
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
+                <TablePaginationBar
+                  totalItems={users.length}
+                  pageSize={userPageSize}
+                  setPageSize={setUserPageSize}
+                  currentPage={userPage}
+                  setCurrentPage={setUserPage}
+                />
               </div>
             </div>
           )}
 
-          {/* TAB 4: รอบปีการประเมิน & การเชื่อมต่อ API */}
+          {/* TAB 5: รอบปีการประเมิน & การเชื่อมต่อ API */}
           {activeTab === 'CYCLES' && (
             <div className="space-y-6">
               <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-3">
