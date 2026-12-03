@@ -1795,13 +1795,20 @@
       const [newUserPassword, setNewUserPassword] = useState('password123');
       const [showNewUserPassword, setShowNewUserPassword] = useState(false);
       const [newUserName, setNewUserName] = useState('');
-      const [newUserRole, setNewUserRole] = useState('DIVISION_HEAD');
+      const [newUserRoles, setNewUserRoles] = useState(['DIVISION_HEAD']);
       const [newUserDiv, setNewUserDiv] = useState(divisions[0]?.id || 'div-1');
-      const [newUserCanEdit, setNewUserCanEdit] = useState(false);
+      const [newUserExecCanEdit, setNewUserExecCanEdit] = useState(false);
+      const [newUserHrCanEdit, setNewUserHrCanEdit] = useState(false);
 
-      const [editingUserId, setEditingUserId] = useState(null);
+      const [editingUserEmail, setEditingUserEmail] = useState(null);
       const [editUserForm, setEditUserForm] = useState({
-        name: '', email: '', password: '', role: 'DIVISION_HEAD', divisionId: '', canEditScore: false
+        name: '',
+        email: '',
+        password: '',
+        roles: ['DIVISION_HEAD'],
+        divisionId: '',
+        execCanEditScore: false,
+        hrCanEditScore: false,
       });
       const [showEditUserPassword, setShowEditUserPassword] = useState(false);
       const [revealedUserIds, setRevealedUserIds] = useState({});
@@ -1862,12 +1869,28 @@
         setShowUserDirectoryDropdown(false);
 
         if (person.type === 'EXECUTIVE') {
-          setNewUserRole('EXECUTIVE');
-          setNewUserCanEdit(false);
+          setNewUserRoles(['EXECUTIVE']);
+          setNewUserExecCanEdit(false);
         } else {
-          setNewUserRole('DIVISION_HEAD');
+          setNewUserRoles(['DIVISION_HEAD']);
           if (person.divisionId) setNewUserDiv(person.divisionId);
         }
+      };
+
+      const toggleNewUserRole = (roleKey) => {
+        setNewUserRoles((prev) =>
+          prev.includes(roleKey) ? prev.filter((r) => r !== roleKey) : [...prev, roleKey]
+        );
+      };
+
+      const toggleEditUserRole = (roleKey) => {
+        setEditUserForm((prev) => {
+          const exists = prev.roles.includes(roleKey);
+          const nextRoles = exists
+            ? prev.roles.filter((r) => r !== roleKey)
+            : [...prev.roles, roleKey];
+          return { ...prev, roles: nextRoles };
+        });
       };
 
       const toggleRevealPassword = (userId) => {
@@ -2040,88 +2063,121 @@
       const handleAddUser = async (e) => {
         e.preventDefault();
         const finalName = selectedDirectoryPerson ? selectedDirectoryPerson.formattedName : userDirectoryQuery.trim();
-        if (!finalName || !newUserEmail.trim()) {
+        const cleanEmail = newUserEmail.trim();
+        if (!finalName || !cleanEmail) {
           return showToast('กรุณาเลือกหรือพิมพ์ชื่อผู้ใช้งาน และระบุอีเมลให้ครบถ้วน', 'error');
         }
-        // อนุญาตให้ใช้อีเมลเดิมได้ หากเพิ่มในบทบาท (Role) หรือฝ่ายที่ต่างกัน เพื่อรองรับฟีเจอร์สลับบทบาท
-        const isDuplicateRole = users.some(
-          (u) =>
-            u.email.toLowerCase() === newUserEmail.trim().toLowerCase() &&
-            u.role === newUserRole &&
-            (newUserRole !== 'DIVISION_HEAD' || u.divisionId === newUserDiv)
-        );
-        if (isDuplicateRole) {
-          return showToast('อีเมลนี้ถูกกำหนดสิทธิ์ในบทบาทนี้ไว้แล้ว', 'error');
+        if (newUserRoles.length === 0) {
+          return showToast('กรุณาเลือกบทบาทสิทธิ์ (Role) อย่างน้อย 1 บทบาท', 'error');
         }
-        const resolvedCanEdit =
-          newUserRole === 'ADMIN' || newUserRole === 'DIVISION_HEAD' ? true : Boolean(newUserCanEdit);
+        if (users.some((u) => u.email.toLowerCase() === cleanEmail.toLowerCase())) {
+          return showToast('อีเมลนี้มีอยู่ในระบบแล้ว (สามารถกดปุ่ม ✏️ แก้ไข ที่แถวของอีเมลนี้เพื่อเพิ่ม/ลดบทบาทได้ทันที)', 'error');
+        }
 
-        const newU = {
-          id: `u-${Date.now()}`,
-          email: newUserEmail.trim(),
-          password: newUserPassword.trim() || 'password123',
+        const roleOrder = ['ADMIN', 'EXECUTIVE', 'HR', 'DIVISION_HEAD'];
+        const sortedRoles = roleOrder.filter((r) => newUserRoles.includes(r));
+        const cleanPassword = newUserPassword.trim() || 'password123';
+
+        const createdEntries = sortedRoles.map((r, idx) => ({
+          id: `u-${Date.now()}-${idx}`,
+          email: cleanEmail,
+          password: cleanPassword,
           name: finalName,
-          role: newUserRole,
-          divisionId: newUserRole === 'DIVISION_HEAD' ? newUserDiv : null,
-          canEditScore: resolvedCanEdit,
-        };
-        const updated = [...users, newU];
+          role: r,
+          divisionId: r === 'DIVISION_HEAD' ? newUserDiv : null,
+          canEditScore:
+            r === 'ADMIN' || r === 'DIVISION_HEAD'
+              ? true
+              : r === 'EXECUTIVE'
+              ? Boolean(newUserExecCanEdit)
+              : Boolean(newUserHrCanEdit),
+        }));
+
+        const updated = [...users, ...createdEntries];
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
         setNewUserEmail('');
         setNewUserName('');
         setUserDirectoryQuery('');
         setSelectedDirectoryPerson(null);
-        setNewUserCanEdit(false);
-        showToast('สร้างบัญชีผู้ใช้งานและกำหนดสิทธิ์เรียบร้อยแล้ว');
+        setNewUserRoles(['DIVISION_HEAD']);
+        setNewUserExecCanEdit(false);
+        setNewUserHrCanEdit(false);
+        showToast(`สร้างบัญชีผู้ใช้งาน (${sortedRoles.length} บทบาท) เรียบร้อยแล้ว`);
       };
 
-      const startEditingUser = (u) => {
-        setEditingUserId(u.id);
+      const startEditingUserGroup = (group) => {
+        setEditingUserEmail(group.email.toLowerCase());
         setShowEditUserPassword(false);
+        const divEntry = group.entries.find((e) => e.role === 'DIVISION_HEAD');
+        const execEntry = group.entries.find((e) => e.role === 'EXECUTIVE');
+        const hrEntry = group.entries.find((e) => e.role === 'HR');
+
         setEditUserForm({
-          name: stripTrailingPosition(u.name) || '',
-          email: u.email || '',
-          password: u.password || '',
-          role: u.role || 'DIVISION_HEAD',
-          divisionId: u.divisionId || divisions[0]?.id || 'div-1',
-          canEditScore: Boolean(u.canEditScore),
+          name: stripTrailingPosition(group.name) || '',
+          email: group.email || '',
+          password: group.password || '',
+          roles: group.entries.map((e) => e.role),
+          divisionId: divEntry?.divisionId || divisions[0]?.id || 'div-1',
+          execCanEditScore: Boolean(execEntry?.canEditScore),
+          hrCanEditScore: Boolean(hrEntry?.canEditScore),
         });
       };
 
-      const handleSaveEditUser = async (id) => {
-        if (!editUserForm.name.trim() || !editUserForm.email.trim()) {
+      const handleSaveEditUserGroup = async (originalEmailLower) => {
+        const cleanName = editUserForm.name.trim();
+        const cleanEmail = editUserForm.email.trim();
+        if (!cleanName || !cleanEmail) {
           return showToast('กรุณากรอกชื่อและอีเมลให้ครบถ้วน', 'error');
         }
-        const resolvedCanEdit =
-          editUserForm.role === 'ADMIN' || editUserForm.role === 'DIVISION_HEAD'
-            ? true
-            : Boolean(editUserForm.canEditScore);
+        if (editUserForm.roles.length === 0) {
+          return showToast('กรุณาเลือกบทบาทสิทธิ์ (Role) อย่างน้อย 1 บทบาท', 'error');
+        }
+        if (
+          cleanEmail.toLowerCase() !== originalEmailLower &&
+          users.some((u) => u.email.toLowerCase() === cleanEmail.toLowerCase())
+        ) {
+          return showToast('อีเมลใหม่นี้ซ้ำกับผู้ใช้งานอื่นในระบบ', 'error');
+        }
 
-        const updated = users.map((u) =>
-          u.id === id
-            ? {
-                ...u,
-                name: editUserForm.name.trim(),
-                email: editUserForm.email.trim(),
-                password: editUserForm.password.trim() || u.password,
-                role: editUserForm.role,
-                divisionId: editUserForm.role === 'DIVISION_HEAD' ? editUserForm.divisionId : null,
-                canEditScore: resolvedCanEdit,
-              }
-            : u
-        );
+        const existingGroupEntries = users.filter((u) => u.email.toLowerCase() === originalEmailLower);
+        const remainingUsers = users.filter((u) => u.email.toLowerCase() !== originalEmailLower);
+
+        const roleOrder = ['ADMIN', 'EXECUTIVE', 'HR', 'DIVISION_HEAD'];
+        const sortedRoles = roleOrder.filter((r) => editUserForm.roles.includes(r));
+        const cleanPassword = editUserForm.password.trim() || existingGroupEntries[0]?.password || 'password123';
+
+        const rebuiltEntries = sortedRoles.map((r, idx) => {
+          const prevSameRole = existingGroupEntries.find((e) => e.role === r);
+          return {
+            id: prevSameRole?.id || `u-${Date.now()}-${idx}`,
+            email: cleanEmail,
+            password: cleanPassword,
+            name: cleanName,
+            role: r,
+            divisionId: r === 'DIVISION_HEAD' ? editUserForm.divisionId : null,
+            canEditScore:
+              r === 'ADMIN' || r === 'DIVISION_HEAD'
+                ? true
+                : r === 'EXECUTIVE'
+                ? Boolean(editUserForm.execCanEditScore)
+                : Boolean(editUserForm.hrCanEditScore),
+          };
+        });
+
+        const updated = [...remainingUsers, ...rebuiltEntries];
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
-        setEditingUserId(null);
+        setEditingUserEmail(null);
         showToast('บันทึกการแก้ไขสิทธิ์ผู้ใช้งานเรียบร้อยแล้ว');
       };
 
-      const handleDeleteUser = async (targetUser) => {
-        if (targetUser.role === 'ADMIN') {
+      const handleDeleteUserGroup = async (group) => {
+        if (group.entries.some((e) => e.role === 'ADMIN')) {
           return showToast('ไม่อนุญาตให้ลบบัญชีผู้ดูแลระบบ (Admin) หลักออกจากระบบ', 'error');
         }
-        const updated = users.filter((u) => u.id !== targetUser.id);
+        const targetEmailLower = group.email.toLowerCase();
+        const updated = users.filter((u) => u.email.toLowerCase() !== targetEmailLower);
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
         showToast('ลบบัญชีผู้ใช้งานเรียบร้อยแล้ว');
@@ -2188,10 +2244,41 @@
         return filteredAndSortedStaff.slice(startIdx, startIdx + staffPageSize);
       }, [filteredAndSortedStaff, staffPage, staffPageSize]);
 
-      const paginatedUserRows = useMemo(() => {
+      // จัดกลุ่มบัญชีผู้ใช้งานตาม Email (1 คน = 1 แถว รวมทุกบทบาทที่ถืออยู่)
+      const groupedUsers = useMemo(() => {
+        const rolePriority = { ADMIN: 1, EXECUTIVE: 2, HR: 3, DIVISION_HEAD: 4 };
+        const map = new Map();
+        users.forEach((u) => {
+          const key = String(u.email || u.id).trim().toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              id: u.id,
+              email: u.email,
+              password: u.password,
+              name: u.name,
+              entries: [],
+            });
+          }
+          map.get(key).entries.push(u);
+        });
+        return Array.from(map.values()).map((grp) => ({
+          ...grp,
+          entries: [...grp.entries].sort((a, b) => (rolePriority[a.role] || 99) - (rolePriority[b.role] || 99)),
+        }));
+      }, [users]);
+
+      const paginatedUserGroups = useMemo(() => {
         const startIdx = (userPage - 1) * userPageSize;
-        return users.slice(startIdx, startIdx + userPageSize);
-      }, [users, userPage, userPageSize]);
+        return groupedUsers.slice(startIdx, startIdx + userPageSize);
+      }, [groupedUsers, userPage, userPageSize]);
+
+      const ROLE_CHECKLIST_OPTIONS = [
+        { key: 'DIVISION_HEAD', label: 'หัวหน้าฝ่าย', badge: 'DIVISION_HEAD' },
+        { key: 'EXECUTIVE', label: 'ผู้บริหารระดับสูง', badge: 'EXECUTIVE' },
+        { key: 'HR', label: 'ฝ่ายบุคคล HR', badge: 'HR' },
+        { key: 'ADMIN', label: 'Admin (ผู้ดูแลระบบ)', badge: 'ADMIN' },
+      ];
 
       return (
         <div className="space-y-6">
@@ -2222,7 +2309,7 @@
                 onClick={() => setActiveTab('HEADS_USERS')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'HEADS_USERS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                🔑 ตั้งค่าสิทธิ์ผู้ใช้ ({users.length})
+                🔑 ตั้งค่าสิทธิ์ผู้ใช้ ({groupedUsers.length})
               </button>
               <button
                 onClick={() => setActiveTab('CYCLES')}
@@ -2713,45 +2800,74 @@
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">บทบาทสิทธิ์ (Role)</label>
-                  <select
-                    value={newUserRole}
-                    onChange={(e) => {
-                      const nextRole = e.target.value;
-                      setNewUserRole(nextRole);
-                      if (nextRole === 'EXECUTIVE' || nextRole === 'HR') setNewUserCanEdit(false);
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-medium"
-                  >
-                    <option value="DIVISION_HEAD">หัวหน้าฝ่าย</option>
-                    <option value="EXECUTIVE">ผู้บริหารระดับสูง</option>
-                    <option value="HR">ฝ่ายบุคคล HR</option>
-                    <option value="ADMIN">Admin</option>
-                  </select>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">บทบาทสิทธิ์ (เลือกได้มากกว่า 1 บทบาท) *</label>
+                    <span className="text-[11px] font-bold text-sky-600">เลือกแล้ว {newUserRoles.length} บทบาท</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    {ROLE_CHECKLIST_OPTIONS.map((opt) => {
+                      const checked = newUserRoles.includes(opt.key);
+                      return (
+                        <div key={opt.key} className={`rounded-xl border transition ${checked ? 'bg-white border-sky-300 shadow-2xs' : 'bg-white/60 border-slate-200 hover:bg-white'}`}>
+                          <label className="flex items-center gap-2.5 px-3 py-2 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleNewUserRole(opt.key)}
+                              className="w-4 h-4 rounded text-sky-600 border-slate-300 focus:ring-sky-500"
+                            />
+                            <span className={`text-xs font-bold flex-1 ${checked ? 'text-slate-900' : 'text-slate-600'}`}>
+                              {opt.label}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">{opt.badge}</span>
+                          </label>
+
+                          {/* ตัวเลือกเสริมเฉพาะบทบาทที่ติ๊กเลือก */}
+                          {checked && opt.key === 'DIVISION_HEAD' && (
+                            <div className="px-3 pb-2.5 pt-1 border-t border-slate-100">
+                              <label className="block text-[10px] font-semibold text-slate-500 mb-1">สังกัดฝ่ายงานที่ดูแล:</label>
+                              <select
+                                value={newUserDiv}
+                                onChange={(e) => setNewUserDiv(e.target.value)}
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 font-medium text-slate-800"
+                              >
+                                {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                              </select>
+                            </div>
+                          )}
+
+                          {checked && opt.key === 'EXECUTIVE' && (
+                            <div className="px-3 pb-2.5 pt-1 border-t border-slate-100">
+                              <label className="block text-[10px] font-semibold text-amber-800 mb-1">สิทธิ์การจัดการคะแนน (ผู้บริหาร):</label>
+                              <select
+                                value={newUserExecCanEdit ? 'EDIT' : 'READ_ONLY'}
+                                onChange={(e) => setNewUserExecCanEdit(e.target.value === 'EDIT')}
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 text-xs bg-amber-50/70 font-semibold text-slate-800"
+                              >
+                                <option value="READ_ONLY">Read-Only (ดูอย่างเดียว)</option>
+                                <option value="EDIT">Can Edit (แก้ไขคะแนนได้)</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {checked && opt.key === 'HR' && (
+                            <div className="px-3 pb-2.5 pt-1 border-t border-slate-100">
+                              <label className="block text-[10px] font-semibold text-teal-800 mb-1">สิทธิ์การจัดการคะแนน (HR):</label>
+                              <select
+                                value={newUserHrCanEdit ? 'EDIT' : 'READ_ONLY'}
+                                onChange={(e) => setNewUserHrCanEdit(e.target.value === 'EDIT')}
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-teal-300 text-xs bg-teal-50/70 font-semibold text-slate-800"
+                              >
+                                <option value="READ_ONLY">Read-Only (ดูอย่างเดียว)</option>
+                                <option value="EDIT">Can Edit (แก้ไขคะแนนได้)</option>
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-
-                {newUserRole === 'DIVISION_HEAD' && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">สังกัดฝ่ายงาน</label>
-                    <select value={newUserDiv} onChange={(e) => setNewUserDiv(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
-                      {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                    </select>
-                  </div>
-                )}
-
-                {(newUserRole === 'EXECUTIVE' || newUserRole === 'HR') && (
-                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
-                    <label className="block text-xs font-bold text-amber-900">สิทธิ์การจัดการคะแนน:</label>
-                    <select
-                      value={newUserCanEdit ? 'EDIT' : 'READ_ONLY'}
-                      onChange={(e) => setNewUserCanEdit(e.target.value === 'EDIT')}
-                      className="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs bg-white font-semibold text-slate-800"
-                    >
-                      <option value="READ_ONLY">Read-Only</option>
-                      <option value="EDIT">Can Edit</option>
-                    </select>
-                  </div>
-                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">อีเมลสำหรับ Login *</label>
@@ -2784,7 +2900,7 @@
                 </button>
               </form>
 
-              {/* ตารางรายชื่อผู้ใช้งานทั้งหมด */}
+              {/* ตารางรายชื่อผู้ใช้งานทั้งหมด (จัดกลุ่มตามอีเมล 1 คน = 1 แถว) */}
               <div className="lg:col-span-8 bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
@@ -2797,20 +2913,20 @@
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {paginatedUserRows.map((u) => {
-                        const isEditing = editingUserId === u.id;
-                        const isAdminUser = u.role === 'ADMIN';
-                        const isRevealed = Boolean(revealedUserIds[u.id]);
+                      {paginatedUserGroups.map((grp) => {
+                        const isEditing = editingUserEmail === grp.key;
+                        const isAdminUser = grp.entries.some((e) => e.role === 'ADMIN');
+                        const isRevealed = Boolean(revealedUserIds[grp.key]);
 
                         if (isEditing) {
                           return (
-                            <tr key={u.id} className="bg-sky-50/60">
+                            <tr key={grp.key} className="bg-sky-50/60 align-top">
                               <td className="py-3 px-3">
                                 <input
                                   type="text"
                                   value={editUserForm.name}
                                   onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
-                                  className="w-full min-w-[150px] px-2 py-1.5 rounded-lg border border-sky-400 text-xs font-bold bg-white"
+                                  className="w-full min-w-[150px] px-2.5 py-1.5 rounded-lg border border-sky-400 text-xs font-bold bg-white"
                                 />
                               </td>
                               <td className="py-3 px-3 space-y-1.5">
@@ -2818,14 +2934,14 @@
                                   type="email"
                                   value={editUserForm.email}
                                   onChange={(e) => setEditUserForm({ ...editUserForm, email: e.target.value })}
-                                  className="w-full px-2 py-1 rounded-lg border border-sky-400 text-xs font-mono bg-white"
+                                  className="w-full min-w-[165px] px-2.5 py-1 rounded-lg border border-sky-400 text-xs font-mono bg-white"
                                 />
                                 <div className="relative">
                                   <input
                                     type={showEditUserPassword ? 'text' : 'password'}
                                     value={editUserForm.password}
                                     onChange={(e) => setEditUserForm({ ...editUserForm, password: e.target.value })}
-                                    className="w-full px-2 py-1 pr-7 rounded-lg border border-sky-400 text-xs font-mono bg-white"
+                                    className="w-full px-2.5 py-1 pr-7 rounded-lg border border-sky-400 text-xs font-mono bg-white"
                                   />
                                   <button
                                     type="button"
@@ -2837,42 +2953,64 @@
                                   </button>
                                 </div>
                               </td>
-                              <td className="py-3 px-3 space-y-1.5">
-                                <select
-                                  value={editUserForm.role}
-                                  disabled={isAdminUser}
-                                  onChange={(e) => setEditUserForm({ ...editUserForm, role: e.target.value })}
-                                  className="w-full px-2 py-1.5 rounded-lg border border-sky-400 text-xs bg-white font-semibold disabled:bg-slate-100"
-                                >
-                                  <option value="DIVISION_HEAD">หัวหน้าฝ่าย</option>
-                                  <option value="EXECUTIVE">ผู้บริหารระดับสูง</option>
-                                  <option value="HR">ฝ่ายบุคคล HR</option>
-                                  <option value="ADMIN">Admin</option>
-                                </select>
-                                {editUserForm.role === 'DIVISION_HEAD' && (
-                                  <select
-                                    value={editUserForm.divisionId}
-                                    onChange={(e) => setEditUserForm({ ...editUserForm, divisionId: e.target.value })}
-                                    className="w-full px-2 py-1 rounded-lg border border-sky-400 text-xs bg-white"
-                                  >
-                                    {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                  </select>
-                                )}
-                                {(editUserForm.role === 'EXECUTIVE' || editUserForm.role === 'HR') && (
-                                  <select
-                                    value={editUserForm.canEditScore ? 'EDIT' : 'READ_ONLY'}
-                                    onChange={(e) => setEditUserForm({ ...editUserForm, canEditScore: e.target.value === 'EDIT' })}
-                                    className="w-full px-2 py-1 rounded-lg border border-amber-400 text-xs bg-amber-50 font-semibold text-amber-900"
-                                  >
-                                    <option value="READ_ONLY">Read-Only</option>
-                                    <option value="EDIT">Can Edit</option>
-                                  </select>
-                                )}
+                              <td className="py-3 px-3 min-w-[220px]">
+                                <div className="p-2 rounded-xl bg-white border border-sky-300 space-y-1.5">
+                                  {ROLE_CHECKLIST_OPTIONS.map((opt) => {
+                                    const checked = editUserForm.roles.includes(opt.key);
+                                    const lockAdminCheckbox = isAdminUser && opt.key === 'ADMIN';
+                                    return (
+                                      <div key={opt.key} className={`rounded-lg border px-2 py-1.5 ${checked ? 'bg-sky-50/60 border-sky-200' : 'border-slate-100'}`}>
+                                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            disabled={lockAdminCheckbox}
+                                            onChange={() => toggleEditUserRole(opt.key)}
+                                            className="w-3.5 h-3.5 rounded text-sky-600 border-slate-300 disabled:opacity-60"
+                                          />
+                                          <span className="text-xs font-bold text-slate-800">{opt.label}</span>
+                                        </label>
+
+                                        {checked && opt.key === 'DIVISION_HEAD' && (
+                                          <select
+                                            value={editUserForm.divisionId}
+                                            onChange={(e) => setEditUserForm({ ...editUserForm, divisionId: e.target.value })}
+                                            className="mt-1.5 w-full px-2 py-1 rounded border border-sky-300 text-[11px] bg-white"
+                                          >
+                                            {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                                          </select>
+                                        )}
+
+                                        {checked && opt.key === 'EXECUTIVE' && (
+                                          <select
+                                            value={editUserForm.execCanEditScore ? 'EDIT' : 'READ_ONLY'}
+                                            onChange={(e) => setEditUserForm({ ...editUserForm, execCanEditScore: e.target.value === 'EDIT' })}
+                                            className="mt-1.5 w-full px-2 py-1 rounded border border-amber-300 text-[11px] bg-amber-50 font-semibold text-amber-900"
+                                          >
+                                            <option value="READ_ONLY">Read-Only</option>
+                                            <option value="EDIT">Can Edit</option>
+                                          </select>
+                                        )}
+
+                                        {checked && opt.key === 'HR' && (
+                                          <select
+                                            value={editUserForm.hrCanEditScore ? 'EDIT' : 'READ_ONLY'}
+                                            onChange={(e) => setEditUserForm({ ...editUserForm, hrCanEditScore: e.target.value === 'EDIT' })}
+                                            className="mt-1.5 w-full px-2 py-1 rounded border border-teal-300 text-[11px] bg-teal-50 font-semibold text-teal-900"
+                                          >
+                                            <option value="READ_ONLY">Read-Only</option>
+                                            <option value="EDIT">Can Edit</option>
+                                          </select>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
                               </td>
                               <td className="py-3 px-3 text-center whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1">
-                                  <button onClick={() => handleSaveEditUser(u.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">💾 บันทึก</button>
-                                  <button onClick={() => setEditingUserId(null)} className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
+                                  <button onClick={() => handleSaveEditUserGroup(grp.key)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">💾 บันทึก</button>
+                                  <button onClick={() => setEditingUserEmail(null)} className="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
                                 </div>
                               </td>
                             </tr>
@@ -2880,15 +3018,22 @@
                         }
 
                         return (
-                          <tr key={u.id} className="hover:bg-slate-50">
-                            <td className="py-3 px-4 font-bold text-slate-900">{stripTrailingPosition(u.name)}</td>
+                          <tr key={grp.key} className="hover:bg-slate-50">
+                            <td className="py-3 px-4 font-bold text-slate-900">
+                              <div>{stripTrailingPosition(grp.name)}</div>
+                              {grp.entries.length > 1 && (
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">
+                                  ถือ {grp.entries.length} บทบาท
+                                </span>
+                              )}
+                            </td>
                             <td className="py-3 px-4 font-mono">
-                              <div>{u.email}</div>
+                              <div>{grp.email}</div>
                               <div className="flex items-center gap-1.5 text-slate-400 mt-0.5">
-                                <span>PW: {isRevealed ? u.password : '••••••••'}</span>
+                                <span>PW: {isRevealed ? grp.password : '••••••••'}</span>
                                 <button
                                   type="button"
-                                  onClick={() => toggleRevealPassword(u.id)}
+                                  onClick={() => toggleRevealPassword(grp.key)}
                                   title={isRevealed ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                                   className="text-slate-400 hover:text-sky-600 transition px-1"
                                 >
@@ -2896,52 +3041,54 @@
                                 </button>
                               </div>
                             </td>
-                            <td className="py-3 px-4">
-                              <span
-                                className={`inline-block whitespace-nowrap px-2 py-0.5 rounded font-bold border ${
-                                  u.role === 'ADMIN'
-                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                    : u.role === 'EXECUTIVE'
-                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                    : u.role === 'HR'
-                                    ? 'bg-teal-50 text-teal-800 border-teal-200'
-                                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                }`}
-                              >
-                                {u.role}
-                              </span>
+                            <td className="py-3 px-4 space-y-2">
+                              {grp.entries.map((roleItem) => (
+                                <div key={roleItem.id} className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className={`inline-block whitespace-nowrap px-2 py-0.5 rounded font-bold border ${
+                                      roleItem.role === 'ADMIN'
+                                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                        : roleItem.role === 'EXECUTIVE'
+                                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                        : roleItem.role === 'HR'
+                                        ? 'bg-teal-50 text-teal-800 border-teal-200'
+                                        : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    }`}
+                                  >
+                                    {roleItem.role}
+                                  </span>
 
-                              {u.role === 'DIVISION_HEAD' && (
-                                <div className="text-slate-600 mt-1">
-                                  {divisions.find((d) => d.id === u.divisionId)?.name || '⚠️ ยังไม่ผูกฝ่าย'}
-                                </div>
-                              )}
-
-                              {(u.role === 'EXECUTIVE' || u.role === 'HR') && (
-                                <div className="mt-1">
-                                  {u.canEditScore ? (
-                                    <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                                      Can Edit
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
-                                      Read-Only
+                                  {roleItem.role === 'DIVISION_HEAD' && (
+                                    <span className="text-slate-600 text-[11px]">
+                                      {divisions.find((d) => d.id === roleItem.divisionId)?.name || '⚠️ ยังไม่ผูกฝ่าย'}
                                     </span>
                                   )}
+
+                                  {(roleItem.role === 'EXECUTIVE' || roleItem.role === 'HR') && (
+                                    roleItem.canEditScore ? (
+                                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                        Can Edit
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                                        Read-Only
+                                      </span>
+                                    )
+                                  )}
                                 </div>
-                              )}
+                              ))}
                             </td>
                             <td className="py-3 px-4 text-center whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
-                                  onClick={() => startEditingUser(u)}
+                                  onClick={() => startEditingUserGroup(grp)}
                                   className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition"
                                 >
                                   ✏️ แก้ไข
                                 </button>
                                 {!isAdminUser ? (
                                   <button
-                                    onClick={() => handleDeleteUser(u)}
+                                    onClick={() => handleDeleteUserGroup(grp)}
                                     className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition"
                                   >
                                     🗑️ ลบ
@@ -2963,7 +3110,7 @@
                   </table>
                 </div>
                 <TablePaginationBar
-                  totalItems={users.length}
+                  totalItems={groupedUsers.length}
                   pageSize={userPageSize}
                   setPageSize={setUserPageSize}
                   currentPage={userPage}
