@@ -1472,8 +1472,8 @@
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* ส่วนที่ 1: TOR 80% (เพิ่มพื้นที่ฝั่งซ้ายเป็น 6 คอลัมน์ และจัดแนวตัวเลข/กล่องให้ตรงกันทุกแถว) */}
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+            {/* ส่วนที่ 1: TOR 80% (ปรับสัดส่วนเป็น 7 : 5 ให้ฝั่ง TOR กว้างเต็มตา) */}
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
               <div className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-bold text-sm">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
@@ -1486,7 +1486,7 @@
                         ? `น้ำหนักเกิน (${weightCombined}%)`
                         : weightCombined < 80
                         ? `น้ำหนักไม่ครบ (${weightCombined}%)`
-                        : `สัดส่วนไม่ตามเกณฑ์`}
+                        : `สัดส่วนหมวด 1/2 ไม่ตามเกณฑ์`}
                     </span>
                   )}
                 </div>
@@ -1777,11 +1777,11 @@
               </div>
             </div>
 
-            {/* ส่วนที่ 2: Competency 20% (แบ่งสีพื้นหลังชัดเจนตามหมวด P / S / U + ตัดวงเล็บภาษาอังกฤษในรายข้อ) */}
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-sky-500 to-teal-600 text-white px-5 py-3 flex justify-between items-center">
+            {/* ส่วนที่ 2: Competency 20% (5 คอลัมน์ แบ่งสีพื้นหลังชัดเจนตามหมวด P / S / U + ตัดวงเล็บภาษาอังกฤษในรายข้อ) */}
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+              <div className="bg-gradient-to-r from-sky-500 to-teal-600 text-white px-4 py-3 flex justify-between items-center">
                 <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
-                <span className="font-mono font-bold text-base sm:text-lg text-amber-100">{calc.compNetScore.toFixed(2)} / 20</span>
+                <span className="font-mono font-bold text-base sm:text-lg text-amber-100 shrink-0">{calc.compNetScore.toFixed(2)} / 20</span>
               </div>
 
               <div className="px-4 py-2 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
@@ -1854,8 +1854,8 @@
                                 </div>
                               </div>
 
-                              {/* ฝั่งขวา: ปุ่มระดับ 1-5 ขนาดกะทัดรัด */}
-                              <div className="grid grid-cols-5 gap-1.5 sm:w-[245px] shrink-0">
+                              {/* ฝั่งขวา: ปุ่มระดับ 1-5 ขนาดกะทัดรัดพอดีกับ 5 คอลัมน์ */}
+                              <div className="grid grid-cols-5 gap-1 sm:w-[210px] shrink-0">
                                 {[1, 2, 3, 4, 5].map((n) => {
                                   const isSelected = lvl === n;
                                   const isExpected = n === 3;
@@ -1925,9 +1925,17 @@
                 {diffScore !== null && (
                   <div className="hidden sm:block pl-3 border-l border-slate-200">
                     <span className="text-[11px] text-slate-500 block">DIFF ({compareYear})</span>
-                    <span className={`font-mono font-bold ${diffScore > 0 ? 'text-emerald-600' : diffScore < 0 ? 'text-rose-600' : 'text-slate-600'}`}>
-                      {diffScore > 0 ? `+${diffScore.toFixed(2)}` : diffScore.toFixed(2)}
-                    </span>
+                    <div className="flex items-baseline gap-1.5 font-mono">
+                      <span className={`font-bold text-base ${diffScore > 0 ? 'text-emerald-600' : diffScore < 0 ? 'text-rose-600' : 'text-slate-600'}`}>
+                        {diffScore > 0 ? `+${diffScore.toFixed(2)}` : diffScore.toFixed(2)}
+                      </span>
+                      <span
+                        title={`คะแนนรวมปี ${compareYear}`}
+                        className="text-xs font-medium text-slate-400"
+                      >
+                        ({prevCalc.sumScore.toFixed(2)})
+                      </span>
+                    </div>
                   </div>
                 )}
                 <span className={`px-3 py-1 rounded-full text-xs font-bold border ${grade.badgeBg}`}>{grade.label}</span>
