@@ -154,17 +154,51 @@
     // ============================================================================
     // 2. CONSTANTS & CALCULATION LOGIC (TOR 80% + COMPETENCY 20%)
     // ============================================================================
-    const COMPETENCY_TOPICS = [
-      { id: 'c1', group: 'P - Professionalism', name: '1. ความรับผิดชอบ (Accountability)' },
-      { id: 'c2', group: 'P - Professionalism', name: '2. เชื่อถือได้ (Integrity)' },
-      { id: 'c3', group: 'P - Professionalism', name: '3. ความกระตือรือร้น พร้อมปรับเปลี่ยน (Agility)' },
-      { id: 'c4', group: 'S - Synergy & Innovation', name: '4. ความคิดสร้างสรรค์ในการพัฒนางาน (Innovation)' },
-      { id: 'c5', group: 'S - Synergy & Innovation', name: '5. การบริหารจัดการ (Management)' },
-      { id: 'c6', group: 'S - Synergy & Innovation', name: '6. การมุ่งเน้นผู้รับบริการ (Customer Oriented)' },
-      { id: 'c7', group: 'U - Unity & Sustainability', name: '7. การใช้ทรัพยากรอย่างคุ้มค่า (Value Resource Utilization)' },
-      { id: 'c8', group: 'U - Unity & Sustainability', name: '8. การมีจิตอาสา (Volunteering Spirit)' },
-      { id: 'c9', group: 'U - Unity & Sustainability', name: '9. การทำงานเป็นทีม (Teamwork)' },
+    const COMPETENCY_GROUPS = [
+      {
+        code: 'P',
+        title: 'P : Professionalism (ความเป็นมืออาชีพ)',
+        cardBg: 'bg-sky-50/70 border-sky-200/90',
+        headerBg: 'bg-sky-100/80 text-sky-900 border-sky-200/80',
+        badgeBg: 'bg-sky-600 text-white',
+        itemBg: 'bg-white/95 border-sky-200/70',
+        topics: [
+          { id: 'c1', name: 'ความรับผิดชอบ (Accountability)' },
+          { id: 'c2', name: 'เชื่อถือได้ (Integrity)' },
+          { id: 'c3', name: 'ความกระตือรือร้น พร้อมปรับเปลี่ยน (Agility)' },
+          { id: 'c4', name: 'ความคิดสร้างสรรค์ในการพัฒนางาน (Innovation)' },
+          { id: 'c5', name: 'การบริหารจัดการ (Management)' },
+        ],
+      },
+      {
+        code: 'S',
+        title: 'S : Social responsibility (ความรับผิดชอบต่อสังคม)',
+        cardBg: 'bg-teal-50/70 border-teal-200/90',
+        headerBg: 'bg-teal-100/80 text-teal-900 border-teal-200/80',
+        badgeBg: 'bg-teal-600 text-white',
+        itemBg: 'bg-white/95 border-teal-200/70',
+        topics: [
+          { id: 'c6', name: 'การมุ่งเน้นผู้รับบริการ (Customer Oriented)' },
+          { id: 'c7', name: 'การใช้ทรัพยากรอย่างคุ้มค่า (Value Resource Utilization)' },
+          { id: 'c8', name: 'การมีจิตอาสา (Volunteering Spirit)' },
+        ],
+      },
+      {
+        code: 'U',
+        title: 'U : Unity (รู้รักสามัคคี)',
+        cardBg: 'bg-indigo-50/70 border-indigo-200/90',
+        headerBg: 'bg-indigo-100/80 text-indigo-900 border-indigo-200/80',
+        badgeBg: 'bg-indigo-600 text-white',
+        itemBg: 'bg-white/95 border-indigo-200/70',
+        topics: [
+          { id: 'c9', name: 'การทำงานเป็นทีม (Teamwork)' },
+        ],
+      },
     ];
+
+    const COMPETENCY_TOPICS = COMPETENCY_GROUPS.flatMap((g) =>
+      g.topics.map((t) => ({ ...t, group: g.title, groupCode: g.code }))
+    );
 
     const COMPETENCY_SCORE_MAP = { 1: 25, 2: 50, 3: 75, 4: 90, 5: 100 };
 
@@ -1432,33 +1466,33 @@
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* ส่วนที่ 1: TOR 80% */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-5 py-3.5 flex flex-wrap justify-between items-center gap-2">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* ส่วนที่ 1: TOR 80% (ปรับสัดส่วนให้กะทัดรัดพอดีกับชื่อรายการสั้นๆ และตัวเลขไม่เกิน 3 หลัก) */}
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+              <div className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-bold text-sm">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
                   {isWeightInvalid && (
                     <span
                       title={`หมวด 1 (${calc.cat1Weight}%) + หมวด 2 (${calc.cat2Weight}%) = ${weightCombined}% (ต้องรวมได้ 80% และหมวด 1: 40-70%, หมวด 2: 10-40%)`}
-                      className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-sm border border-rose-300 animate-pulse"
+                      className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold shadow-sm border border-rose-300 animate-pulse"
                     >
                       {weightCombined > 80
-                        ? `สัดส่วนน้ำหนักเกิน (${weightCombined}%)`
+                        ? `น้ำหนักเกิน (${weightCombined}%)`
                         : weightCombined < 80
-                        ? `สัดส่วนน้ำหนักไม่ครบ (${weightCombined}%)`
-                        : `สัดส่วนหมวด 1/2 ไม่ตามเกณฑ์`}
+                        ? `น้ำหนักไม่ครบ (${weightCombined}%)`
+                        : `สัดส่วนไม่ตามเกณฑ์`}
                     </span>
                   )}
                 </div>
-                <span className="font-mono font-bold text-lg text-amber-200">{calc.torNetScore.toFixed(2)} / 80</span>
+                <span className="font-mono font-bold text-base text-amber-200 shrink-0">{calc.torNetScore.toFixed(2)} / 80</span>
               </div>
 
-              <div className="p-5 space-y-6 flex-1">
+              <div className="p-4 space-y-5 flex-1">
                 {/* หมวด 1 */}
-                <div className="space-y-2.5">
-                  <div className="flex justify-between items-center">
-                    <h4 className="text-sm font-bold text-slate-800">หมวด 1: ผลงานประจำ (40% - 70%) — รวม {calc.cat1Weight}%</h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center gap-2">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-800">หมวด 1: ผลงานประจำ (40% - 70%) — รวม {calc.cat1Weight}%</h4>
                     {!isReadOnly && (
                       <button
                         onClick={() => {
@@ -1472,35 +1506,42 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+                        className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition shrink-0"
                       >
                         + เพิ่มข้อ
                       </button>
                     )}
                   </div>
+
+                  {/* หัวคอลัมน์ขนาดเล็กช่วยนำสายตา */}
+                  <div className="flex items-center gap-1.5 px-2 text-[10px] font-semibold text-slate-400">
+                    <div className="flex-1">รายการผลงาน</div>
+                    <div className="w-14 text-center">น้ำหนัก%</div>
+                    <div className="w-14 text-center">คะแนน</div>
+                    <div className="w-14 text-right pr-1">ได้</div>
+                  </div>
+
                   {draft.tor.cat1.map((item, idx) => (
-                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
-                      <div className="col-span-6 flex items-center gap-1.5">
-                        <span className="px-2 py-1.5 rounded-lg bg-slate-200/80 text-slate-700 font-mono text-xs font-bold select-none shrink-0">
-                          1.{idx + 1}
-                        </span>
-                        <input
-                          type="text"
-                          disabled={isReadOnly}
-                          value={item.title}
-                          onChange={(e) => {
-                            setDraft((p) => ({
-                              ...p,
-                              tor: {
-                                ...p.tor,
-                                cat1: p.tor.cat1.map((x) => (x.id === item.id ? { ...x, title: e.target.value } : x)),
-                              },
-                            }));
-                            setHasUnsavedChanges(true);
-                          }}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                        />
-                      </div>
+                    <div key={item.id} className="flex items-center gap-1.5 bg-slate-50/80 p-2 rounded-xl border border-slate-200">
+                      <span className="px-1.5 py-1 rounded-md bg-slate-200/80 text-slate-700 font-mono text-[11px] font-bold select-none shrink-0">
+                        1.{idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        disabled={isReadOnly}
+                        value={item.title}
+                        onChange={(e) => {
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat1: p.tor.cat1.map((x) => (x.id === item.id ? { ...x, title: e.target.value } : x)),
+                            },
+                          }));
+                          setHasUnsavedChanges(true);
+                        }}
+                        className="flex-1 min-w-[90px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs"
+                      />
                       <input
                         type="number"
                         disabled={isReadOnly}
@@ -1517,7 +1558,7 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-400 outline-none"
+                        className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-400 outline-none"
                       />
                       <input
                         type="number"
@@ -1535,9 +1576,9 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
+                        className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
                       />
-                      <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
+                      <div className="w-14 shrink-0 flex justify-end items-center gap-0.5 font-mono text-xs font-bold text-slate-700">
                         <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
                         {!isReadOnly && draft.tor.cat1.length > 1 && (
                           <button
@@ -1548,7 +1589,7 @@
                               }));
                               setHasUnsavedChanges(true);
                             }}
-                            className="text-rose-500 hover:text-rose-700 p-1 rounded"
+                            className="text-rose-500 hover:text-rose-700 p-0.5 rounded"
                           >
                             <Icon name="xMark" className="w-3.5 h-3.5" />
                           </button>
@@ -1559,9 +1600,9 @@
                 </div>
 
                 {/* หมวด 2 */}
-                <div className="space-y-2.5">
-                  <div className="flex justify-between items-center">
-                    <h4 className="text-sm font-bold text-slate-800">หมวด 2: ผลงานเชิงพัฒนา (10% - 40%) — รวม {calc.cat2Weight}%</h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center gap-2">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-800">หมวด 2: ผลงานเชิงพัฒนา (10% - 40%) — รวม {calc.cat2Weight}%</h4>
                     {!isReadOnly && (
                       <button
                         onClick={() => {
@@ -1575,35 +1616,33 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+                        className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition shrink-0"
                       >
                         + เพิ่มข้อ
                       </button>
                     )}
                   </div>
                   {draft.tor.cat2.map((item, idx) => (
-                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200">
-                      <div className="col-span-6 flex items-center gap-1.5">
-                        <span className="px-2 py-1.5 rounded-lg bg-slate-200/80 text-slate-700 font-mono text-xs font-bold select-none shrink-0">
-                          2.{idx + 1}
-                        </span>
-                        <input
-                          type="text"
-                          disabled={isReadOnly}
-                          value={item.title}
-                          onChange={(e) => {
-                            setDraft((p) => ({
-                              ...p,
-                              tor: {
-                                ...p.tor,
-                                cat2: p.tor.cat2.map((x) => (x.id === item.id ? { ...x, title: e.target.value } : x)),
-                              },
-                            }));
-                            setHasUnsavedChanges(true);
-                          }}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                        />
-                      </div>
+                    <div key={item.id} className="flex items-center gap-1.5 bg-slate-50/80 p-2 rounded-xl border border-slate-200">
+                      <span className="px-1.5 py-1 rounded-md bg-slate-200/80 text-slate-700 font-mono text-[11px] font-bold select-none shrink-0">
+                        2.{idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        disabled={isReadOnly}
+                        value={item.title}
+                        onChange={(e) => {
+                          setDraft((p) => ({
+                            ...p,
+                            tor: {
+                              ...p.tor,
+                              cat2: p.tor.cat2.map((x) => (x.id === item.id ? { ...x, title: e.target.value } : x)),
+                            },
+                          }));
+                          setHasUnsavedChanges(true);
+                        }}
+                        className="flex-1 min-w-[90px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs"
+                      />
                       <input
                         type="number"
                         disabled={isReadOnly}
@@ -1620,7 +1659,7 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-400 outline-none"
+                        className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-400 outline-none"
                       />
                       <input
                         type="number"
@@ -1638,9 +1677,9 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
+                        className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
                       />
-                      <div className="col-span-2 flex justify-end items-center gap-1 font-mono text-xs font-bold text-slate-700">
+                      <div className="w-14 shrink-0 flex justify-end items-center gap-0.5 font-mono text-xs font-bold text-slate-700">
                         <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
                         {!isReadOnly && draft.tor.cat2.length > 1 && (
                           <button
@@ -1651,7 +1690,7 @@
                               }));
                               setHasUnsavedChanges(true);
                             }}
-                            className="text-rose-500 hover:text-rose-700 p-1 rounded"
+                            className="text-rose-500 hover:text-rose-700 p-0.5 rounded"
                           >
                             <Icon name="xMark" className="w-3.5 h-3.5" />
                           </button>
@@ -1662,20 +1701,20 @@
                 </div>
 
                 {/* หมวด 3 */}
-                <div className="space-y-2.5">
-                  <h4 className="text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</h4>
+                <div className="space-y-2">
+                  <h4 className="text-xs sm:text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</h4>
 
-                  <div className="p-3 rounded-xl bg-sky-50/40 border border-sky-200/80 space-y-2">
-                    <div className="text-xs font-bold text-sky-900">
+                  <div className="p-2.5 rounded-xl bg-sky-50/50 border border-sky-200/80 space-y-1.5">
+                    <div className="text-[11px] font-bold text-sky-900">
                       3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ
                     </div>
                     {[
                       { key: 'item311Score', label: '3.1.1 ผลงานตำแหน่งสูงขึ้น', weight: 10 },
                       { key: 'item312Score', label: '3.1.2 การนำ AI มาใช้ปฏิบัติงาน', weight: 2 },
                     ].map((row) => (
-                      <div key={row.key} className="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-sky-100 text-xs">
-                        <div className="col-span-6 font-medium text-slate-700 pl-2">{row.label}</div>
-                        <div className="col-span-2 text-center font-bold bg-sky-50 border border-sky-200 text-sky-700 py-1 rounded-lg">{row.weight}%</div>
+                      <div key={row.key} className="flex items-center gap-1.5 bg-white p-2 rounded-xl border border-sky-100 text-xs">
+                        <div className="flex-1 font-medium text-slate-700 leading-snug">{row.label}</div>
+                        <div className="w-14 shrink-0 text-center font-bold bg-sky-50 border border-sky-200 text-sky-700 py-1 rounded-lg">{row.weight}%</div>
                         <input
                           type="number"
                           disabled={isReadOnly}
@@ -1686,18 +1725,18 @@
                             setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, [row.key]: Number(e.target.value) } } }));
                             setHasUnsavedChanges(true);
                           }}
-                          className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold focus:ring-2 focus:ring-sky-400 outline-none"
+                          className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold focus:ring-2 focus:ring-sky-400 outline-none"
                         />
-                        <div className="col-span-2 text-right font-mono font-bold text-slate-700">
+                        <div className="w-12 shrink-0 text-right font-mono font-bold text-slate-700">
                           {((row.weight * (Number(draft.tor.cat3[row.key]) || 0)) / 100).toFixed(2)}
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-12 gap-2 items-center bg-sky-50/60 p-3 rounded-xl border border-sky-200/80 text-xs">
-                    <div className="col-span-6 font-bold text-sky-900">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</div>
-                    <div className="col-span-2 text-center font-bold bg-white border border-sky-200 text-sky-700 py-1 rounded-lg">8%</div>
+                  <div className="flex items-center gap-1.5 bg-sky-50/70 p-2.5 rounded-xl border border-sky-200/80 text-xs">
+                    <div className="flex-1 font-bold text-sky-900 leading-snug">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</div>
+                    <div className="w-14 shrink-0 text-center font-bold bg-white border border-sky-200 text-sky-700 py-1 rounded-lg">8%</div>
                     <input
                       type="number"
                       disabled={isReadOnly}
@@ -1708,9 +1747,9 @@
                         setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, item32Score: Number(e.target.value) } } }));
                         setHasUnsavedChanges(true);
                       }}
-                      className="col-span-2 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold focus:ring-2 focus:ring-sky-400 outline-none"
+                      className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-center font-mono font-semibold focus:ring-2 focus:ring-sky-400 outline-none"
                     />
-                    <div className="col-span-2 text-right font-mono font-bold text-slate-700">
+                    <div className="w-12 shrink-0 text-right font-mono font-bold text-slate-700">
                       {((8 * (Number(draft.tor.cat3.item32Score) || 0)) / 100).toFixed(2)}
                     </div>
                   </div>
@@ -1718,87 +1757,129 @@
               </div>
             </div>
 
-            {/* ส่วนที่ 2: Competency 20% */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-sky-500 to-teal-600 text-white px-5 py-3.5 flex justify-between items-center">
+            {/* ส่วนที่ 2: Competency 20% (แบ่งสีพื้นหลังชัดเจนตามหมวด P / S / U + จัดวางแนวนอนกระชับสมดุลกับฝั่งซ้าย) */}
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+              <div className="bg-gradient-to-r from-sky-500 to-teal-600 text-white px-5 py-3 flex justify-between items-center">
                 <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
-                <span className="font-mono font-bold text-lg text-amber-100">{calc.compNetScore.toFixed(2)} / 20</span>
+                <span className="font-mono font-bold text-base sm:text-lg text-amber-100">{calc.compNetScore.toFixed(2)} / 20</span>
               </div>
 
-              <div className="px-4 py-2 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span className="w-4 h-3.5 rounded border-2 border-teal-500 bg-white inline-block"></span>
-                  กรอบค่าคาดหวัง (ระดับ 3)
-                </span>
-                {prevEval && (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-amber-800">
-                    <span className="w-4 h-3.5 rounded border border-amber-400 bg-amber-100 inline-block"></span>
-                    คะแนนเดิมปี {compareYear} (เมื่อมีการเปลี่ยนแปลง)
+              <div className="px-4 py-2 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <span className="w-4 h-3.5 rounded border-2 border-teal-500 bg-white inline-block"></span>
+                    ค่าคาดหวัง (ระดับ 3)
                   </span>
-                )}
+                  {prevEval && (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-amber-800">
+                      <span className="w-4 h-3.5 rounded border border-amber-400 bg-amber-100 inline-block"></span>
+                      คะแนนเดิมปี {compareYear}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] font-mono text-slate-500">
+                  คะแนนดิบรวม: <strong className="text-slate-800">{calc.compRawSum}</strong> / 900
+                </span>
               </div>
 
-              <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
-                {COMPETENCY_TOPICS.map((topic) => {
-                  const lvl = Number(draft.competency[topic.id]) || 1;
-                  const prevLvl = prevEval?.competency ? Number(prevEval.competency[topic.id]) || null : null;
-                  const isChangedFromPrev = prevLvl !== null && prevLvl !== lvl;
-                  const shortPrevYear = String(compareYear).slice(-2);
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3.5">
+                {COMPETENCY_GROUPS.map((group) => {
+                  const groupRawSum = group.topics.reduce((acc, t) => {
+                    const l = Number(draft.competency[t.id]) || 1;
+                    return acc + (COMPETENCY_SCORE_MAP[l] || 25);
+                  }, 0);
 
                   return (
-                    <div key={topic.id} className="p-2.5 rounded-xl bg-slate-50/70 border border-slate-200/80 space-y-1.5">
-                      <div className="flex justify-between items-center gap-2 text-xs font-bold text-slate-800">
-                        <span className="truncate">{topic.name}</span>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {isChangedFromPrev && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">
-                              เดิมปี {shortPrevYear}: {prevLvl}
-                            </span>
-                          )}
-                          <span className="text-sky-600 font-mono">{COMPETENCY_SCORE_MAP[lvl]} คะแนน</span>
+                    <div key={group.code} className={`rounded-2xl border overflow-hidden ${group.cardBg}`}>
+                      {/* แถบหัวหมวด P / S / U */}
+                      <div className={`px-3.5 py-2 border-b flex items-center justify-between gap-2 ${group.headerBg}`}>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`w-5 h-5 rounded-md text-[11px] font-extrabold flex items-center justify-center shrink-0 ${group.badgeBg}`}>
+                            {group.code}
+                          </span>
+                          <span className="text-xs font-extrabold truncate">{group.title}</span>
                         </div>
+                        <span className="text-[11px] font-mono font-bold opacity-80 shrink-0">
+                          {groupRawSum} / {group.topics.length * 100}
+                        </span>
                       </div>
-                      <div className="grid grid-cols-5 gap-1.5">
-                        {[1, 2, 3, 4, 5].map((n) => {
-                          const isSelected = lvl === n;
-                          const isExpected = n === 3;
-                          const isPrevMarker = isChangedFromPrev && prevLvl === n;
 
-                          let btnStyle = 'bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 hover:border-sky-300';
-                          if (isSelected) {
-                            btnStyle = 'bg-sky-600 text-white border border-sky-700 shadow-2xs';
-                          } else if (isPrevMarker) {
-                            btnStyle = 'bg-amber-100 text-amber-900 border border-amber-400 font-extrabold';
-                          }
-
-                          const expectedRing = isExpected
-                            ? isSelected
-                              ? 'ring-2 ring-teal-400 ring-offset-1 border-teal-300'
-                              : 'border-2 border-teal-500'
-                            : '';
+                      {/* รายการสมรรถนะภายในหมวด (ไม่มีเลขข้อด้านหน้า + จัดวางชื่อซ้าย ปุ่มขวา) */}
+                      <div className="p-2.5 space-y-2">
+                        {group.topics.map((topic) => {
+                          const lvl = Number(draft.competency[topic.id]) || 1;
+                          const prevLvl = prevEval?.competency ? Number(prevEval.competency[topic.id]) || null : null;
+                          const isChangedFromPrev = prevLvl !== null && prevLvl !== lvl;
+                          const shortPrevYear = String(compareYear).slice(-2);
 
                           return (
-                            <button
-                              key={n}
-                              type="button"
-                              disabled={isReadOnly}
-                              onClick={() => {
-                                setDraft((p) => ({ ...p, competency: { ...p.competency, [topic.id]: n } }));
-                                setHasUnsavedChanges(true);
-                              }}
-                              className={`py-1.5 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center leading-tight min-h-[38px] ${btnStyle} ${expectedRing}`}
+                            <div
+                              key={topic.id}
+                              className={`px-3 py-2 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${group.itemBg}`}
                             >
-                              <span>{n}</span>
-                              {isPrevMarker ? (
-                                <span className="text-[9px] font-bold text-amber-800 leading-none mt-0.5">
-                                  ปี {shortPrevYear}
-                                </span>
-                              ) : isExpected ? (
-                                <span className={`text-[9px] font-semibold leading-none mt-0.5 ${isSelected ? 'text-teal-100' : 'text-teal-700'}`}>
-                                  คาดหวัง
-                                </span>
-                              ) : null}
-                            </button>
+                              {/* ฝั่งซ้าย: ชื่อสมรรถนะ + ป้ายคะแนน */}
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-bold text-slate-800 leading-snug">
+                                  {topic.name}
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <span className="text-[11px] font-mono font-semibold text-sky-700">
+                                    {COMPETENCY_SCORE_MAP[lvl]} คะแนน
+                                  </span>
+                                  {isChangedFromPrev && (
+                                    <span className="px-1.5 py-0.2 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">
+                                      เดิมปี {shortPrevYear}: {prevLvl}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* ฝั่งขวา: ปุ่มระดับ 1-5 ขนาดกะทัดรัด */}
+                              <div className="grid grid-cols-5 gap-1.5 sm:w-[245px] shrink-0">
+                                {[1, 2, 3, 4, 5].map((n) => {
+                                  const isSelected = lvl === n;
+                                  const isExpected = n === 3;
+                                  const isPrevMarker = isChangedFromPrev && prevLvl === n;
+
+                                  let btnStyle = 'bg-slate-50/70 text-slate-700 border border-slate-200 hover:bg-sky-50 hover:border-sky-300';
+                                  if (isSelected) {
+                                    btnStyle = 'bg-sky-600 text-white border border-sky-700 shadow-2xs';
+                                  } else if (isPrevMarker) {
+                                    btnStyle = 'bg-amber-100 text-amber-900 border border-amber-400 font-extrabold';
+                                  }
+
+                                  const expectedRing = isExpected
+                                    ? isSelected
+                                      ? 'ring-2 ring-teal-400 ring-offset-1 border-teal-300'
+                                      : 'border-2 border-teal-500 bg-white'
+                                    : '';
+
+                                  return (
+                                    <button
+                                      key={n}
+                                      type="button"
+                                      disabled={isReadOnly}
+                                      onClick={() => {
+                                        setDraft((p) => ({ ...p, competency: { ...p.competency, [topic.id]: n } }));
+                                        setHasUnsavedChanges(true);
+                                      }}
+                                      className={`py-1 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center leading-tight min-h-[34px] ${btnStyle} ${expectedRing}`}
+                                    >
+                                      <span>{n}</span>
+                                      {isPrevMarker ? (
+                                        <span className="text-[8px] font-bold text-amber-800 leading-none">
+                                          ปี {shortPrevYear}
+                                        </span>
+                                      ) : isExpected ? (
+                                        <span className={`text-[8px] font-semibold leading-none ${isSelected ? 'text-teal-100' : 'text-teal-700'}`}>
+                                          คาดหวัง
+                                        </span>
+                                      ) : null}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
                           );
                         })}
                       </div>
