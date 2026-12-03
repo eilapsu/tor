@@ -425,7 +425,7 @@
         const nowStr = new Date().toLocaleString('th-TH');
         const nextRecord = { ...updatedRecord, updatedAt: nowStr };
         const staffObj = staffList.find((s) => s.id === staffId);
-        const staffLabel = staffObj ? `${staffObj.name} (รอบปี ${yearBE})` : `รอบปี ${yearBE}`;
+        const staffLabel = staffObj ? staffObj.name : '';
 
         setEvaluations((prev) => ({
           ...prev,
@@ -442,7 +442,7 @@
               record: nextRecord,
             });
             if (res.success) {
-              showToast('บันทึกข้อมูลเรียบร้อยแล้ว', 'prominent', `${staffLabel} • บันทึกลงฐานข้อมูลสำเร็จ`);
+              showToast('บันทึกข้อมูลเรียบร้อยแล้ว', 'prominent', staffLabel);
             } else {
               showToast('เกิดข้อผิดพลาดในการบันทึกลง Cloud: ' + res.error, 'error');
             }
@@ -452,7 +452,7 @@
             setIsSyncing(false);
           }
         } else {
-          showToast('บันทึกข้อมูลเรียบร้อยแล้ว', 'prominent', `${staffLabel}`);
+          showToast('บันทึกข้อมูลเรียบร้อยแล้ว', 'prominent', staffLabel);
         }
       };
 
@@ -541,39 +541,41 @@
             </div>
           </header>
 
-          {/* Minimal Top-Right Notification Toast */}
+          {/* Minimal Top-Right Notification Toast (aligned within max-w-7xl content container) */}
           {toast && (
-            <div className="fixed top-20 right-4 sm:right-6 z-50 pointer-events-none">
-              <div
-                className={`pointer-events-auto w-fit max-w-[90vw] sm:max-w-sm px-4 py-3 rounded-2xl shadow-lg backdrop-blur-md border flex items-center gap-3 transition-all ${
-                  toast.type === 'error'
-                    ? 'bg-white/95 text-slate-800 border-rose-200 ring-1 ring-rose-500/15'
-                    : 'bg-white/95 text-slate-800 border-emerald-200 ring-1 ring-emerald-500/15'
-                }`}
-              >
+            <div className="fixed top-20 inset-x-0 z-50 pointer-events-none">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-end">
                 <div
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+                  className={`pointer-events-auto w-fit max-w-full sm:max-w-sm px-4 py-3 rounded-2xl shadow-lg backdrop-blur-md border flex items-center gap-3 transition-all ${
                     toast.type === 'error'
-                      ? 'bg-rose-50 text-rose-600 border border-rose-200/80'
-                      : 'bg-emerald-50 text-emerald-600 border border-emerald-200/80'
+                      ? 'bg-white/95 text-slate-800 border-rose-200 ring-1 ring-rose-500/15'
+                      : 'bg-white/95 text-slate-800 border-emerald-200 ring-1 ring-emerald-500/15'
                   }`}
                 >
-                  {toast.type === 'error' ? '✕' : '✓'}
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+                      toast.type === 'error'
+                        ? 'bg-rose-50 text-rose-600 border border-rose-200/80'
+                        : 'bg-emerald-50 text-emerald-600 border border-emerald-200/80'
+                    }`}
+                  >
+                    {toast.type === 'error' ? '✕' : '✓'}
+                  </div>
+                  <div className="min-w-0 pr-1">
+                    <div className="font-semibold text-sm text-slate-900 leading-snug">{toast.message}</div>
+                    {toast.subtitle && (
+                      <div className="text-xs text-slate-500 mt-0.5 truncate">{toast.subtitle}</div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setToast(null)}
+                    aria-label="ปิดการแจ้งเตือน"
+                    className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xs transition shrink-0"
+                  >
+                    ✕
+                  </button>
                 </div>
-                <div className="min-w-0 pr-1">
-                  <div className="font-semibold text-sm text-slate-900 leading-snug">{toast.message}</div>
-                  {toast.subtitle && (
-                    <div className="text-xs text-slate-500 mt-0.5">{toast.subtitle}</div>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setToast(null)}
-                  aria-label="ปิดการแจ้งเตือน"
-                  className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xs transition shrink-0"
-                >
-                  ✕
-                </button>
               </div>
             </div>
           )}
