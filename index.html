@@ -163,11 +163,11 @@
         badgeBg: 'bg-sky-600 text-white',
         itemBg: 'bg-white/95 border-sky-200/70',
         topics: [
-          { id: 'c1', name: 'ความรับผิดชอบ (Accountability)' },
-          { id: 'c2', name: 'เชื่อถือได้ (Integrity)' },
-          { id: 'c3', name: 'ความกระตือรือร้น พร้อมปรับเปลี่ยน (Agility)' },
-          { id: 'c4', name: 'ความคิดสร้างสรรค์ในการพัฒนางาน (Innovation)' },
-          { id: 'c5', name: 'การบริหารจัดการ (Management)' },
+          { id: 'c1', name: 'ความรับผิดชอบ' },
+          { id: 'c2', name: 'เชื่อถือได้' },
+          { id: 'c3', name: 'ความกระตือรือร้น พร้อมปรับเปลี่ยน' },
+          { id: 'c4', name: 'ความคิดสร้างสรรค์ในการพัฒนางาน' },
+          { id: 'c5', name: 'การบริหารจัดการ' },
         ],
       },
       {
@@ -178,9 +178,9 @@
         badgeBg: 'bg-teal-600 text-white',
         itemBg: 'bg-white/95 border-teal-200/70',
         topics: [
-          { id: 'c6', name: 'การมุ่งเน้นผู้รับบริการ (Customer Oriented)' },
-          { id: 'c7', name: 'การใช้ทรัพยากรอย่างคุ้มค่า (Value Resource Utilization)' },
-          { id: 'c8', name: 'การมีจิตอาสา (Volunteering Spirit)' },
+          { id: 'c6', name: 'การมุ่งเน้นผู้รับบริการ' },
+          { id: 'c7', name: 'การใช้ทรัพยากรอย่างคุ้มค่า' },
+          { id: 'c8', name: 'การมีจิตอาสา' },
         ],
       },
       {
@@ -191,7 +191,7 @@
         badgeBg: 'bg-indigo-600 text-white',
         itemBg: 'bg-white/95 border-indigo-200/70',
         topics: [
-          { id: 'c9', name: 'การทำงานเป็นทีม (Teamwork)' },
+          { id: 'c9', name: 'การทำงานเป็นทีม' },
         ],
       },
     ];
@@ -1394,12 +1394,17 @@
       const diffScore = prevCalc !== null ? Number((calc.sumScore - prevCalc.sumScore).toFixed(2)) : null;
       const grade = getGradeInfo(calc.sumScore);
 
-      const handleSelectAllOnFocus = (e) => {
+      const handleSelectAllOnInteract = (e) => {
         const inputEl = e.target;
-        inputEl.select();
-        requestAnimationFrame(() => {
-          try { inputEl.select(); } catch (_) {}
-        });
+        if (!inputEl || inputEl.disabled) return;
+        try {
+          inputEl.select();
+          setTimeout(() => {
+            if (document.activeElement === inputEl) {
+              try { inputEl.select(); } catch (_) {}
+            }
+          }, 0);
+        } catch (_) {}
       };
 
       const handleCopyFromPreviousYear = () => {
@@ -1467,8 +1472,8 @@
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* ส่วนที่ 1: TOR 80% (ปรับสัดส่วนให้กะทัดรัดพอดีกับชื่อรายการสั้นๆ และตัวเลขไม่เกิน 3 หลัก) */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+            {/* ส่วนที่ 1: TOR 80% (เพิ่มพื้นที่ฝั่งซ้ายเป็น 6 คอลัมน์ และจัดแนวตัวเลข/กล่องให้ตรงกันทุกแถว) */}
+            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
               <div className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-bold text-sm">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
@@ -1513,12 +1518,13 @@
                     )}
                   </div>
 
-                  {/* หัวคอลัมน์ขนาดเล็กช่วยนำสายตา */}
+                  {/* หัวคอลัมน์ขนาดเล็กช่วยนำสายตา (แนวตรงกับทุกแถวด้านล่าง) */}
                   <div className="flex items-center gap-1.5 px-2 text-[10px] font-semibold text-slate-400">
                     <div className="flex-1">รายการผลงาน</div>
-                    <div className="w-14 text-center">น้ำหนัก%</div>
-                    <div className="w-14 text-center">คะแนน</div>
-                    <div className="w-14 text-right pr-1">ได้</div>
+                    <div className="w-14 text-center shrink-0">น้ำหนัก%</div>
+                    <div className="w-14 text-center shrink-0">คะแนน</div>
+                    <div className="w-12 text-right shrink-0">ได้</div>
+                    <div className="w-5 shrink-0"></div>
                   </div>
 
                   {draft.tor.cat1.map((item, idx) => (
@@ -1540,13 +1546,14 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="flex-1 min-w-[90px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs"
+                        className="flex-1 min-w-[110px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs"
                       />
                       <input
                         type="number"
                         disabled={isReadOnly}
                         value={item.weight}
-                        onFocus={handleSelectAllOnFocus}
+                        onFocus={handleSelectAllOnInteract}
+                        onClick={handleSelectAllOnInteract}
                         onMouseUp={(e) => e.preventDefault()}
                         onChange={(e) => {
                           setDraft((p) => ({
@@ -1564,7 +1571,8 @@
                         type="number"
                         disabled={isReadOnly}
                         value={item.score}
-                        onFocus={handleSelectAllOnFocus}
+                        onFocus={handleSelectAllOnInteract}
+                        onClick={handleSelectAllOnInteract}
                         onMouseUp={(e) => e.preventDefault()}
                         onChange={(e) => {
                           setDraft((p) => ({
@@ -1578,8 +1586,10 @@
                         }}
                         className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
                       />
-                      <div className="w-14 shrink-0 flex justify-end items-center gap-0.5 font-mono text-xs font-bold text-slate-700">
-                        <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
+                      <div className="w-12 shrink-0 text-right font-mono text-xs font-bold text-slate-700">
+                        {(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}
+                      </div>
+                      <div className="w-5 shrink-0 flex items-center justify-center">
                         {!isReadOnly && draft.tor.cat1.length > 1 && (
                           <button
                             onClick={() => {
@@ -1589,6 +1599,7 @@
                               }));
                               setHasUnsavedChanges(true);
                             }}
+                            title="ลบข้อนี้"
                             className="text-rose-500 hover:text-rose-700 p-0.5 rounded"
                           >
                             <Icon name="xMark" className="w-3.5 h-3.5" />
@@ -1641,13 +1652,14 @@
                           }));
                           setHasUnsavedChanges(true);
                         }}
-                        className="flex-1 min-w-[90px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs"
+                        className="flex-1 min-w-[110px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs"
                       />
                       <input
                         type="number"
                         disabled={isReadOnly}
                         value={item.weight}
-                        onFocus={handleSelectAllOnFocus}
+                        onFocus={handleSelectAllOnInteract}
+                        onClick={handleSelectAllOnInteract}
                         onMouseUp={(e) => e.preventDefault()}
                         onChange={(e) => {
                           setDraft((p) => ({
@@ -1665,7 +1677,8 @@
                         type="number"
                         disabled={isReadOnly}
                         value={item.score}
-                        onFocus={handleSelectAllOnFocus}
+                        onFocus={handleSelectAllOnInteract}
+                        onClick={handleSelectAllOnInteract}
                         onMouseUp={(e) => e.preventDefault()}
                         onChange={(e) => {
                           setDraft((p) => ({
@@ -1679,8 +1692,10 @@
                         }}
                         className="w-14 shrink-0 px-1 py-1 rounded-lg border border-slate-300 bg-white text-xs text-center font-mono focus:ring-2 focus:ring-indigo-400 outline-none"
                       />
-                      <div className="w-14 shrink-0 flex justify-end items-center gap-0.5 font-mono text-xs font-bold text-slate-700">
-                        <span>{(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}</span>
+                      <div className="w-12 shrink-0 text-right font-mono text-xs font-bold text-slate-700">
+                        {(((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100).toFixed(2)}
+                      </div>
+                      <div className="w-5 shrink-0 flex items-center justify-center">
                         {!isReadOnly && draft.tor.cat2.length > 1 && (
                           <button
                             onClick={() => {
@@ -1690,6 +1705,7 @@
                               }));
                               setHasUnsavedChanges(true);
                             }}
+                            title="ลบข้อนี้"
                             className="text-rose-500 hover:text-rose-700 p-0.5 rounded"
                           >
                             <Icon name="xMark" className="w-3.5 h-3.5" />
@@ -1700,26 +1716,27 @@
                   ))}
                 </div>
 
-                {/* หมวด 3 */}
+                {/* หมวด 3 (จัด padding ให้คอลัมน์น้ำหนัก คะแนน และผลลัพธ์ตรงเป็นเส้นเดียวกันทั้งหมด) */}
                 <div className="space-y-2">
                   <h4 className="text-xs sm:text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</h4>
 
-                  <div className="p-2.5 rounded-xl bg-sky-50/50 border border-sky-200/80 space-y-1.5">
-                    <div className="text-[11px] font-bold text-sky-900">
+                  <div className="py-2.5 pl-2.5 pr-0 rounded-xl bg-sky-50/50 border border-sky-200/80 space-y-1.5">
+                    <div className="text-[11px] font-bold text-sky-900 pr-2.5">
                       3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ
                     </div>
                     {[
                       { key: 'item311Score', label: '3.1.1 ผลงานตำแหน่งสูงขึ้น', weight: 10 },
                       { key: 'item312Score', label: '3.1.2 การนำ AI มาใช้ปฏิบัติงาน', weight: 2 },
                     ].map((row) => (
-                      <div key={row.key} className="flex items-center gap-1.5 bg-white p-2 rounded-xl border border-sky-100 text-xs">
+                      <div key={row.key} className="flex items-center gap-1.5 bg-white py-2 pl-2.5 pr-2 rounded-l-xl border-y border-l border-sky-100 text-xs">
                         <div className="flex-1 font-medium text-slate-700 leading-snug">{row.label}</div>
                         <div className="w-14 shrink-0 text-center font-bold bg-sky-50 border border-sky-200 text-sky-700 py-1 rounded-lg">{row.weight}%</div>
                         <input
                           type="number"
                           disabled={isReadOnly}
                           value={draft.tor.cat3[row.key]}
-                          onFocus={handleSelectAllOnFocus}
+                          onFocus={handleSelectAllOnInteract}
+                          onClick={handleSelectAllOnInteract}
                           onMouseUp={(e) => e.preventDefault()}
                           onChange={(e) => {
                             setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, [row.key]: Number(e.target.value) } } }));
@@ -1730,18 +1747,20 @@
                         <div className="w-12 shrink-0 text-right font-mono font-bold text-slate-700">
                           {((row.weight * (Number(draft.tor.cat3[row.key]) || 0)) / 100).toFixed(2)}
                         </div>
+                        <div className="w-5 shrink-0"></div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-1.5 bg-sky-50/70 p-2.5 rounded-xl border border-sky-200/80 text-xs">
-                    <div className="flex-1 font-bold text-sky-900 leading-snug">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</div>
+                  <div className="flex items-center gap-1.5 bg-sky-50/70 p-2 rounded-xl border border-sky-200/80 text-xs">
+                    <div className="flex-1 font-bold text-sky-900 leading-snug pl-0.5">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</div>
                     <div className="w-14 shrink-0 text-center font-bold bg-white border border-sky-200 text-sky-700 py-1 rounded-lg">8%</div>
                     <input
                       type="number"
                       disabled={isReadOnly}
                       value={draft.tor.cat3.item32Score}
-                      onFocus={handleSelectAllOnFocus}
+                      onFocus={handleSelectAllOnInteract}
+                      onClick={handleSelectAllOnInteract}
                       onMouseUp={(e) => e.preventDefault()}
                       onChange={(e) => {
                         setDraft((p) => ({ ...p, tor: { ...p.tor, cat3: { ...p.tor.cat3, item32Score: Number(e.target.value) } } }));
@@ -1752,13 +1771,14 @@
                     <div className="w-12 shrink-0 text-right font-mono font-bold text-slate-700">
                       {((8 * (Number(draft.tor.cat3.item32Score) || 0)) / 100).toFixed(2)}
                     </div>
+                    <div className="w-5 shrink-0"></div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* ส่วนที่ 2: Competency 20% (แบ่งสีพื้นหลังชัดเจนตามหมวด P / S / U + จัดวางแนวนอนกระชับสมดุลกับฝั่งซ้าย) */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+            {/* ส่วนที่ 2: Competency 20% (แบ่งสีพื้นหลังชัดเจนตามหมวด P / S / U + ตัดวงเล็บภาษาอังกฤษในรายข้อ) */}
+            <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
               <div className="bg-gradient-to-r from-sky-500 to-teal-600 text-white px-5 py-3 flex justify-between items-center">
                 <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
                 <span className="font-mono font-bold text-base sm:text-lg text-amber-100">{calc.compNetScore.toFixed(2)} / 20</span>
