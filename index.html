@@ -2285,9 +2285,39 @@
       const [userPageSize, setUserPageSize] = useState(10);
       const [userPage, setUserPage] = useState(1);
 
-      const [newYearBE, setNewYearBE] = useState(2570);
+      const [newYearBE, setNewYearBE] = useState('');
       const [cyclePageSize, setCyclePageSize] = useState(10);
       const [cyclePage, setCyclePage] = useState(1);
+
+      const ROLE_CHECKLIST_OPTIONS = [
+        { key: 'ADMIN', label: 'Admin (ผู้ดูแลระบบสูงสุด)', badge: 'ADMIN' },
+        { key: 'DIVISION_HEAD', label: 'หัวหน้าหน่วยงาน', badge: 'DIVISION_HEAD' },
+        { key: 'EXECUTIVE', label: 'ผู้บริหารระดับสูง', badge: 'EXECUTIVE' },
+        { key: 'HR', label: 'ฝ่ายบุคคล HR', badge: 'HR' },
+      ];
+
+      // จัดกลุ่มบัญชีผู้ใช้ตามอีเมล (1 คน = 1 แถวในตาราง)
+      const groupedUsers = useMemo(() => {
+        const map = new Map();
+        const rolePriority = { ADMIN: 1, EXECUTIVE: 2, HR: 3, DIVISION_HEAD: 4 };
+        users.forEach((u) => {
+          const emailKey = String(u.email || '').trim().toLowerCase();
+          if (!map.has(emailKey)) {
+            map.set(emailKey, {
+              key: emailKey,
+              email: u.email,
+              password: u.password,
+              name: u.name,
+              entries: [],
+            });
+          }
+          map.get(emailKey).entries.push(u);
+        });
+        return Array.from(map.values()).map((grp) => ({
+          ...grp,
+          entries: [...grp.entries].sort((a, b) => (rolePriority[a.role] || 99) - (rolePriority[b.role] || 99)),
+        }));
+      }, [users]);
 
       // รวมรายชื่อผู้บริหารและบุคลากรสำหรับการพิมพ์ค้นหา (Autocomplete)
       const directoryPeople = useMemo(() => {
@@ -2305,7 +2335,7 @@
         const staffEntries = [...staffList]
           .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th'))
           .map((st) => {
-            const divName = divisions.find((d) => d.id === st.divisionId)?.name || 'ไม่ระบุฝ่าย';
+            const divName = divisions.find((d) => d.id === st.divisionId)?.name || 'ไม่ระบุหน่วยงาน';
             return {
               uid: `staff:${st.id}`,
               type: 'STAFF',
@@ -2348,27 +2378,11 @@
         }
       };
 
-      const toggleNewUserRole = (roleKey) => {
-        setNewUserRoles((prev) =>
-          prev.includes(roleKey) ? prev.filter((r) => r !== roleKey) : [...prev, roleKey]
-        );
+      const toggleRevealPassword = (groupKey) => {
+        setRevealedUserIds((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
       };
 
-      const toggleEditUserRole = (roleKey) => {
-        setEditUserForm((prev) => {
-          const exists = prev.roles.includes(roleKey);
-          const nextRoles = exists
-            ? prev.roles.filter((r) => r !== roleKey)
-            : [...prev.roles, roleKey];
-          return { ...prev, roles: nextRoles };
-        });
-      };
-
-      const toggleRevealPassword = (userId) => {
-        setRevealedUserIds((prev) => ({ ...prev, [userId]: !prev[userId] }));
-      };
-
-      // ==================== HANDLERS: ฝ่ายงาน (DIVISIONS) ====================
+      // ==================== HANDLERS: หน่วยงาน (DIVISIONS) ====================
       const handleAddDivision = async (e) => {
         e.preventDefault();
         if (!newDivName.trim()) return;
@@ -2376,7 +2390,7 @@
         setDivisions(updated);
         await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
         setNewDivName('');
-        showToast('เพิ่มฝ่ายงานใหม่เรียบร้อยแล้ว');
+        showToast('เพิ่มหน่วยงานใหม่เรียบร้อยแล้ว');
       };
 
       const handleSaveEditDivision = async (id) => {
@@ -2385,17 +2399,17 @@
         setDivisions(updated);
         await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
         setEditingDivId(null);
-        showToast('แก้ไขชื่อฝ่ายเรียบร้อยแล้ว');
+        showToast('แก้ไขชื่อหน่วยงานเรียบร้อยแล้ว');
       };
 
       const handleDeleteDivision = async (id) => {
         if (staffList.some((s) => s.divisionId === id)) {
-          return showToast('ไม่สามารถลบฝ่ายนี้ได้ เนื่องจากยังมีรายชื่อบุคลากรสังกัดอยู่ (กรุณาย้ายบุคลากรออกก่อน)', 'error');
+          return showToast('ไม่สามารถลบหน่วยงานนี้ได้ เนื่องจากยังมีรายชื่อบุคลากรสังกัดอยู่ (กรุณาย้ายบุคลากรออกก่อน)', 'error');
         }
         const updated = divisions.filter((d) => d.id !== id);
         setDivisions(updated);
         await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
-        showToast('ลบฝ่ายงานเรียบร้อยแล้ว');
+        showToast('ลบหน่วยงานเรียบร้อยแล้ว');
       };
 
       // ==================== HANDLERS: ผู้บริหารสำนักฯ (EXECUTIVES) ====================
@@ -2519,7 +2533,7 @@
         return <span className="text-sky-600 ml-1">{sortConfig.direction === 'asc' ? '▲' : '▼'}</span>;
       };
 
-      // ==================== HANDLERS: ตั้งค่าสิทธิ์ผู้ใช้ (USERS) ====================
+      // ==================== HANDLERS: ตั้งค่าสิทธิ์ผู้ใช้ (MULTI-ROLE CHECKLIST) ====================
       const syncUserRows = (list) =>
         list.map((u) => [
           u.id,
@@ -2531,38 +2545,69 @@
           u.role === 'ADMIN' || u.role === 'DIVISION_HEAD' ? true : Boolean(u.canEditScore),
         ]);
 
+      const toggleNewUserRole = (roleKey) => {
+        setNewUserRoles((prev) =>
+          prev.includes(roleKey) ? prev.filter((r) => r !== roleKey) : [...prev, roleKey]
+        );
+      };
+
+      const toggleEditUserRole = (roleKey) => {
+        setEditUserForm((prev) => ({
+          ...prev,
+          roles: prev.roles.includes(roleKey)
+            ? prev.roles.filter((r) => r !== roleKey)
+            : [...prev.roles, roleKey],
+        }));
+      };
+
       const handleAddUser = async (e) => {
         e.preventDefault();
-        const finalName = selectedDirectoryPerson ? selectedDirectoryPerson.formattedName : userDirectoryQuery.trim();
-        const cleanEmail = newUserEmail.trim();
-        if (!finalName || !cleanEmail) {
+        const rawInputName = selectedDirectoryPerson ? selectedDirectoryPerson.name : userDirectoryQuery.trim();
+        const emailTrim = newUserEmail.trim();
+        if (!rawInputName || !emailTrim) {
           return showToast('กรุณาเลือกหรือพิมพ์ชื่อผู้ใช้งาน และระบุอีเมลให้ครบถ้วน', 'error');
         }
         if (newUserRoles.length === 0) {
-          return showToast('กรุณาเลือกบทบาทสิทธิ์ (Role) อย่างน้อย 1 บทบาท', 'error');
+          return showToast('กรุณาเลือกบทบาทสิทธิ์อย่างน้อย 1 บทบาท', 'error');
         }
-        if (users.some((u) => u.email.toLowerCase() === cleanEmail.toLowerCase())) {
-          return showToast('อีเมลนี้มีอยู่ในระบบแล้ว (สามารถกดปุ่ม ✏️ แก้ไข ที่แถวของอีเมลนี้เพื่อเพิ่ม/ลดบทบาทได้ทันที)', 'error');
+        if (users.some((u) => String(u.email || '').trim().toLowerCase() === emailTrim.toLowerCase())) {
+          return showToast('อีเมลนี้มีอยู่ในระบบแล้ว (หากต้องการเพิ่มบทบาท กรุณากดปุ่ม "แก้ไข" ที่รายชื่อในตารางด้านขวา)', 'error');
         }
 
-        const roleOrder = ['ADMIN', 'EXECUTIVE', 'HR', 'DIVISION_HEAD'];
-        const sortedRoles = roleOrder.filter((r) => newUserRoles.includes(r));
-        const cleanPassword = newUserPassword.trim() || 'password123';
+        const nowSeed = Date.now();
+        const passVal = newUserPassword.trim() || 'password123';
+        const divName = divisions.find((d) => d.id === newUserDiv)?.name || '';
 
-        const createdEntries = sortedRoles.map((r, idx) => ({
-          id: `u-${Date.now()}-${idx}`,
-          email: cleanEmail,
-          password: cleanPassword,
-          name: finalName,
-          role: r,
-          divisionId: r === 'DIVISION_HEAD' ? newUserDiv : null,
-          canEditScore:
-            r === 'ADMIN' || r === 'DIVISION_HEAD'
-              ? true
-              : r === 'EXECUTIVE'
-              ? Boolean(newUserExecCanEdit)
-              : Boolean(newUserHrCanEdit),
-        }));
+        const createdEntries = newUserRoles.map((roleKey, idx) => {
+          let roleDisplaySuffix = '';
+          let canEdit = false;
+          let divId = null;
+
+          if (roleKey === 'ADMIN') {
+            roleDisplaySuffix = 'ผู้ดูแลระบบ';
+            canEdit = true;
+          } else if (roleKey === 'DIVISION_HEAD') {
+            roleDisplaySuffix = divName ? `หัวหน้า${divName}` : 'หัวหน้าหน่วยงาน';
+            canEdit = true;
+            divId = newUserDiv;
+          } else if (roleKey === 'EXECUTIVE') {
+            roleDisplaySuffix = selectedDirectoryPerson?.type === 'EXECUTIVE' ? selectedDirectoryPerson.position : 'ผู้บริหารระดับสูง';
+            canEdit = Boolean(newUserExecCanEdit);
+          } else if (roleKey === 'HR') {
+            roleDisplaySuffix = 'ฝ่ายบุคคล HR';
+            canEdit = Boolean(newUserHrCanEdit);
+          }
+
+          return {
+            id: `u-${nowSeed}-${idx}`,
+            email: emailTrim,
+            password: passVal,
+            name: `${stripTrailingPosition(rawInputName)} (${roleDisplaySuffix})`,
+            role: roleKey,
+            divisionId: divId,
+            canEditScore: canEdit,
+          };
+        });
 
         const updated = [...users, ...createdEntries];
         setUsers(updated);
@@ -2574,68 +2619,77 @@
         setNewUserRoles(['DIVISION_HEAD']);
         setNewUserExecCanEdit(false);
         setNewUserHrCanEdit(false);
-        showToast(`สร้างบัญชีผู้ใช้งาน (${sortedRoles.length} บทบาท) เรียบร้อยแล้ว`);
+        showToast(`สร้างบัญชีผู้ใช้งาน (${createdEntries.length} บทบาท) เรียบร้อยแล้ว`);
       };
 
-      const startEditingUserGroup = (group) => {
-        setEditingUserEmail(group.email.toLowerCase());
+      const startEditingUserGroup = (grp) => {
+        setEditingUserEmail(grp.key);
         setShowEditUserPassword(false);
-        const divEntry = group.entries.find((e) => e.role === 'DIVISION_HEAD');
-        const execEntry = group.entries.find((e) => e.role === 'EXECUTIVE');
-        const hrEntry = group.entries.find((e) => e.role === 'HR');
+        const headEntry = grp.entries.find((e) => e.role === 'DIVISION_HEAD');
+        const execEntry = grp.entries.find((e) => e.role === 'EXECUTIVE');
+        const hrEntry = grp.entries.find((e) => e.role === 'HR');
 
         setEditUserForm({
-          name: stripTrailingPosition(group.name) || '',
-          email: group.email || '',
-          password: group.password || '',
-          roles: group.entries.map((e) => e.role),
-          divisionId: divEntry?.divisionId || divisions[0]?.id || 'div-1',
+          name: stripTrailingPosition(grp.name) || '',
+          email: grp.email || '',
+          password: grp.password || '',
+          roles: grp.entries.map((e) => e.role),
+          divisionId: headEntry?.divisionId || divisions[0]?.id || 'div-1',
           execCanEditScore: Boolean(execEntry?.canEditScore),
           hrCanEditScore: Boolean(hrEntry?.canEditScore),
         });
       };
 
-      const handleSaveEditUserGroup = async (originalEmailLower) => {
-        const cleanName = editUserForm.name.trim();
+      const handleSaveEditUserGroup = async (oldEmailKey) => {
+        const cleanName = stripTrailingPosition(editUserForm.name);
         const cleanEmail = editUserForm.email.trim();
         if (!cleanName || !cleanEmail) {
           return showToast('กรุณากรอกชื่อและอีเมลให้ครบถ้วน', 'error');
         }
         if (editUserForm.roles.length === 0) {
-          return showToast('กรุณาเลือกบทบาทสิทธิ์ (Role) อย่างน้อย 1 บทบาท', 'error');
-        }
-        if (
-          cleanEmail.toLowerCase() !== originalEmailLower &&
-          users.some((u) => u.email.toLowerCase() === cleanEmail.toLowerCase())
-        ) {
-          return showToast('อีเมลใหม่นี้ซ้ำกับผู้ใช้งานอื่นในระบบ', 'error');
+          return showToast('กรุณาเลือกบทบาทสิทธิ์อย่างน้อย 1 บทบาท', 'error');
         }
 
-        const existingGroupEntries = users.filter((u) => u.email.toLowerCase() === originalEmailLower);
-        const remainingUsers = users.filter((u) => u.email.toLowerCase() !== originalEmailLower);
+        const existingGroup = groupedUsers.find((g) => g.key === oldEmailKey);
+        const basePassword = editUserForm.password.trim() || existingGroup?.password || 'password123';
+        const divName = divisions.find((d) => d.id === editUserForm.divisionId)?.name || '';
+        const nowSeed = Date.now();
 
-        const roleOrder = ['ADMIN', 'EXECUTIVE', 'HR', 'DIVISION_HEAD'];
-        const sortedRoles = roleOrder.filter((r) => editUserForm.roles.includes(r));
-        const cleanPassword = editUserForm.password.trim() || existingGroupEntries[0]?.password || 'password123';
+        const rebuiltEntries = editUserForm.roles.map((roleKey, idx) => {
+          const prevMatch = existingGroup?.entries.find((e) => e.role === roleKey);
+          let roleDisplaySuffix = '';
+          let canEdit = false;
+          let divId = null;
 
-        const rebuiltEntries = sortedRoles.map((r, idx) => {
-          const prevSameRole = existingGroupEntries.find((e) => e.role === r);
+          if (roleKey === 'ADMIN') {
+            roleDisplaySuffix = 'ผู้ดูแลระบบ';
+            canEdit = true;
+          } else if (roleKey === 'DIVISION_HEAD') {
+            roleDisplaySuffix = divName ? `หัวหน้า${divName}` : 'หัวหน้าหน่วยงาน';
+            canEdit = true;
+            divId = editUserForm.divisionId;
+          } else if (roleKey === 'EXECUTIVE') {
+            roleDisplaySuffix = 'ผู้บริหารระดับสูง';
+            canEdit = Boolean(editUserForm.execCanEditScore);
+          } else if (roleKey === 'HR') {
+            roleDisplaySuffix = 'ฝ่ายบุคคล HR';
+            canEdit = Boolean(editUserForm.hrCanEditScore);
+          }
+
           return {
-            id: prevSameRole?.id || `u-${Date.now()}-${idx}`,
+            id: prevMatch?.id || `u-${nowSeed}-${idx}`,
             email: cleanEmail,
-            password: cleanPassword,
-            name: cleanName,
-            role: r,
-            divisionId: r === 'DIVISION_HEAD' ? editUserForm.divisionId : null,
-            canEditScore:
-              r === 'ADMIN' || r === 'DIVISION_HEAD'
-                ? true
-                : r === 'EXECUTIVE'
-                ? Boolean(editUserForm.execCanEditScore)
-                : Boolean(editUserForm.hrCanEditScore),
+            password: basePassword,
+            name: `${cleanName} (${roleDisplaySuffix})`,
+            role: roleKey,
+            divisionId: divId,
+            canEditScore: canEdit,
           };
         });
 
+        const remainingUsers = users.filter(
+          (u) => String(u.email || '').trim().toLowerCase() !== oldEmailKey
+        );
         const updated = [...remainingUsers, ...rebuiltEntries];
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
@@ -2643,18 +2697,56 @@
         showToast('บันทึกการแก้ไขสิทธิ์ผู้ใช้งานเรียบร้อยแล้ว');
       };
 
-      const handleDeleteUserGroup = async (group) => {
-        if (group.entries.some((e) => e.role === 'ADMIN')) {
+      const handleDeleteUserGroup = async (grp) => {
+        if (grp.entries.some((e) => e.role === 'ADMIN')) {
           return showToast('ไม่อนุญาตให้ลบบัญชีผู้ดูแลระบบ (Admin) หลักออกจากระบบ', 'error');
         }
-        const targetEmailLower = group.email.toLowerCase();
-        const updated = users.filter((u) => u.email.toLowerCase() !== targetEmailLower);
+        const updated = users.filter(
+          (u) => String(u.email || '').trim().toLowerCase() !== grp.key
+        );
         setUsers(updated);
         await syncAdminTableToCloud('Users', syncUserRows(updated));
         showToast('ลบบัญชีผู้ใช้งานเรียบร้อยแล้ว');
       };
 
       // ==================== HANDLERS: รอบปีการประเมิน (CYCLES) ====================
+      const handleCreateCycle = async (e) => {
+        e.preventDefault();
+        const trimmedYear = String(newYearBE || '').trim();
+        if (!trimmedYear) return showToast('กรุณากรอกปี พ.ศ. ที่ต้องการสร้าง', 'error');
+        const yr = Number(trimmedYear);
+        if (isNaN(yr) || yr < 2500 || yr > 2700) {
+          return showToast('กรุณากรอกปี พ.ศ. 4 หลักให้ถูกต้อง (เช่น 2571)', 'error');
+        }
+        if (cycles.some((c) => Number(c.yearBE) === yr)) {
+          return showToast(`รอบประเมินปี ${yr} ถูกสร้างในระบบแล้ว`, 'error');
+        }
+        const updatedCycles = [
+          ...cycles.map((c) => ({ ...c, isCurrent: false })),
+          { yearBE: yr, label: `รอบประเมิน ${yr} (1 มิ.ย. ${yr - 1} - 31 พ.ค. ${yr})`, startDate: `1 มิ.ย. ${yr - 1}`, endDate: `31 พ.ค. ${yr}`, isCurrent: true, isLocked: false },
+        ].sort((a, b) => Number(b.yearBE) - Number(a.yearBE));
+        setCycles(updatedCycles);
+        setCyclePage(1);
+        setNewYearBE('');
+        await syncAdminTableToCloud('Cycles', updatedCycles.map((c) => [c.yearBE, c.label, c.startDate, c.endDate, c.isCurrent, c.isLocked]));
+        showToast(`สร้างรอบประเมินปี ${yr} เรียบร้อยแล้ว`);
+      };
+
+      const isDuplicateCycleYear = useMemo(() => {
+        const trimmed = String(newYearBE || '').trim();
+        if (!trimmed) return false;
+        const yr = Number(trimmed);
+        if (isNaN(yr)) return false;
+        return cycles.some((c) => Number(c.yearBE) === yr);
+      }, [newYearBE, cycles]);
+
+      const toggleCycleLock = async (yr) => {
+        const updatedCycles = cycles.map((c) => (c.yearBE === yr ? { ...c, isLocked: !c.isLocked } : c));
+        setCycles(updatedCycles);
+        await syncAdminTableToCloud('Cycles', updatedCycles.map((c) => [c.yearBE, c.label, c.startDate, c.endDate, c.isCurrent, c.isLocked]));
+        showToast(`อัปเดตสถานะรอบปี ${yr} แล้ว`);
+      };
+
       const sortedCycles = useMemo(() => {
         return [...cycles].sort((a, b) => Number(b.yearBE) - Number(a.yearBE));
       }, [cycles]);
@@ -2663,27 +2755,6 @@
         const startIdx = (cyclePage - 1) * cyclePageSize;
         return sortedCycles.slice(startIdx, startIdx + cyclePageSize);
       }, [sortedCycles, cyclePage, cyclePageSize]);
-
-      const handleCreateCycle = async (e) => {
-        e.preventDefault();
-        const yr = Number(newYearBE);
-        if (cycles.some((c) => Number(c.yearBE) === yr)) return showToast('ปีนี้มีในระบบแล้ว', 'error');
-        const updatedCycles = [
-          ...cycles.map((c) => ({ ...c, isCurrent: false })),
-          { yearBE: yr, label: `รอบประเมิน ${yr} (1 มิ.ย. ${yr - 1} - 31 พ.ค. ${yr})`, startDate: `1 มิ.ย. ${yr - 1}`, endDate: `31 พ.ค. ${yr}`, isCurrent: true, isLocked: false },
-        ].sort((a, b) => Number(b.yearBE) - Number(a.yearBE));
-        setCycles(updatedCycles);
-        setCyclePage(1);
-        await syncAdminTableToCloud('Cycles', updatedCycles.map((c) => [c.yearBE, c.label, c.startDate, c.endDate, c.isCurrent, c.isLocked]));
-        showToast(`สร้างรอบประเมินปี ${yr} เรียบร้อยแล้ว`);
-      };
-
-      const toggleCycleLock = async (yr) => {
-        const updatedCycles = cycles.map((c) => (c.yearBE === yr ? { ...c, isLocked: !c.isLocked } : c));
-        setCycles(updatedCycles);
-        await syncAdminTableToCloud('Cycles', updatedCycles.map((c) => [c.yearBE, c.label, c.startDate, c.endDate, c.isCurrent, c.isLocked]));
-        showToast(`อัปเดตสถานะรอบปี ${yr} แล้ว`);
-      };
 
       const filteredAndSortedStaff = useMemo(() => {
         const q = staffSearchQuery.trim().toLowerCase();
@@ -2725,47 +2796,16 @@
         return filteredAndSortedStaff.slice(startIdx, startIdx + staffPageSize);
       }, [filteredAndSortedStaff, staffPage, staffPageSize]);
 
-      // จัดกลุ่มบัญชีผู้ใช้งานตาม Email (1 คน = 1 แถว รวมทุกบทบาทที่ถืออยู่)
-      const groupedUsers = useMemo(() => {
-        const rolePriority = { ADMIN: 1, EXECUTIVE: 2, HR: 3, DIVISION_HEAD: 4 };
-        const map = new Map();
-        users.forEach((u) => {
-          const key = String(u.email || u.id).trim().toLowerCase();
-          if (!map.has(key)) {
-            map.set(key, {
-              key,
-              id: u.id,
-              email: u.email,
-              password: u.password,
-              name: u.name,
-              entries: [],
-            });
-          }
-          map.get(key).entries.push(u);
-        });
-        return Array.from(map.values()).map((grp) => ({
-          ...grp,
-          entries: [...grp.entries].sort((a, b) => (rolePriority[a.role] || 99) - (rolePriority[b.role] || 99)),
-        }));
-      }, [users]);
-
       const paginatedUserGroups = useMemo(() => {
         const startIdx = (userPage - 1) * userPageSize;
         return groupedUsers.slice(startIdx, startIdx + userPageSize);
       }, [groupedUsers, userPage, userPageSize]);
 
-      const ROLE_CHECKLIST_OPTIONS = [
-        { key: 'DIVISION_HEAD', label: 'หัวหน้าฝ่าย', badge: 'DIVISION_HEAD' },
-        { key: 'EXECUTIVE', label: 'ผู้บริหารระดับสูง', badge: 'EXECUTIVE' },
-        { key: 'HR', label: 'ฝ่ายบุคคล HR', badge: 'HR' },
-        { key: 'ADMIN', label: 'Admin (ผู้ดูแลระบบ)', badge: 'ADMIN' },
-      ];
-
       return (
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
                 <Icon name="cog" className="w-5 h-5" />
               </div>
               <div>
@@ -2795,20 +2835,6 @@
               >
                 <Icon name="building" className="w-4 h-4" />
                 <span>จัดการชื่อหน่วยงาน ({divisions.length})</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('EXECUTIVES')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'EXECUTIVES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
-              >
-                <Icon name="badge" className="w-4 h-4" />
-                <span>ผู้บริหารสำนักฯ ({executives.length})</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('DIVISIONS')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'DIVISIONS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
-              >
-                <Icon name="building" className="w-4 h-4" />
-                <span>จัดการชื่อฝ่าย ({divisions.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('HEADS_USERS')}
@@ -2845,6 +2871,18 @@
                   )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
+                    <input type="text" required placeholder="เช่น นารา แก้วแพง" value={newStaffName} onChange={(e) => setNewStaffName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อเล่น</label>
+                    <input type="text" placeholder="เช่น หงส์" value={newStaffNickname} onChange={(e) => setNewStaffNickname(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่ง</label>
+                    <input type="text" placeholder="เช่น นักวิชาการศึกษา" value={newStaffPos} onChange={(e) => setNewStaffPos(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">สังกัดหน่วยงาน *</label>
                     <select value={newStaffDiv} onChange={(e) => setNewStaffDiv(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
@@ -3637,31 +3675,49 @@
             </div>
           )}
 
-          {/* TAB 5: รอบปีการประเมิน (เรียงจากปีล่าสุดลงไปเก่าสุด + Pagination 10/20/30 รายการ) */}
+          {/* TAB 5: รอบปีการประเมิน (เรียงจากปีล่าสุดลงไปเก่าสุด + Pagination 10/20/30) */}
           {activeTab === 'CYCLES' && (
             <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
-              <div className="p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+              <div className="p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
                       <Icon name="calendar" className="w-5 h-5" />
                     </div>
                     <div>
                       <h3 className="text-base font-bold text-slate-900">จัดการรอบปีการประเมิน (1 มิ.ย. – 31 พ.ค.)</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">เรียงลำดับจากรอบปีปัจจุบันล่าสุดลงไปเก่าสุด</p>
+                      <p className="text-xs text-slate-500">เรียงลำดับจากรอบปีปัจจุบันล่าสุดลงไปเก่าสุด</p>
                     </div>
                   </div>
-                  <form onSubmit={handleCreateCycle} className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      value={newYearBE}
-                      onChange={(e) => setNewYearBE(e.target.value)}
-                      className="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center"
-                    />
-                    <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition">
-                      <Icon name="plus" className="w-4 h-4" />
-                      <span>สร้างรอบปีใหม่</span>
-                    </button>
+                  <form onSubmit={handleCreateCycle} className="flex flex-wrap items-center gap-2.5">
+                    <div className="relative">
+                      <input
+                        type="number"
+                        value={newYearBE}
+                        onChange={(e) => setNewYearBE(e.target.value)}
+                        placeholder="ระบุปี พ.ศ. เช่น 2571"
+                        className={`w-48 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold placeholder:font-normal placeholder:text-slate-400 outline-none transition ${
+                          isDuplicateCycleYear
+                            ? 'border-rose-400 bg-rose-50/60 text-rose-700 focus:ring-2 focus:ring-rose-500/20'
+                            : 'border-slate-300 bg-white text-slate-800 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20'
+                        }`}
+                      />
+                    </div>
+                    {isDuplicateCycleYear ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                        <Icon name="xMark" className="w-3.5 h-3.5 shrink-0" />
+                        <span>ปี พ.ศ. {String(newYearBE).trim()} ถูกสร้างในระบบแล้ว</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="submit"
+                        disabled={!String(newYearBE || '').trim()}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold shadow-2xs transition"
+                      >
+                        <Icon name="plus" className="w-4 h-4" />
+                        <span>สร้างรอบปีใหม่</span>
+                      </button>
+                    )}
                   </form>
                 </div>
 
