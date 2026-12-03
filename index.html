@@ -1622,9 +1622,9 @@
           </div>
 
           {/* ==================== COMPACT 1-PAGE PDF PRINT TEMPLATE ==================== */}
-          <div className="hidden print:block space-y-2.5 text-slate-900">
-            {/* หัวรายงานกระชับ + แสดงชื่อหน่วยงานใต้หัวข้อใหญ่ */}
-            <div className="border border-slate-300 rounded-xl px-4 py-2.5 flex items-center justify-between gap-4 bg-slate-50/60">
+          <div className="hidden print:block space-y-2.5 text-slate-900 bg-white">
+            {/* หัวรายงานกระชับ + แสดงชื่อหน่วยงานใต้หัวข้อใหญ่ (พื้นขาวคลีน) */}
+            <div className="border border-slate-300 rounded-xl px-4 py-2.5 flex items-center justify-between gap-4 bg-white">
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-base font-bold text-slate-900">
@@ -1647,11 +1647,11 @@
               </div>
             </div>
 
-            {/* การ์ดสรุป 4 ช่องเรียงในบรรทัดเดียวกัน (ลดความสูงเพื่อประหยัดพื้นที่) */}
+            {/* การ์ดสรุป 4 ช่องเรียงในบรรทัดเดียวกัน (พื้นขาวทั้งหมด ลดการใช้สี) */}
             <div className="grid grid-cols-4 gap-2">
               <div className="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] text-slate-500 font-medium">จำนวนบุคลากร</div>
+                  <div className="text-[10px] text-slate-600 font-medium">จำนวนบุคลากร</div>
                   <div className="text-[9px] text-slate-500">
                     กรอกแล้ว {stats.evaluatedCount} • ยังไม่กรอก {stats.unevaluatedCount}
                   </div>
@@ -1659,39 +1659,39 @@
                 <div className="text-sm font-extrabold text-slate-900">{stats.count} คน</div>
               </div>
 
-              <div className="border border-emerald-300 rounded-lg px-2.5 py-1.5 bg-emerald-50/70 flex items-center justify-between">
-                <span className="text-[10px] font-bold text-emerald-900">ดีเด่น (≥90)</span>
-                <span className="text-sm font-extrabold text-emerald-800">{stats.excellent} คน</span>
+              <div className="border border-emerald-300 rounded-lg px-2.5 py-1.5 bg-white flex items-center justify-between">
+                <span className="text-[10px] font-bold text-emerald-800">ดีเด่น (≥90)</span>
+                <span className="text-sm font-extrabold text-emerald-700">{stats.excellent} คน</span>
               </div>
 
-              <div className="border border-sky-300 rounded-lg px-2.5 py-1.5 bg-sky-50/70 flex items-center justify-between">
-                <span className="text-[10px] font-bold text-sky-900">ดีมาก (80–89.99)</span>
-                <span className="text-sm font-extrabold text-sky-800">{stats.veryGood} คน</span>
+              <div className="border border-sky-300 rounded-lg px-2.5 py-1.5 bg-white flex items-center justify-between">
+                <span className="text-[10px] font-bold text-sky-800">ดีมาก (80–89.99)</span>
+                <span className="text-sm font-extrabold text-sky-700">{stats.veryGood} คน</span>
               </div>
 
-              <div className="border border-amber-300 rounded-lg px-2.5 py-1.5 bg-amber-50/70 flex items-center justify-between">
-                <span className="text-[10px] font-bold text-amber-900">ดี (70–79.99)</span>
-                <span className="text-sm font-extrabold text-amber-800">{stats.good} คน</span>
+              <div className="border border-amber-300 rounded-lg px-2.5 py-1.5 bg-white flex items-center justify-between">
+                <span className="text-[10px] font-bold text-amber-800">ดี (70–79.99)</span>
+                <span className="text-sm font-extrabold text-amber-700">{stats.good} คน</span>
               </div>
             </div>
 
-            {/* ตารางแสดงผลสำหรับ PDF: ลำดับ | ชื่อ-สกุล | TOR (80) | COM (20) | SUM (100) | ระดับ */}
-            <div className="border border-slate-300 rounded-xl overflow-hidden">
-              <table className="w-full text-left border-collapse text-[11px]">
+            {/* ตารางแสดงผลสำหรับ PDF: พื้นขาวล้วน ไม่มีแถบสีเทาสลับบรรทัด */}
+            <div className="border border-slate-300 rounded-xl overflow-hidden bg-white">
+              <table className="w-full text-left border-collapse text-[11px] bg-white">
                 <thead>
-                  <tr className="bg-slate-100 border-b border-slate-300 font-bold text-slate-800">
+                  <tr className="bg-white border-b-2 border-slate-300 font-bold text-slate-800">
                     <th className="py-1.5 px-2.5 text-center w-12">ลำดับ</th>
                     <th className="py-1.5 px-3">ชื่อ-นามสกุล (ชื่อเล่น)</th>
                     {!isSingleDivisionView && <th className="py-1.5 px-2.5">หน่วยงาน</th>}
                     <th className="py-1.5 px-2.5 text-right w-20">TOR (80)</th>
                     <th className="py-1.5 px-2.5 text-right w-20">COM (20)</th>
-                    <th className="py-1.5 px-2.5 text-right w-24 bg-indigo-50/80 text-indigo-950">SUM (100)</th>
+                    <th className="py-1.5 px-2.5 text-right w-24 text-indigo-950">SUM (100)</th>
                     <th className="py-1.5 px-2.5 text-center w-24">ระดับ</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-200 bg-white">
                   {rankedRows.map((row, idx) => (
-                    <tr key={row.staff.id} className={idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
+                    <tr key={row.staff.id} className="bg-white">
                       <td className="py-1 px-2.5 text-center font-semibold text-slate-600">{idx + 1}</td>
                       <td className="py-1 px-3 font-semibold text-slate-900">
                         {row.staff.name}{' '}
@@ -1704,7 +1704,7 @@
                       )}
                       <td className="py-1 px-2.5 text-right font-mono">{row.currCalc.torNetScore.toFixed(2)}</td>
                       <td className="py-1 px-2.5 text-right font-mono">{row.currCalc.compNetScore.toFixed(2)}</td>
-                      <td className="py-1 px-2.5 text-right font-mono font-bold text-indigo-800 bg-indigo-50/30">
+                      <td className="py-1 px-2.5 text-right font-mono font-bold text-indigo-800">
                         {row.currCalc.sumScore.toFixed(2)}
                       </td>
                       <td className="py-1 px-2.5 text-center">
