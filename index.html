@@ -56,6 +56,102 @@
     const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxcr7xpvtCWqytEFiSSZ3MBJLi9PVQq8dTEsSPFcZRhx4QwgFs4ZLkL9SwqzA1YIsOT/exec";
 
     // ============================================================================
+    // 1.5 MINIMAL OUTLINE SVG ICON SYSTEM (Heroicons-style 1.8px stroke)
+    // ============================================================================
+    function Icon({ name, className = "w-4 h-4" }) {
+      const icons = {
+        chart: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        ),
+        cog: (
+          <>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </>
+        ),
+        users: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+        ),
+        badge: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0" />
+        ),
+        building: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+        ),
+        key: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+        ),
+        calendar: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+        ),
+        download: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        ),
+        printer: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+        ),
+        lockClosed: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        ),
+        lockOpen: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        ),
+        edit: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+        ),
+        trash: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+        ),
+        search: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+        ),
+        eye: (
+          <>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </>
+        ),
+        eyeSlash: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+        ),
+        save: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        ),
+        copy: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+        ),
+        wrench: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
+        ),
+        logout: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+        ),
+        plus: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        ),
+        check: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+        ),
+        xMark: (
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+        ),
+      };
+
+      return (
+        <svg
+          className={`${className} shrink-0`}
+          fill="none"
+          viewBox="0 0 24 24"
+          strokeWidth="1.8"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          {icons[name] || null}
+        </svg>
+      );
+    }
+
+    // ============================================================================
     // 2. CONSTANTS & CALCULATION LOGIC (TOR 80% + COMPETENCY 20%)
     // ============================================================================
     const COMPETENCY_TOPICS = [
@@ -244,9 +340,9 @@
     };
 
     // ============================================================================
-    // 4. REUSABLE PAGINATION FOOTER COMPONENT (10 / 50 / 100 รายการ)
+    // 4. REUSABLE PAGINATION FOOTER COMPONENT (รองรับปรับตัวเลือกได้)
     // ============================================================================
-    function TablePaginationBar({ totalItems, pageSize, setPageSize, currentPage, setCurrentPage }) {
+    function TablePaginationBar({ totalItems, pageSize, setPageSize, currentPage, setCurrentPage, pageOptions = [10, 50, 100] }) {
       const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
       const safePage = Math.min(currentPage, totalPages);
       const startItem = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
@@ -261,9 +357,9 @@
               onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
               className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800"
             >
-              <option value={10}>10</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
+              {pageOptions.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
             </select>
             <span>รายการ (จากทั้งหมด <strong>{totalItems}</strong> รายการ)</span>
           </div>
@@ -314,7 +410,7 @@
     // 6. MAIN APPLICATION
     // ============================================================================
     function App() {
-      const [gasUrl, setGasUrl] = useState(() => localStorage.getItem('TOR_GAS_URL') || DEFAULT_GAS_WEB_APP_URL);
+      const gasUrl = DEFAULT_GAS_WEB_APP_URL;
       const [isSyncing, setIsSyncing] = useState(false);
 
       const [currentUser, setCurrentUser] = useState(null);
@@ -362,13 +458,6 @@
         setTimeout(() => setToast(null), type === 'prominent' ? 3800 : 3200);
       };
 
-      const saveGasUrl = (newUrl) => {
-        const cleaned = newUrl.trim();
-        setGasUrl(cleaned);
-        localStorage.setItem('TOR_GAS_URL', cleaned);
-        showToast(cleaned ? 'บันทึก Google Apps Script URL เรียบร้อยแล้ว' : 'เปลี่ยนเป็นโหมดทดสอบ (Local Demo)');
-      };
-
       const loadCloudData = async (targetUrl) => {
         if (!targetUrl) return;
         setIsSyncing(true);
@@ -381,8 +470,9 @@
               setExecutives(data.executives || data.executivesList);
             }
             if (data.cycles?.length) {
-              setCycles(data.cycles);
-              const curr = data.cycles.find((c) => c.isCurrent);
+              const sortedCycles = [...data.cycles].sort((a, b) => Number(b.yearBE) - Number(a.yearBE));
+              setCycles(sortedCycles);
+              const curr = sortedCycles.find((c) => c.isCurrent) || sortedCycles[0];
               if (curr) setSelectedYear(curr.yearBE);
             }
             if (data.evaluations) setEvaluations(data.evaluations);
@@ -535,8 +625,9 @@
                 </div>
                 <div>
                   <h1 className="text-sm sm:text-base font-bold leading-tight text-slate-900">ระบบคำนวณ TOR</h1>
-                  <p className="text-[11px] text-slate-500 hidden sm:block">
-                    {gasUrl ? '🟢 เชื่อมต่อฐานข้อมูลแล้ว' : '🟡 โหมดทดสอบ'}
+                  <p className="text-[11px] text-slate-500 hidden sm:flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full inline-block ${gasUrl ? 'bg-emerald-500' : 'bg-amber-400'}`}></span>
+                    <span>{gasUrl ? 'เชื่อมต่อฐานข้อมูลแล้ว' : 'โหมดทดสอบ'}</span>
                   </p>
                 </div>
               </div>
@@ -545,13 +636,14 @@
                 <nav className="flex items-center gap-1.5">
                   <button
                     onClick={() => setActivePage('DASHBOARD')}
-                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
                       activePage === 'DASHBOARD'
                         ? 'bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
-                    📊 ภาพรวมคะแนน
+                    <Icon name="chart" className="w-4 h-4" />
+                    <span>ภาพรวมคะแนน</span>
                   </button>
                 </nav>
 
@@ -616,10 +708,7 @@
                             }`}
                           >
                             <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-                              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                              </svg>
+                              <Icon name="cog" className="w-5 h-5" />
                             </div>
                             <div>
                               <div className="text-sm font-bold text-slate-900">ตั้งค่าระบบ</div>
@@ -669,9 +758,7 @@
                           className="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-2xl hover:bg-rose-50/80 text-left transition group"
                         >
                           <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0 group-hover:bg-rose-100 transition">
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-                            </svg>
+                            <Icon name="logout" className="w-5 h-5" />
                           </div>
                           <div>
                             <div className="text-sm font-bold text-rose-600">ออกจากระบบ</div>
@@ -698,13 +785,13 @@
                   }`}
                 >
                   <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                       toast.type === 'error'
                         ? 'bg-rose-50 text-rose-600 border border-rose-200/80'
                         : 'bg-emerald-50 text-emerald-600 border border-emerald-200/80'
                     }`}
                   >
-                    {toast.type === 'error' ? '✕' : '✓'}
+                    <Icon name={toast.type === 'error' ? 'xMark' : 'check'} className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 pr-1">
                     <div className="font-semibold text-sm text-slate-900 leading-snug">{toast.message}</div>
@@ -716,9 +803,9 @@
                     type="button"
                     onClick={() => setToast(null)}
                     aria-label="ปิดการแจ้งเตือน"
-                    className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-xs transition shrink-0"
+                    className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition shrink-0"
                   >
-                    ✕
+                    <Icon name="xMark" className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -779,7 +866,6 @@
                 syncAdminTableToCloud={syncAdminTableToCloud}
                 onRepairCloudStaff={handleRepairCloudStaff}
                 gasUrl={gasUrl}
-                onSaveGasUrl={saveGasUrl}
                 showToast={showToast}
               />
             )}
@@ -909,7 +995,11 @@
       filterDivision, setFilterDivision, searchQuery, setSearchQuery,
       onOpenSimulator, showToast,
     }) {
-      const currentCycle = cycles.find((c) => c.yearBE === selectedYear) || cycles[0];
+      const sortedCycles = useMemo(
+        () => [...cycles].sort((a, b) => Number(b.yearBE) - Number(a.yearBE)),
+        [cycles]
+      );
+      const currentCycle = sortedCycles.find((c) => c.yearBE === selectedYear) || sortedCycles[0];
 
       const [dashSort, setDashSort] = useState({ key: 'sumScore', direction: 'desc' });
       const [dashPageSize, setDashPageSize] = useState(10);
@@ -1029,20 +1119,32 @@
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 flex-wrap">
                 <h2 className="text-xl font-bold text-slate-900">ภาพรวมผลการคำนวณคะแนนประเมิน</h2>
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${currentCycle?.isLocked ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                  {currentCycle?.isLocked ? '🔒 ปิดรอบแล้ว (Read-Only)' : '🟢 รอบปัจจุบัน'}
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${currentCycle?.isLocked ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                  {currentCycle?.isLocked ? (
+                    <>
+                      <Icon name="lockClosed" className="w-3.5 h-3.5" />
+                      <span>ปิดรอบแล้ว (Read-Only)</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                      <span>รอบปัจจุบัน</span>
+                    </>
+                  )}
                 </span>
               </div>
               <p className="text-sm text-slate-500 mt-1">ช่วงเวลาการประเมิน: {formattedStartDate} – {formattedEndDate}</p>
             </div>
             <div className="flex gap-2 print:hidden">
-              <button onClick={handleExportExcel} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-xs transition">
-                📥 Export Excel
+              <button onClick={handleExportExcel} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-xs transition">
+                <Icon name="download" className="w-4 h-4" />
+                <span>Export Excel</span>
               </button>
-              <button onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium shadow-xs transition">
-                🖨️ พิมพ์ / PDF
+              <button onClick={() => window.print()} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium shadow-xs transition">
+                <Icon name="printer" className="w-4 h-4" />
+                <span>พิมพ์ / PDF</span>
               </button>
             </div>
           </div>
@@ -1055,7 +1157,7 @@
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-white focus:ring-2 focus:ring-sky-500 outline-none"
               >
-                {cycles.map((c) => (
+                {[...cycles].sort((a, b) => b.yearBE - a.yearBE).map((c) => (
                   <option key={c.yearBE} value={c.yearBE}>
                     ปี {c.yearBE}
                   </option>
@@ -1220,7 +1322,11 @@
     function IndividualSimulatorView({
       currentUser, staff, divisions, cycles, selectedYear, setSelectedYear, compareYear, evaluations, onSave, onBack, showToast,
     }) {
-      const currentCycle = cycles.find((c) => c.yearBE === selectedYear) || cycles[0];
+      const sortedCycles = useMemo(
+        () => [...cycles].sort((a, b) => Number(b.yearBE) - Number(a.yearBE)),
+        [cycles]
+      );
+      const currentCycle = sortedCycles.find((c) => c.yearBE === selectedYear) || sortedCycles[0];
       const isReadOnly =
         currentCycle?.isLocked ||
         (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId !== staff?.divisionId) ||
@@ -1315,11 +1421,12 @@
             </div>
             <div className="flex items-center gap-2">
               <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-                {cycles.map((c) => <option key={c.yearBE} value={c.yearBE}>ปี {c.yearBE}</option>)}
+                {[...cycles].sort((a, b) => b.yearBE - a.yearBE).map((c) => <option key={c.yearBE} value={c.yearBE}>ปี {c.yearBE}</option>)}
               </select>
               {!isReadOnly && (
-                <button onClick={handleCopyFromPreviousYear} className="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition">
-                  📋 ดึงโครงสร้างจากปี {selectedYear - 1}
+                <button onClick={handleCopyFromPreviousYear} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition">
+                  <Icon name="copy" className="w-3.5 h-3.5" />
+                  <span>ดึงโครงสร้างจากปี {selectedYear - 1}</span>
                 </button>
               )}
             </div>
@@ -1441,9 +1548,9 @@
                               }));
                               setHasUnsavedChanges(true);
                             }}
-                            className="text-rose-500 hover:text-rose-700 px-1"
+                            className="text-rose-500 hover:text-rose-700 p-1 rounded"
                           >
-                            ✕
+                            <Icon name="xMark" className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -1544,9 +1651,9 @@
                               }));
                               setHasUnsavedChanges(true);
                             }}
-                            className="text-rose-500 hover:text-rose-700 px-1"
+                            className="text-rose-500 hover:text-rose-700 p-1 rounded"
                           >
-                            ✕
+                            <Icon name="xMark" className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -1735,9 +1842,10 @@
                   )}
                   <button
                     onClick={handleSaveClick}
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md transition"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md transition"
                   >
-                    💾 บันทึกผล
+                    <Icon name="save" className="w-4 h-4" />
+                    <span>บันทึกผล</span>
                   </button>
                 </div>
               )}
@@ -1753,10 +1861,9 @@
     function AdminSettingsView({
       divisions, setDivisions, executives, setExecutives, staffList, setStaffList, cycles, setCycles,
       users, setUsers, evaluations, setEvaluations,
-      syncAdminTableToCloud, onRepairCloudStaff, gasUrl, onSaveGasUrl, showToast,
+      syncAdminTableToCloud, onRepairCloudStaff, gasUrl, showToast,
     }) {
       const [activeTab, setActiveTab] = useState('STAFF');
-      const [tempUrl, setTempUrl] = useState(gasUrl);
 
       // --- State: จัดการฝ่าย ---
       const [newDivName, setNewDivName] = useState('');
@@ -1817,6 +1924,8 @@
       const [userPage, setUserPage] = useState(1);
 
       const [newYearBE, setNewYearBE] = useState(2570);
+      const [cyclePageSize, setCyclePageSize] = useState(10);
+      const [cyclePage, setCyclePage] = useState(1);
 
       // รวมรายชื่อผู้บริหารและบุคลากรสำหรับการพิมพ์ค้นหา (Autocomplete)
       const directoryPeople = useMemo(() => {
@@ -2184,15 +2293,25 @@
       };
 
       // ==================== HANDLERS: รอบปีการประเมิน (CYCLES) ====================
+      const sortedCycles = useMemo(() => {
+        return [...cycles].sort((a, b) => Number(b.yearBE) - Number(a.yearBE));
+      }, [cycles]);
+
+      const paginatedCycles = useMemo(() => {
+        const startIdx = (cyclePage - 1) * cyclePageSize;
+        return sortedCycles.slice(startIdx, startIdx + cyclePageSize);
+      }, [sortedCycles, cyclePage, cyclePageSize]);
+
       const handleCreateCycle = async (e) => {
         e.preventDefault();
         const yr = Number(newYearBE);
-        if (cycles.some((c) => c.yearBE === yr)) return showToast('ปีนี้มีในระบบแล้ว', 'error');
+        if (cycles.some((c) => Number(c.yearBE) === yr)) return showToast('ปีนี้มีในระบบแล้ว', 'error');
         const updatedCycles = [
           ...cycles.map((c) => ({ ...c, isCurrent: false })),
           { yearBE: yr, label: `รอบประเมิน ${yr} (1 มิ.ย. ${yr - 1} - 31 พ.ค. ${yr})`, startDate: `1 มิ.ย. ${yr - 1}`, endDate: `31 พ.ค. ${yr}`, isCurrent: true, isLocked: false },
-        ];
+        ].sort((a, b) => Number(b.yearBE) - Number(a.yearBE));
         setCycles(updatedCycles);
+        setCyclePage(1);
         await syncAdminTableToCloud('Cycles', updatedCycles.map((c) => [c.yearBE, c.label, c.startDate, c.endDate, c.isCurrent, c.isLocked]));
         showToast(`สร้างรอบประเมินปี ${yr} เรียบร้อยแล้ว`);
       };
@@ -2283,39 +2402,51 @@
       return (
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200">
-            <h2 className="text-xl font-bold text-slate-900">⚙️ ตั้งค่าระบบหลังบ้าน (Admin Control Panel)</h2>
-            <p className="text-sm text-slate-500 mt-1">จัดการรายชื่อฝ่ายงาน บุคลากร ผู้บริหารสำนักฯ กำหนดสิทธิ์ผู้ใช้งาน และรอบการประเมิน</p>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                <Icon name="cog" className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">ตั้งค่าระบบหลังบ้าน (Admin Control Panel)</h2>
+                <p className="text-sm text-slate-500 mt-0.5">จัดการรายชื่อฝ่ายงาน บุคลากร ผู้บริหารสำนักฯ กำหนดสิทธิ์ผู้ใช้งาน และรอบการประเมิน</p>
+              </div>
+            </div>
 
             <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-slate-100">
               <button
                 onClick={() => setActiveTab('STAFF')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'STAFF' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'STAFF' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                👥 บุคลากรแต่ละฝ่าย ({staffList.length})
+                <Icon name="users" className="w-4 h-4" />
+                <span>บุคลากรแต่ละฝ่าย ({staffList.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('EXECUTIVES')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'EXECUTIVES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'EXECUTIVES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                🎖️ ผู้บริหารสำนักฯ ({executives.length})
+                <Icon name="badge" className="w-4 h-4" />
+                <span>ผู้บริหารสำนักฯ ({executives.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('DIVISIONS')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'DIVISIONS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'DIVISIONS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                🏢 จัดการชื่อฝ่าย ({divisions.length})
+                <Icon name="building" className="w-4 h-4" />
+                <span>จัดการชื่อฝ่าย ({divisions.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('HEADS_USERS')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'HEADS_USERS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'HEADS_USERS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                🔑 ตั้งค่าสิทธิ์ผู้ใช้ ({groupedUsers.length})
+                <Icon name="key" className="w-4 h-4" />
+                <span>ตั้งค่าสิทธิ์ผู้ใช้ ({groupedUsers.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('CYCLES')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'CYCLES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'CYCLES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                📅 รอบปีประเมิน & API
+                <Icon name="calendar" className="w-4 h-4" />
+                <span>รอบปีประเมิน</span>
               </button>
             </div>
           </div>
@@ -2330,9 +2461,10 @@
                     <button
                       type="button"
                       onClick={onRepairCloudStaff}
-                      className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition"
                     >
-                      🔧 ซ่อมแซมโครงสร้างชีต Staff (Google Sheets)
+                      <Icon name="wrench" className="w-3.5 h-3.5" />
+                      <span>ซ่อมแซมโครงสร้างชีต Staff (Google Sheets)</span>
                     </button>
                   )}
                 </div>
@@ -2376,20 +2508,21 @@
 
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="relative flex-1 sm:flex-initial">
+                      <Icon name="search" className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={staffSearchQuery}
                         onChange={(e) => setStaffSearchQuery(e.target.value)}
-                        placeholder="🔍 ค้นหาชื่อ-สกุล / ชื่อเล่น / ตำแหน่ง..."
-                        className="w-full sm:w-64 pl-3 pr-7 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-sky-500 outline-none"
+                        placeholder="ค้นหาชื่อ-สกุล / ชื่อเล่น / ตำแหน่ง..."
+                        className="w-full sm:w-64 pl-8 pr-7 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-sky-500 outline-none"
                       />
                       {staffSearchQuery && (
                         <button
                           type="button"
                           onClick={() => setStaffSearchQuery('')}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                         >
-                          ✕
+                          <Icon name="xMark" className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
@@ -2464,7 +2597,10 @@
                                   </td>
                                   <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                     <div className="inline-flex items-center gap-1">
-                                      <button onClick={() => handleSaveEditStaff(s.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">💾 บันทึก</button>
+                                      <button onClick={() => handleSaveEditStaff(s.id)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                                        <Icon name="check" className="w-3.5 h-3.5" />
+                                        <span>บันทึก</span>
+                                      </button>
                                       <button onClick={() => setEditingStaffId(null)} className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
                                     </div>
                                   </td>
@@ -2479,17 +2615,24 @@
                                   <td className="py-3 px-4 text-center whitespace-nowrap">
                                     <button
                                       onClick={() => toggleStaffActive(s.id)}
-                                      className={`px-3 py-1 rounded-full font-bold transition ${
+                                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-bold transition ${
                                         s.isActive ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-200 text-slate-600 border border-slate-300'
                                       }`}
                                     >
-                                      {s.isActive ? '🟢 Active' : '⚪ Inactive'}
+                                      <span className={`w-2 h-2 rounded-full ${s.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`}></span>
+                                      <span>{s.isActive ? 'Active' : 'Inactive'}</span>
                                     </button>
                                   </td>
                                   <td className="py-3 px-4 text-center whitespace-nowrap">
                                     <div className="inline-flex items-center gap-1.5">
-                                      <button onClick={() => startEditingStaff(s)} className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition">✏️ แก้ไข</button>
-                                      <button onClick={() => handleDeleteStaff(s.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition">🗑️ ลบ</button>
+                                      <button onClick={() => startEditingStaff(s)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition">
+                                        <Icon name="edit" className="w-3.5 h-3.5" />
+                                        <span>แก้ไข</span>
+                                      </button>
+                                      <button onClick={() => handleDeleteStaff(s.id)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition">
+                                        <Icon name="trash" className="w-3.5 h-3.5" />
+                                        <span>ลบ</span>
+                                      </button>
                                     </div>
                                   </td>
                                 </>
@@ -2616,15 +2759,17 @@
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 onClick={() => startEditingExec(ex)}
-                                className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
                               >
-                                ✏️ แก้ไข
+                                <Icon name="edit" className="w-3.5 h-3.5" />
+                                <span>แก้ไข</span>
                               </button>
                               <button
                                 onClick={() => handleDeleteExec(ex.id)}
-                                className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold"
                               >
-                                🗑️ ลบ
+                                <Icon name="trash" className="w-3.5 h-3.5" />
+                                <span>ลบ</span>
                               </button>
                             </div>
                           </>
@@ -2685,15 +2830,17 @@
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => { setEditingDivId(div.id); setEditingDivName(div.name); }}
-                            className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700"
                           >
-                            ✏️ แก้ไข
+                            <Icon name="edit" className="w-3.5 h-3.5" />
+                            <span>แก้ไข</span>
                           </button>
                           <button
                             onClick={() => handleDeleteDivision(div.id)}
-                            className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold"
                           >
-                            🗑️ ลบ
+                            <Icon name="trash" className="w-3.5 h-3.5" />
+                            <span>ลบ</span>
                           </button>
                         </div>
                       </>
@@ -2713,8 +2860,9 @@
 
                 {/* ช่องพิมพ์ค้นหารายชื่อจากฐานข้อมูล (Autocomplete) */}
                 <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5 relative">
-                  <label className="block text-[11px] font-bold text-sky-900">
-                    🔍 พิมพ์ค้นหารายชื่อผู้บริหาร หรือ บุคลากร *
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-sky-900">
+                    <Icon name="search" className="w-3.5 h-3.5 text-sky-600" />
+                    <span>พิมพ์ค้นหารายชื่อผู้บริหาร หรือ บุคลากร *</span>
                   </label>
                   <div className="relative">
                     <input
@@ -2738,9 +2886,9 @@
                           setUserDirectoryQuery('');
                           setSelectedDirectoryPerson(null);
                         }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                       >
-                        ✕
+                        <Icon name="xMark" className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
@@ -2888,9 +3036,9 @@
                       type="button"
                       onClick={() => setShowNewUserPassword((v) => !v)}
                       title={showNewUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                     >
-                      {showNewUserPassword ? '🙈' : '👁️'}
+                      <Icon name={showNewUserPassword ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -2947,9 +3095,9 @@
                                     type="button"
                                     onClick={() => setShowEditUserPassword((v) => !v)}
                                     title={showEditUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                                   >
-                                    {showEditUserPassword ? '🙈' : '👁️'}
+                                    <Icon name={showEditUserPassword ? 'eyeSlash' : 'eye'} className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
                               </td>
@@ -3009,7 +3157,10 @@
                               </td>
                               <td className="py-3 px-3 text-center whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1">
-                                  <button onClick={() => handleSaveEditUserGroup(grp.key)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">💾 บันทึก</button>
+                                  <button onClick={() => handleSaveEditUserGroup(grp.key)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                                    <Icon name="check" className="w-3.5 h-3.5" />
+                                    <span>บันทึก</span>
+                                  </button>
                                   <button onClick={() => setEditingUserEmail(null)} className="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
                                 </div>
                               </td>
@@ -3035,9 +3186,9 @@
                                   type="button"
                                   onClick={() => toggleRevealPassword(grp.key)}
                                   title={isRevealed ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                                  className="text-slate-400 hover:text-sky-600 transition px-1"
+                                  className="text-slate-400 hover:text-sky-600 transition p-0.5"
                                 >
-                                  {isRevealed ? '🙈' : '👁️'}
+                                  <Icon name={isRevealed ? 'eyeSlash' : 'eye'} className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </td>
@@ -3082,23 +3233,25 @@
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   onClick={() => startEditingUserGroup(grp)}
-                                  className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition"
                                 >
-                                  ✏️ แก้ไข
+                                  <Icon name="edit" className="w-3.5 h-3.5" />
+                                  <span>แก้ไข</span>
                                 </button>
                                 {!isAdminUser ? (
                                   <button
                                     onClick={() => handleDeleteUserGroup(grp)}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition"
                                   >
-                                    🗑️ ลบ
+                                    <Icon name="trash" className="w-3.5 h-3.5" />
+                                    <span>ลบ</span>
                                   </button>
                                 ) : (
                                   <span
                                     title="สงวนสิทธิ์ป้องกันการลบบัญชี Admin หลัก"
-                                    className="px-2 py-1 text-[11px] text-slate-400 select-none"
+                                    className="inline-flex items-center justify-center px-2 py-1 text-slate-400 select-none"
                                   >
-                                    🔒
+                                    <Icon name="lockClosed" className="w-3.5 h-3.5" />
                                   </span>
                                 )}
                               </div>
@@ -3120,45 +3273,78 @@
             </div>
           )}
 
-          {/* TAB 5: รอบปีการประเมิน & การเชื่อมต่อ API */}
+          {/* TAB 5: รอบปีการประเมิน (เรียงจากปีล่าสุดลงไปเก่าสุด + Pagination 10/20/30 รายการ) */}
           {activeTab === 'CYCLES' && (
-            <div className="space-y-6">
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-3">
-                <h3 className="text-base font-bold text-slate-900">🔗 การเชื่อมต่อฐานข้อมูล Google Apps Script (โฟลเดอร์ TOR-System)</h3>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={tempUrl}
-                    onChange={(e) => setTempUrl(e.target.value)}
-                    placeholder="วาง Web App URL ที่ได้จากการ Deploy Google Apps Script..."
-                    className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
-                  <button onClick={() => onSaveGasUrl(tempUrl)} className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">
-                    บันทึกการเชื่อมต่อ
-                  </button>
+            <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+              <div className="p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                      <Icon name="calendar" className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">จัดการรอบปีการประเมิน (1 มิ.ย. – 31 พ.ค.)</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">เรียงลำดับจากรอบปีปัจจุบันล่าสุดลงไปเก่าสุด</p>
+                    </div>
+                  </div>
+                  <form onSubmit={handleCreateCycle} className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      value={newYearBE}
+                      onChange={(e) => setNewYearBE(e.target.value)}
+                      className="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center"
+                    />
+                    <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition">
+                      <Icon name="plus" className="w-4 h-4" />
+                      <span>สร้างรอบปีใหม่</span>
+                    </button>
+                  </form>
                 </div>
-              </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-4">
-                <h3 className="text-base font-bold text-slate-900">📅 จัดการรอบปีการประเมิน (1 มิ.ย. – 31 พ.ค.)</h3>
-                <form onSubmit={handleCreateCycle} className="flex gap-2">
-                  <input type="number" value={newYearBE} onChange={(e) => setNewYearBE(e.target.value)} className="w-32 px-3 py-2 rounded-xl border text-sm font-bold" />
-                  <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ สร้างรอบปีใหม่</button>
-                </form>
-                <div className="space-y-2">
-                  {cycles.map((c) => (
-                    <div key={c.yearBE} className="p-3.5 rounded-xl bg-slate-50 border flex justify-between items-center text-xs">
-                      <span className="font-semibold">{c.label}</span>
+                <div className="space-y-2.5">
+                  {paginatedCycles.map((c) => (
+                    <div key={c.yearBE} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-3 text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-bold text-slate-800 text-xs sm:text-sm">{c.label}</span>
+                        {c.isCurrent && (
+                          <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold text-[10px]">
+                            ปีล่าสุด
+                          </span>
+                        )}
+                      </div>
                       <button
                         onClick={() => toggleCycleLock(c.yearBE)}
-                        className={`px-3 py-1 rounded-lg font-bold border ${c.isLocked ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300'}`}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-bold border transition ${
+                          c.isLocked
+                            ? 'bg-amber-100 hover:bg-amber-200/80 text-amber-800 border-amber-300'
+                            : 'bg-emerald-100 hover:bg-emerald-200/80 text-emerald-800 border-emerald-300'
+                        }`}
                       >
-                        {c.isLocked ? '🔒 ปิดรอบแล้ว (คลิกปลดล็อก)' : '🟢 เปิดใช้งาน (คลิกปิดรอบ)'}
+                        {c.isLocked ? (
+                          <>
+                            <Icon name="lockClosed" className="w-3.5 h-3.5" />
+                            <span>ปิดรอบแล้ว (คลิกปลดล็อก)</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span>เปิดใช้งาน (คลิกปิดรอบ)</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   ))}
                 </div>
               </div>
+
+              <TablePaginationBar
+                totalItems={sortedCycles.length}
+                pageSize={cyclePageSize}
+                setPageSize={setCyclePageSize}
+                currentPage={cyclePage}
+                setCurrentPage={setCyclePage}
+                pageOptions={[10, 20, 30]}
+              />
             </div>
           )}
         </div>
