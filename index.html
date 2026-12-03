@@ -403,7 +403,7 @@
             setCurrentUser(res.user);
             setFilterDivision(res.user.role === 'DIVISION_HEAD' ? res.user.divisionId : 'ALL');
             setActivePage('DASHBOARD');
-            showToast('เข้าสู่ระบบสำเร็จ');
+            showToast('เข้าสู่ระบบสำเร็จ', 'success', 'ยินดีต้อนรับเข้าสู่ระบบ');
             setIsSyncing(false);
             return { success: true };
           } catch (err) {
@@ -416,7 +416,7 @@
           setCurrentUser(found);
           setFilterDivision(found.role === 'DIVISION_HEAD' ? found.divisionId : 'ALL');
           setActivePage('DASHBOARD');
-          showToast('เข้าสู่ระบบสำเร็จ');
+          showToast('เข้าสู่ระบบสำเร็จ', 'success', 'ยินดีต้อนรับเข้าสู่ระบบ');
           return { success: true };
         }
       };
@@ -541,11 +541,11 @@
             </div>
           </header>
 
-          {/* Minimal Center-Screen Notification Toast */}
+          {/* Minimal Top-Right Notification Toast */}
           {toast && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+            <div className="fixed top-20 right-4 sm:right-6 z-50 pointer-events-none">
               <div
-                className={`pointer-events-auto w-fit max-w-[90vw] px-4 py-3 rounded-2xl shadow-xl backdrop-blur-md border flex items-center gap-3 transition-all ${
+                className={`pointer-events-auto w-fit max-w-[90vw] sm:max-w-sm px-4 py-3 rounded-2xl shadow-lg backdrop-blur-md border flex items-center gap-3 transition-all ${
                   toast.type === 'error'
                     ? 'bg-white/95 text-slate-800 border-rose-200 ring-1 ring-rose-500/15'
                     : 'bg-white/95 text-slate-800 border-emerald-200 ring-1 ring-emerald-500/15'
