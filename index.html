@@ -45,19 +45,24 @@
       }
       .print\:hidden { display: none !important; }
       .print\:block { display: block !important; }
+      html, body, #root, .min-h-screen {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        min-height: auto !important;
+      }
       body {
-        background: white !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
       main {
         padding: 0 !important;
         max-width: 100% !important;
+        background: #ffffff !important;
       }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50 print:bg-white text-slate-800">
   <div id="root"></div>
 
   <script type="text/babel">
@@ -922,7 +927,7 @@
       };
 
       return (
-        <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
+        <div className="min-h-screen bg-slate-50 print:bg-white print:min-h-0 text-slate-800 flex flex-col">
           {/* Top Navbar */}
           <header className="bg-white border-b border-slate-200 text-slate-800 shadow-xs sticky top-0 z-40 print:hidden">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
