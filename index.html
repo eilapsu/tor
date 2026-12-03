@@ -53,7 +53,7 @@
     // ============================================================================
     // 1. CONFIGURATION: ใส่ URL ของ Google Apps Script Web App ตรงนี้
     // ============================================================================
-    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbweMB4J4CzoRc06zwzVE8Ygvq6Ud4xhIl6LeXddfnfTR6LRr8-MKqrhz3Wca-6nZYAE/exec";
+    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyt8-sw8DiI2K7uSbPew5LGkFGBl1k1ze21TJBMlkUnEjCgOT13q5mZi9OXU014GXiU/exec";
 
     // ============================================================================
     // 2. CONSTANTS & CALCULATION LOGIC (TOR 80% + COMPETENCY 20%)
@@ -354,7 +354,9 @@
           if (data.success) {
             if (data.divisions?.length) setDivisions(data.divisions);
             if (data.staffList?.length) setStaffList(data.staffList);
-            if (data.executivesList) setExecutives(data.executivesList);
+            // รองรับทั้ง data.executives และ data.executivesList จาก Google Apps Script
+            const loadedExecs = data.executives || data.executivesList;
+            if (Array.isArray(loadedExecs)) setExecutives(loadedExecs);
             if (data.cycles?.length) {
               setCycles(data.cycles);
               const curr = data.cycles.find((c) => c.isCurrent);
