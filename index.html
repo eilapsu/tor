@@ -738,6 +738,12 @@
       const [userMenuOpen, setUserMenuOpen] = useState(false);
       const userMenuRef = useRef(null);
 
+      // Modal เปลี่ยนรหัสผ่านของผู้ใช้งานเอง
+      const [changePwdOpen, setChangePwdOpen] = useState(false);
+      const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      const [showPwdFields, setShowPwdFields] = useState({ curr: false, next: false, confirm: false });
+      const [pwdError, setPwdError] = useState('');
+
       const [users, setUsers] = useState(INITIAL_USERS);
       const [executives, setExecutives] = useState(INITIAL_EXECUTIVES);
       const [divisions, setDivisions] = useState(INITIAL_DIVISIONS);
@@ -922,6 +928,58 @@
         }
       };
 
+      const openChangePasswordModal = () => {
+        setUserMenuOpen(false);
+        setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        setShowPwdFields({ curr: false, next: false, confirm: false });
+        setPwdError('');
+        setChangePwdOpen(true);
+      };
+
+      const handleChangeOwnPassword = async (e) => {
+        e.preventDefault();
+        setPwdError('');
+        if (!currentUser) return;
+
+        const emailLower = String(currentUser.email || '').trim().toLowerCase();
+        const myRecords = users.filter((u) => String(u.email || '').trim().toLowerCase() === emailLower);
+        const actualCurrentPwd = myRecords[0]?.password || currentUser.password || '';
+
+        if (actualCurrentPwd && pwdForm.currentPassword !== actualCurrentPwd) {
+          return setPwdError('รหัสผ่านปัจจุบันไม่ถูกต้อง');
+        }
+        if (pwdForm.newPassword.trim().length < 4) {
+          return setPwdError('รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร');
+        }
+        if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+          return setPwdError('รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน');
+        }
+
+        const nextPwd = pwdForm.newPassword.trim();
+        const updatedUsers = users.map((u) =>
+          String(u.email || '').trim().toLowerCase() === emailLower
+            ? { ...u, password: nextPwd }
+            : u
+        );
+
+        setUsers(updatedUsers);
+        setCurrentUser((prev) => (prev ? { ...prev, password: nextPwd } : prev));
+        await syncAdminTableToCloud(
+          'Users',
+          updatedUsers.map((u) => [
+            u.id,
+            u.email,
+            u.password,
+            u.name,
+            u.role,
+            u.divisionId || '',
+            u.role === 'ADMIN' || u.role === 'DIVISION_HEAD' ? true : Boolean(u.canEditScore),
+          ])
+        );
+        setChangePwdOpen(false);
+        showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+      };
+
       if (!currentUser) {
         return <LoginPage onLogin={handleLogin} users={users} isSyncing={isSyncing} />;
       }
@@ -1068,6 +1126,23 @@
                         </div>
                       )}
 
+                      {/* เมนูเปลี่ยนรหัสผ่านด้วยตนเอง */}
+                      <div className="p-2.5 border-b border-slate-100">
+                        <button
+                          type="button"
+                          onClick={openChangePasswordModal}
+                          className="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-2xl hover:bg-slate-50 text-left transition group"
+                        >
+                          <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0 group-hover:bg-amber-100 transition">
+                            <Icon name="key" className="w-5 h-5" />
+                          </div>
+                          <div className="whitespace-nowrap">
+                            <div className="text-sm font-bold text-slate-900">เปลี่ยนรหัสผ่าน</div>
+                            <div className="text-xs text-slate-500">แก้ไขรหัสผ่านส่วนตัว</div>
+                          </div>
+                        </button>
+                      </div>
+
                       {/* ส่วนออกจากระบบ */}
                       <div className="p-2.5">
                         <button
@@ -1093,6 +1168,124 @@
               </div>
             </div>
           </header>
+
+          {/* Modal เปลี่ยนรหัสผ่านส่วนตัว */}
+          {changePwdOpen && (
+            <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+              <form
+                onSubmit={handleChangeOwnPassword}
+                className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+              >
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                      <Icon name="key" className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">เปลี่ยนรหัสผ่านส่วนตัว</h3>
+                      <p className="text-[11px] font-mono text-slate-500">{currentUser.email}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setChangePwdOpen(false)}
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition"
+                  >
+                    <Icon name="xMark" className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-4">
+                  {pwdError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                      {pwdError}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่านปัจจุบัน *</label>
+                    <div className="relative">
+                      <input
+                        type={showPwdFields.curr ? 'text' : 'password'}
+                        required
+                        value={pwdForm.currentPassword}
+                        onChange={(e) => setPwdForm({ ...pwdForm, currentPassword: e.target.value })}
+                        placeholder="กรอกรหัสผ่านปัจจุบัน"
+                        className="w-full px-3.5 py-2 pr-9 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPwdFields((p) => ({ ...p, curr: !p.curr }))}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      >
+                        <Icon name={showPwdFields.curr ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่านใหม่ *</label>
+                    <div className="relative">
+                      <input
+                        type={showPwdFields.next ? 'text' : 'password'}
+                        required
+                        value={pwdForm.newPassword}
+                        onChange={(e) => setPwdForm({ ...pwdForm, newPassword: e.target.value })}
+                        placeholder="ระบุรหัสผ่านใหม่"
+                        className="w-full px-3.5 py-2 pr-9 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPwdFields((p) => ({ ...p, next: !p.next }))}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      >
+                        <Icon name={showPwdFields.next ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่านใหม่ *</label>
+                    <div className="relative">
+                      <input
+                        type={showPwdFields.confirm ? 'text' : 'password'}
+                        required
+                        value={pwdForm.confirmPassword}
+                        onChange={(e) => setPwdForm({ ...pwdForm, confirmPassword: e.target.value })}
+                        placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+                        className="w-full px-3.5 py-2 pr-9 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPwdFields((p) => ({ ...p, confirm: !p.confirm }))}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      >
+                        <Icon name={showPwdFields.confirm ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setChangePwdOpen(false)}
+                    className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition"
+                  >
+                    ยกเลิก
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSyncing}
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition"
+                  >
+                    <Icon name="save" className="w-4 h-4" />
+                    <span>บันทึกรหัสผ่านใหม่</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
 
           {/* Minimal Top-Right Notification Toast (aligned within max-w-7xl content container) */}
           {toast && (
@@ -2431,7 +2624,6 @@
         hrCanEditScore: false,
       });
       const [showEditUserPassword, setShowEditUserPassword] = useState(false);
-      const [revealedUserIds, setRevealedUserIds] = useState({});
 
       const [userPageSize, setUserPageSize] = useState(10);
       const [userPage, setUserPage] = useState(1);
@@ -2559,10 +2751,6 @@
           setNewUserRoles(['DIVISION_HEAD']);
           if (person.divisionId) setNewUserDiv(person.divisionId);
         }
-      };
-
-      const toggleRevealPassword = (userKey) => {
-        setRevealedUserIds((prev) => ({ ...prev, [userKey]: !prev[userKey] }));
       };
 
       // ==================== HANDLERS: หน่วยงาน (DIVISIONS) ====================
@@ -2817,7 +3005,7 @@
         setEditUserForm({
           name: stripTrailingPosition(grp.name) || '',
           email: grp.email || '',
-          password: grp.password || '',
+          password: '',
           roles: grp.entries.map((e) => e.role),
           divisionId: divEntry?.divisionId || divisions[0]?.id || 'div-1',
           execCanEditScore: Boolean(execEntry?.canEditScore),
@@ -3738,7 +3926,7 @@
                 </button>
               </form>
 
-              {/* ตารางรายชื่อผู้ใช้งานทั้งหมด (จัดกลุ่มตามอีเมล 1 คน = 1 แถว) */}
+              {/* ตารางรายชื่อผู้ใช้งานทั้งหมด (จัดกลุ่มตามอีเมล 1 คน = 1 แถว — ซ่อนรหัสผ่านและรวมอีเมลไว้ใต้ชื่อ) */}
               <div className="lg:col-span-8 bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
@@ -3748,9 +3936,8 @@
                           onClick={() => handleUserSort('name')}
                           className="py-3 px-4 cursor-pointer hover:bg-slate-200/70 transition whitespace-nowrap"
                         >
-                          ชื่อ-นามสกุล {renderUserSortArrow('name')}
+                          ชื่อ-นามสกุล / อีเมล {renderUserSortArrow('name')}
                         </th>
-                        <th className="py-3 px-4 whitespace-nowrap">อีเมล / รหัสผ่าน</th>
                         <th
                           onClick={() => handleUserSort('role')}
                           className="py-3 px-4 cursor-pointer hover:bg-slate-200/70 transition whitespace-nowrap"
@@ -3764,41 +3951,48 @@
                       {paginatedUserGroups.map((grp) => {
                         const isEditing = editingUserEmail === grp.key;
                         const isAdminUser = grp.entries.some((e) => e.role === 'ADMIN');
-                        const isRevealed = Boolean(revealedUserIds[grp.key]);
 
                         if (isEditing) {
                           return (
                             <tr key={grp.key} className="bg-sky-50/70">
-                              <td className="py-3 px-3 align-top">
-                                <input
-                                  type="text"
-                                  value={editUserForm.name}
-                                  onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
-                                  className="w-full min-w-[140px] px-2.5 py-1.5 rounded-lg border border-sky-400 text-xs font-bold bg-white"
-                                />
-                              </td>
-                              <td className="py-3 px-3 space-y-1.5 align-top">
-                                <input
-                                  type="email"
-                                  value={editUserForm.email}
-                                  onChange={(e) => setEditUserForm({ ...editUserForm, email: e.target.value })}
-                                  className="w-full min-w-[160px] px-2.5 py-1 rounded-lg border border-sky-400 text-xs font-mono bg-white"
-                                />
-                                <div className="relative">
+                              <td className="py-3 px-3 space-y-2 align-top">
+                                <div>
+                                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">ชื่อ-นามสกุล</label>
                                   <input
-                                    type={showEditUserPassword ? 'text' : 'password'}
-                                    value={editUserForm.password}
-                                    onChange={(e) => setEditUserForm({ ...editUserForm, password: e.target.value })}
-                                    className="w-full px-2.5 py-1 pr-7 rounded-lg border border-sky-400 text-xs font-mono bg-white"
+                                    type="text"
+                                    value={editUserForm.name}
+                                    onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
+                                    className="w-full min-w-[160px] px-2.5 py-1.5 rounded-lg border border-sky-400 text-xs font-bold bg-white"
                                   />
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowEditUserPassword((v) => !v)}
-                                    title={showEditUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                                  >
-                                    <Icon name={showEditUserPassword ? 'eyeSlash' : 'eye'} className="w-3.5 h-3.5" />
-                                  </button>
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">อีเมล</label>
+                                  <input
+                                    type="email"
+                                    value={editUserForm.email}
+                                    onChange={(e) => setEditUserForm({ ...editUserForm, email: e.target.value })}
+                                    className="w-full min-w-[160px] px-2.5 py-1 rounded-lg border border-sky-400 text-xs font-mono bg-white"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">รีเซ็ตรหัสผ่านตั้งต้นใหม่</label>
+                                  <div className="relative">
+                                    <input
+                                      type={showEditUserPassword ? 'text' : 'password'}
+                                      value={editUserForm.password}
+                                      onChange={(e) => setEditUserForm({ ...editUserForm, password: e.target.value })}
+                                      placeholder="กรอกเฉพาะเมื่อต้องการรีเซ็ต"
+                                      className="w-full px-2.5 py-1 pr-7 rounded-lg border border-amber-300 text-xs font-mono bg-white placeholder:font-sans placeholder:text-[11px] placeholder:text-slate-400"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowEditUserPassword((v) => !v)}
+                                      title={showEditUserPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                                    >
+                                      <Icon name={showEditUserPassword ? 'eyeSlash' : 'eye'} className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
                                 </div>
                               </td>
                               <td className="py-3 px-3 align-top">
@@ -3875,27 +4069,16 @@
 
                         return (
                           <tr key={grp.key} className="hover:bg-slate-50">
-                            <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
-                              <div>{stripTrailingPosition(grp.name)}</div>
-                              {grp.entries.length > 1 && (
-                                <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">
-                                  ถือ {grp.entries.length} บทบาท
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 font-mono whitespace-nowrap">
-                              <div>{grp.email}</div>
-                              <div className="flex items-center gap-1.5 text-slate-400 mt-0.5">
-                                <span>PW: {isRevealed ? grp.password : '••••••••'}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleRevealPassword(grp.key)}
-                                  title={isRevealed ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                                  className="text-slate-400 hover:text-sky-600 transition p-0.5"
-                                >
-                                  <Icon name={isRevealed ? 'eyeSlash' : 'eye'} className="w-3.5 h-3.5" />
-                                </button>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-slate-900">{stripTrailingPosition(grp.name)}</span>
+                                {grp.entries.length > 1 && (
+                                  <span className="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">
+                                    ถือ {grp.entries.length} บทบาท
+                                  </span>
+                                )}
                               </div>
+                              <div className="font-mono text-[11px] text-slate-500 mt-0.5">{grp.email}</div>
                             </td>
                             <td className="py-3 px-4 space-y-2.5">
                               {grp.entries.map((roleItem) => (
