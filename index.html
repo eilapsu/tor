@@ -86,7 +86,7 @@
     // ============================================================================
     // 1. CONFIGURATION
     // ============================================================================
-    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyT2WMUCB8IVkCfjzJ4b_-D6QqHNxjMwgGZGGyVRpJY5QuWvPzIxbdeBrpp7pncuAXa/exec";
+    const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwIwHQvOFy65_PQCyJX756COPNbUBhl7D3xW5DjosLVWExsygMCG16wuOnf7zFtThRY/exec";
 
     // ============================================================================
     // 1.5 MINIMAL OUTLINE SVG ICON COMPONENT
@@ -288,13 +288,13 @@
     ];
 
     const INITIAL_STAFF = [
-      { id: 's-1', code: 'EMP-001', name: 'นารา แก้วแพง', nickname: 'หงส์', position: 'นักวิชาการศึกษา', divisionId: 'div-1', isActive: true, email: 'nara.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '' },
-      { id: 's-2', code: 'EMP-002', name: 'ณัฏฐารมย์ วาสนาสัมพันธ์', nickname: 'ตาล', position: 'เจ้าหน้าที่บริหารงานทั่วไป ชำนาญการ', divisionId: 'div-1', isActive: true, email: 'nattharom.w@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '' },
-      { id: 's-20', code: 'EMP-020', name: 'สราวุฒิ เลิศล้ำไตรภพ', nickname: 'บอย', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-2', isActive: true, email: 'sarawut.le@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '' },
-      { id: 's-21', code: 'EMP-021', name: 'เกียรติศักดิ์ คมขำ', nickname: 'โอม', position: 'นักวิชาการคอมพิวเตอร์ ชำนาญการ', divisionId: 'div-2', isActive: true, email: 'kiattisak.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '' },
-      { id: 's-35', code: 'EMP-035', name: 'กนกอร พัฒนศึกษา', nickname: 'อร', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-3', isActive: true, email: 'kanokorn.p@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '' },
-      { id: 's-50', code: 'EMP-050', name: 'ดลณพร ชาติพันธุ์', nickname: 'อ้อ', position: 'นักวิชาการทะเบียนและวัดผล ชำนาญการ', divisionId: 'div-4', isActive: true, email: 'dolnaporn.c@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '' },
-      { id: 's-60', code: 'EMP-060', name: 'กฤตยภร คุ้มเคี่ยม', nickname: 'แอน', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-5', isActive: true, email: 'krittayaporn.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '' },
+      { id: 's-1', code: 'EMP-001', name: 'นารา แก้วแพง', nickname: 'หงส์', position: 'นักวิชาการศึกษา', divisionId: 'div-1', isActive: true, email: 'nara.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '', status: 'ACTIVE' },
+      { id: 's-2', code: 'EMP-002', name: 'ณัฏฐารมย์ วาสนาสัมพันธ์', nickname: 'ตาล', position: 'เจ้าหน้าที่บริหารงานทั่วไป ชำนาญการ', divisionId: 'div-1', isActive: true, email: 'nattharom.w@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '', status: 'ACTIVE' },
+      { id: 's-20', code: 'EMP-020', name: 'สราวุฒิ เลิศล้ำไตรภพ', nickname: 'บอย', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-2', isActive: true, email: 'sarawut.le@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '', status: 'ACTIVE' },
+      { id: 's-21', code: 'EMP-021', name: 'เกียรติศักดิ์ คมขำ', nickname: 'โอม', position: 'นักวิชาการคอมพิวเตอร์ ชำนาญการ', divisionId: 'div-2', isActive: true, email: 'kiattisak.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '', status: 'ACTIVE' },
+      { id: 's-35', code: 'EMP-035', name: 'กนกอร พัฒนศึกษา', nickname: 'อร', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-3', isActive: true, email: 'kanokorn.p@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '', status: 'ACTIVE' },
+      { id: 's-50', code: 'EMP-050', name: 'ดลณพร ชาติพันธุ์', nickname: 'อ้อ', position: 'นักวิชาการทะเบียนและวัดผล ชำนาญการ', divisionId: 'div-4', isActive: true, email: 'dolnaporn.c@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '', status: 'ACTIVE' },
+      { id: 's-60', code: 'EMP-060', name: 'กฤตยภร คุ้มเคี่ยม', nickname: 'แอน', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-5', isActive: true, email: 'krittayaporn.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '', status: 'ACTIVE' },
     ];
 
     const INITIAL_CYCLES = [
@@ -397,13 +397,13 @@
     };
 
     const getEffectiveStaffStatus = (staff) => {
-      if (!staff) return { isActive: false, reason: 'INACTIVE', retireInfo: null };
+      if (!staff) return { isActive: false, reason: 'RESIGNED', retireInfo: null };
       const retireInfo = getRetirementInfo(staff.birthDate);
-      if (retireInfo && retireInfo.isRetiredNow) {
+      if (staff.status === 'RETIRED' || (retireInfo && retireInfo.isRetiredNow)) {
         return { isActive: false, reason: 'RETIRED', retireInfo };
       }
-      if (!staff.isActive) {
-        return { isActive: false, reason: 'INACTIVE', retireInfo };
+      if (!staff.isActive || staff.status === 'RESIGNED') {
+        return { isActive: false, reason: 'RESIGNED', retireInfo };
       }
       return { isActive: true, reason: 'ACTIVE', retireInfo };
     };
@@ -2509,8 +2509,10 @@
     }) {
       const isHrOnly = currentUser?.role === 'HR';
       const [activeTab, setActiveTab] = useState('STAFF');
+      const [staffStatusTab, setStaffStatusTab] = useState('CURRENT'); // 'CURRENT' | 'ARCHIVED'
       const [staffFilterDiv, setStaffFilterDiv] = useState('ALL');
       const [staffSearch, setStaffSearch] = useState('');
+      const [staffSortConfig, setStaffSortConfig] = useState({ key: 'default', direction: 'asc' });
 
       const [staffPageSize, setStaffPageSize] = useState(10);
       const [staffPage, setStaffPage] = useState(1);
@@ -2718,89 +2720,24 @@
       };
 
       const serializeStaffForCloud = (staffArr) => {
-        return staffArr.map((s) => [
-          s.id,
-          s.code || '',
-          s.name,
-          s.nickname || '',
-          s.position || '',
-          s.divisionId,
-          s.isActive,
-          s.email || '',
-          s.startYearBE || '',
-          s.endYearBE || '',
-          s.birthDate || '',
-        ]);
+        return staffArr.map((s) => {
+          const eff = getEffectiveStaffStatus(s);
+          return [
+            s.id,
+            s.code || '',
+            s.name,
+            s.nickname || '',
+            s.position || '',
+            s.divisionId,
+            eff.isActive,
+            s.email || '',
+            s.startYearBE || '',
+            s.endYearBE || '',
+            s.birthDate || '',
+            eff.reason,
+          ];
+        });
       };
-
-      // --- Division Handlers ---
-      const handleAddDivision = async (e) => {
-        e.preventDefault();
-        if (!newDivName.trim()) return;
-        const newDiv = { id: `div-${Date.now()}`, name: newDivName.trim() };
-        const updated = [...divisions, newDiv];
-        setDivisions(updated);
-        setNewDivName('');
-        await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
-        onShowToast('เพิ่มชื่อหน่วยงานเรียบร้อยแล้ว');
-      };
-
-      const handleSaveEditDivision = async (id) => {
-        if (!editingDivName.trim()) return;
-        const updated = divisions.map((d) => (d.id === id ? { ...d, name: editingDivName.trim() } : d));
-        setDivisions(updated);
-        setEditingDivId(null);
-        await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
-        onShowToast('แก้ไขชื่อหน่วยงานเรียบร้อยแล้ว');
-      };
-
-      const handleDeleteDivision = async (id) => {
-        const hasStaff = staffList.some((s) => s.divisionId === id);
-        if (hasStaff) return onShowToast('ไม่สามารถลบหน่วยงานที่มีบุคลากรสังกัดอยู่ได้', 'error');
-        const updated = divisions.filter((d) => d.id !== id);
-        setDivisions(updated);
-        await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
-        onShowToast('ลบหน่วยงานเรียบร้อยแล้ว');
-      };
-
-      // --- Executive Handlers ---
-      const handleAddExecutive = async (e) => {
-        e.preventDefault();
-        if (!newExecName.trim()) return;
-        const newExec = {
-          id: `exec-${Date.now()}`,
-          name: newExecName.trim(),
-          position: newExecPosition.trim() || 'รองผู้อำนวยการ',
-          email: newExecEmail.trim(),
-        };
-        const updated = [...executives, newExec];
-        setExecutives(updated);
-        setNewExecName('');
-        setNewExecEmail('');
-        await syncAdminTableToCloud('Executives', updated.map((ex) => [ex.id, ex.name, ex.position, ex.email || '']));
-        onShowToast('เพิ่มรายชื่อผู้บริหารเรียบร้อยแล้ว');
-      };
-
-      const handleSaveEditExecutive = async (id) => {
-        if (!editingExecData.name.trim()) return;
-        const updated = executives.map((ex) =>
-          ex.id === id
-            ? { ...ex, name: editingExecData.name.trim(), position: editingExecData.position.trim(), email: editingExecData.email.trim() }
-            : ex
-        );
-        setExecutives(updated);
-        setEditingExecId(null);
-        await syncAdminTableToCloud('Executives', updated.map((ex) => [ex.id, ex.name, ex.position, ex.email || '']));
-        onShowToast('แก้ไขข้อมูลผู้บริหารเรียบร้อยแล้ว');
-      };
-
-      const handleDeleteExecutive = async (id) => {
-        const updated = executives.filter((ex) => ex.id !== id);
-        setExecutives(updated);
-        await syncAdminTableToCloud('Executives', updated.map((ex) => [ex.id, ex.name, ex.position, ex.email || '']));
-        onShowToast('ลบรายชื่อผู้บริหารเรียบร้อยแล้ว');
-      };
-
       // --- Staff Handlers ---
       const handleAddStaff = async (e) => {
         e.preventDefault();
@@ -2819,6 +2756,7 @@
           startYearBE: latestCycleYear,
           endYearBE: null,
           birthDate: newStaffBirthDate || '',
+          status: 'ACTIVE',
         };
         const updated = [...staffList, newMember];
         setStaffList(updated);
@@ -2829,139 +2767,6 @@
         setNewStaffBirthDate('');
         await syncAdminTableToCloud('Staff', serializeStaffForCloud(updated));
         onShowToast(`เพิ่มบุคลากรใหม่เรียบร้อยแล้ว (เริ่มประเมินรอบปี ${latestCycleYear})`);
-      };
-
-      const handleSaveStaffModal = async (e) => {
-        e.preventDefault();
-        if (!editingStaffModal || !editingStaffModal.name.trim()) return;
-        const startYr = editingStaffModal.startYearBE !== '' && editingStaffModal.startYearBE !== null
-          ? Number(editingStaffModal.startYearBE)
-          : null;
-        const endYr = editingStaffModal.endYearBE !== '' && editingStaffModal.endYearBE !== null
-          ? Number(editingStaffModal.endYearBE)
-          : null;
-
-        const updated = staffList.map((s) =>
-          s.id === editingStaffModal.id
-            ? {
-                ...s,
-                name: editingStaffModal.name.trim(),
-                nickname: editingStaffModal.nickname.trim(),
-                position: editingStaffModal.position.trim(),
-                divisionId: editingStaffModal.divisionId,
-                email: (editingStaffModal.email || '').trim(),
-                startYearBE: startYr,
-                endYearBE: endYr,
-                birthDate: editingStaffModal.birthDate || '',
-              }
-            : s
-        );
-        setStaffList(updated);
-        setEditingStaffModal(null);
-        await syncAdminTableToCloud('Staff', serializeStaffForCloud(updated));
-        onShowToast('บันทึกแก้ไขข้อมูลบุคลากรเรียบร้อยแล้ว');
-      };
-
-      const confirmToggleStaffActive = async () => {
-        if (!confirmStaffStatusModal) return;
-        const target = confirmStaffStatusModal;
-        const willBeActive = !target.isActive;
-        const autoEndYear = !willBeActive ? (target.endYearBE || latestCycleYear - 1) : null;
-
-        const updated = staffList.map((s) =>
-          s.id === target.id
-            ? { ...s, isActive: willBeActive, endYearBE: autoEndYear }
-            : s
-        );
-        setStaffList(updated);
-        setConfirmStaffStatusModal(null);
-        await syncAdminTableToCloud('Staff', serializeStaffForCloud(updated));
-        onShowToast(
-          willBeActive
-            ? `เปิดใช้งาน ${target.name} (Active) เรียบร้อยแล้ว`
-            : `ปรับสถานะ ${target.name} เป็น Inactive เรียบร้อยแล้ว`
-        );
-      };
-
-      const confirmDeleteStaff = async () => {
-        if (!confirmDeleteStaffModal) return;
-        const target = confirmDeleteStaffModal;
-        const updated = staffList.filter((s) => s.id !== target.id);
-        setStaffList(updated);
-        setConfirmDeleteStaffModal(null);
-        await syncAdminTableToCloud('Staff', serializeStaffForCloud(updated));
-        onShowToast('ลบรายชื่อบุคลากรเรียบร้อยแล้ว');
-      };
-
-      // --- User Handlers ---
-      const toggleRoleSelection = (roleList, setRoleList, roleCode) => {
-        if (roleList.includes(roleCode)) {
-          if (roleList.length === 1) return;
-          setRoleList(roleList.filter((r) => r !== roleCode));
-        } else {
-          setRoleList([...roleList, roleCode]);
-        }
-      };
-
-      const buildRoleRecords = ({ baseName, email, password, roles, divId, execCanEdit, hrCanEdit, idPrefix }) => {
-        const cleanName = stripTrailingPosition(baseName);
-        return roles.map((rCode, idx) => {
-          let labelSuffix = '';
-          let canEdit = false;
-          let targetDiv = '';
-          if (rCode === 'ADMIN') {
-            labelSuffix = 'ผู้ดูแลระบบ';
-            canEdit = true;
-          } else if (rCode === 'EXECUTIVE') {
-            labelSuffix = 'ผู้บริหารสำนักฯ';
-            canEdit = Boolean(execCanEdit);
-          } else if (rCode === 'HR') {
-            labelSuffix = 'ฝ่ายบุคคล HR';
-            canEdit = Boolean(hrCanEdit);
-          } else if (rCode === 'DIVISION_HEAD') {
-            const divObj = divisions.find((d) => d.id === divId);
-            labelSuffix = divObj ? `หัวหน้า${divObj.name}` : 'หัวหน้าหน่วยงาน';
-            canEdit = true;
-            targetDiv = divId;
-          }
-          return {
-            id: `${idPrefix}-${rCode}-${idx}`,
-            email: email.trim(),
-            password: password.trim() || 'password123',
-            name: `${cleanName} (${labelSuffix})`,
-            role: rCode,
-            divisionId: targetDiv || null,
-            canEditScore: canEdit,
-          };
-        });
-      };
-
-      const handleAddUser = async (e) => {
-        e.preventDefault();
-        if (!newUserName.trim() || !newUserEmail.trim() || newUserRoles.length === 0) return;
-        const emailLower = newUserEmail.trim().toLowerCase();
-        if (users.some((u) => String(u.email || '').trim().toLowerCase() === emailLower)) {
-          return onShowToast('อีเมลนี้มีบัญชีอยู่ในระบบแล้ว กรุณากดแก้ไขสิทธิ์ที่รายชื่อเดิม', 'error');
-        }
-        const newRecords = buildRoleRecords({
-          baseName: newUserName,
-          email: newUserEmail,
-          password: newUserPassword,
-          roles: newUserRoles,
-          divId: newUserDiv,
-          execCanEdit: newUserExecCanEdit,
-          hrCanEdit: newUserHrCanEdit,
-          idPrefix: `u-${Date.now()}`,
-        });
-        const updated = [...users, ...newRecords];
-        setUsers(updated);
-        setNewUserName('');
-        setNewUserEmail('');
-        setNewUserPassword('password123');
-        setUserDirectoryQuery('');
-        setSelectedDirectoryPerson(null);
-        await syncAdminTableToCloud('Users', serializeUsersForCloud(updated));
-        onShowToast('เพิ่มบัญชีผู้ใช้งานและสิทธิ์เรียบร้อยแล้ว');
       };
 
       const startEditUserGroup = (grp) => {
@@ -2983,40 +2788,268 @@
       const handleSaveEditUserGroup = async (oldEmail) => {
         if (!editUserName.trim() || !editUserEmailVal.trim() || editUserRoles.length === 0) return;
         const oldLower = String(oldEmail).trim().toLowerCase();
-        const existingGroup = users.filter((u) => String(u.email || '').trim().toLowerCase() === oldLower);
-        const preservedPassword = existingGroup[0]?.password || 'password123';
-        const finalPassword = editUserPassword.trim() ? editUserPassword.trim() : preservedPassword;
+        const existingGroup = users.filter((u) => String(u.email).trim().toLowerCase() === oldLower);
+        const keptPassword = editUserPassword.trim() ? editUserPassword.trim() : (existingGroup[0]?.password || 'password123');
+        const remainingUsers = users.filter((u) => String(u.email).trim().toLowerCase() !== oldLower);
 
-        const remainingUsers = users.filter((u) => String(u.email || '').trim().toLowerCase() !== oldLower);
-        const rebuiltRecords = buildRoleRecords({
-          baseName: editUserName,
-          email: editUserEmailVal,
-          password: finalPassword,
-          roles: editUserRoles,
-          divId: editUserDiv,
-          execCanEdit: editUserExecCanEdit,
-          hrCanEdit: editUserHrCanEdit,
-          idPrefix: `u-${Date.now()}`,
-        });
-        const updated = [...remainingUsers, ...rebuiltRecords];
-        setUsers(updated);
+        const roleTitleMap = {
+          ADMIN: 'ผู้ดูแลระบบ',
+          EXECUTIVE: 'ผู้บริหารสำนักฯ',
+          HR: 'ฝ่ายบุคคล HR',
+          DIVISION_HEAD: `หัวหน้า${divisions.find((d) => d.id === editUserDiv)?.name || 'หน่วยงาน'}`,
+        };
+
+        const updatedGroupRecords = editUserRoles.map((roleCode, idx) => ({
+          id: `u-${Date.now()}-${idx}`,
+          email: editUserEmailVal.trim(),
+          password: keptPassword,
+          name: `${stripTrailingPosition(editUserName)} (${roleTitleMap[roleCode]})`,
+          role: roleCode,
+          divisionId: roleCode === 'DIVISION_HEAD' ? editUserDiv : null,
+          canEditScore:
+            roleCode === 'ADMIN' || roleCode === 'DIVISION_HEAD'
+              ? true
+              : roleCode === 'EXECUTIVE'
+              ? editUserExecCanEdit
+              : editUserHrCanEdit,
+        }));
+
+        const updatedAll = [...remainingUsers, ...updatedGroupRecords];
+        setUsers(updatedAll);
         setEditingUserEmail(null);
         setEditUserPassword('');
-        await syncAdminTableToCloud('Users', serializeUsersForCloud(updated));
-        onShowToast(
-          editUserPassword.trim()
-            ? 'บันทึกสิทธิ์และรีเซ็ตรหัสผ่านตั้งต้นใหม่เรียบร้อยแล้ว'
-            : 'บันทึกแก้ไขสิทธิ์ผู้ใช้งานเรียบร้อยแล้ว'
-        );
+        await syncAdminTableToCloud('Users', serializeUsersForCloud(updatedAll));
+        onShowToast('อัปเดตสิทธิ์และข้อมูลผู้ใช้เรียบร้อยแล้ว');
       };
 
       const handleDeleteUserGroup = async (email) => {
         const targetLower = String(email).trim().toLowerCase();
-        const updated = users.filter((u) => String(u.email || '').trim().toLowerCase() !== targetLower);
+        const updated = users.filter((u) => String(u.email).trim().toLowerCase() !== targetLower);
         setUsers(updated);
         setConfirmDeleteUserGrp(null);
         await syncAdminTableToCloud('Users', serializeUsersForCloud(updated));
         onShowToast('ลบบัญชีผู้ใช้งานเรียบร้อยแล้ว');
+      };
+
+      const toggleRoleSelection = (roleList, setRoleList, roleCode) => {
+        if (roleList.includes(roleCode)) {
+          if (roleList.length === 1) return;
+          setRoleList(roleList.filter((r) => r !== roleCode));
+        } else {
+          setRoleList([...roleList, roleCode]);
+        }
+      };
+
+      const handleAddUser = async (e) => {
+        e.preventDefault();
+        if (!newUserName.trim() || !newUserEmail.trim() || newUserRoles.length === 0) return;
+        const emailLower = newUserEmail.trim().toLowerCase();
+        if (users.some((u) => String(u.email).trim().toLowerCase() === emailLower)) {
+          onShowToast('อีเมลนี้มีบัญชีในระบบแล้ว กรุณากด "แก้ไขสิทธิ์" ในตารางด้านขวาแทน', 'error');
+          return;
+        }
+
+        const roleTitleMap = {
+          ADMIN: 'ผู้ดูแลระบบ',
+          EXECUTIVE: 'ผู้บริหารสำนักฯ',
+          HR: 'ฝ่ายบุคคล HR',
+          DIVISION_HEAD: `หัวหน้า${divisions.find((d) => d.id === newUserDiv)?.name || 'หน่วยงาน'}`,
+        };
+
+        const createdRecords = newUserRoles.map((roleCode, idx) => ({
+          id: `u-${Date.now()}-${idx}`,
+          email: newUserEmail.trim(),
+          password: newUserPassword.trim() || 'password123',
+          name: `${stripTrailingPosition(newUserName)} (${roleTitleMap[roleCode]})`,
+          role: roleCode,
+          divisionId: roleCode === 'DIVISION_HEAD' ? newUserDiv : null,
+          canEditScore:
+            roleCode === 'ADMIN' || roleCode === 'DIVISION_HEAD'
+              ? true
+              : roleCode === 'EXECUTIVE'
+              ? newUserExecCanEdit
+              : newUserHrCanEdit,
+        }));
+
+        const updated = [...users, ...createdRecords];
+        setUsers(updated);
+        setNewUserName('');
+        setNewUserEmail('');
+        setUserDirectoryQuery('');
+        setSelectedDirectoryPerson(null);
+        await syncAdminTableToCloud('Users', serializeUsersForCloud(updated));
+        onShowToast('สร้างบัญชีผู้ใช้งานใหม่เรียบร้อยแล้ว');
+      };
+
+      const handleSaveStaffModal = async (e) => {
+        e.preventDefault();
+        if (!editingStaffModal || !editingStaffModal.name.trim()) return;
+        const updated = staffList.map((s) => {
+          if (s.id !== editingStaffModal.id) return s;
+          const retireInfo = getRetirementInfo(editingStaffModal.birthDate);
+          const isRetiredNow = retireInfo && retireInfo.isRetiredNow;
+          return {
+            ...s,
+            name: editingStaffModal.name.trim(),
+            nickname: editingStaffModal.nickname.trim(),
+            position: editingStaffModal.position.trim() || 'บุคลากร',
+            divisionId: editingStaffModal.divisionId,
+            email: editingStaffModal.email.trim(),
+            birthDate: editingStaffModal.birthDate || '',
+            startYearBE: editingStaffModal.startYearBE ? Number(editingStaffModal.startYearBE) : null,
+            endYearBE: editingStaffModal.endYearBE ? Number(editingStaffModal.endYearBE) : null,
+            isActive: isRetiredNow ? false : s.isActive,
+            status: isRetiredNow ? 'RETIRED' : s.status,
+          };
+        });
+        setStaffList(updated);
+        setEditingStaffModal(null);
+        await syncAdminTableToCloud('Staff', serializeStaffForCloud(updated));
+        onShowToast('บันทึกแก้ไขข้อมูลบุคลากรเรียบร้อยแล้ว');
+      };
+
+      const confirmDeleteStaff = async () => {
+        if (!confirmDeleteStaffModal) return;
+        const updated = staffList.filter((s) => s.id !== confirmDeleteStaffModal.id);
+        setStaffList(updated);
+        setConfirmDeleteStaffModal(null);
+        await syncAdminTableToCloud('Staff', serializeStaffForCloud(updated));
+        onShowToast('ลบรายชื่อบุคลากรเรียบร้อยแล้ว');
+      };
+
+      const handleAddDivision = async (e) => {
+        e.preventDefault();
+        if (!newDivName.trim()) return;
+        const updated = [...divisions, { id: `div-${Date.now()}`, name: newDivName.trim() }];
+        setDivisions(updated);
+        setNewDivName('');
+        await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
+        onShowToast('เพิ่มหน่วยงานใหม่เรียบร้อยแล้ว');
+      };
+
+      const handleSaveEditDivision = async (id) => {
+        if (!editingDivName.trim()) return;
+        const updated = divisions.map((d) => (d.id === id ? { ...d, name: editingDivName.trim() } : d));
+        setDivisions(updated);
+        setEditingDivId(null);
+        await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
+        onShowToast('แก้ไขชื่อหน่วยงานเรียบร้อยแล้ว');
+      };
+
+      const handleDeleteDivision = async (id) => {
+        if (staffList.some((s) => s.divisionId === id)) {
+          onShowToast('ไม่สามารถลบหน่วยงานที่ยังมีบุคลากรสังกัดอยู่ได้', 'error');
+          return;
+        }
+        const updated = divisions.filter((d) => d.id !== id);
+        setDivisions(updated);
+        await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
+        onShowToast('ลบหน่วยงานเรียบร้อยแล้ว');
+      };
+
+      const handleAddExecutive = async (e) => {
+        e.preventDefault();
+        if (!newExecName.trim()) return;
+        const updated = [
+          ...executives,
+          { id: `exec-${Date.now()}`, name: newExecName.trim(), position: newExecPosition.trim() || 'ผู้บริหารสำนักฯ', email: newExecEmail.trim() },
+        ];
+        setExecutives(updated);
+        setNewExecName('');
+        setNewExecEmail('');
+        await syncAdminTableToCloud('Executives', updated.map((ex) => [ex.id, ex.name, ex.position, ex.email || '']));
+        onShowToast('เพิ่มรายชื่อผู้บริหารเรียบร้อยแล้ว');
+      };
+
+      const handleSaveEditExecutive = async (id) => {
+        if (!editingExecData.name.trim()) return;
+        const updated = executives.map((ex) =>
+          ex.id === id
+            ? { ...ex, name: editingExecData.name.trim(), position: editingExecData.position.trim() || 'ผู้บริหารสำนักฯ', email: editingExecData.email.trim() }
+            : ex
+        );
+        setExecutives(updated);
+        setEditingExecId(null);
+        await syncAdminTableToCloud('Executives', updated.map((ex) => [ex.id, ex.name, ex.position, ex.email || '']));
+        onShowToast('บันทึกแก้ไขข้อมูลผู้บริหารเรียบร้อยแล้ว');
+      };
+
+      const handleDeleteExecutive = async (id) => {
+        const updated = executives.filter((ex) => ex.id !== id);
+        setExecutives(updated);
+        await syncAdminTableToCloud('Executives', updated.map((ex) => [ex.id, ex.name, ex.position, ex.email || '']));
+        onShowToast('ลบรายชื่อผู้บริหารเรียบร้อยแล้ว');
+      };
+
+      const confirmToggleStaffActive = async () => {
+        if (!confirmStaffStatusModal) return;
+        const target = confirmStaffStatusModal;
+        const eff = getEffectiveStaffStatus(target);
+        const willBeActive = !eff.isActive;
+        const autoEndYear = !willBeActive ? (target.endYearBE || latestCycleYear - 1) : null;
+
+        const updated = staffList.map((s) =>
+          s.id === target.id
+            ? {
+                ...s,
+                isActive: willBeActive,
+                status: willBeActive ? 'ACTIVE' : 'RESIGNED',
+                endYearBE: autoEndYear,
+              }
+            : s
+        );
+        setStaffList(updated);
+        setConfirmStaffStatusModal(null);
+        await syncAdminTableToCloud('Staff', serializeStaffForCloud(updated));
+        onShowToast(
+          willBeActive
+            ? `คืนสถานะ ${target.name} เป็นบุคลากรปัจจุบันเรียบร้อยแล้ว`
+            : `บันทึกการลาออกของ ${target.name} เรียบร้อยแล้ว`
+        );
+      };
+      const staffGroupCounts = useMemo(() => {
+        let current = 0;
+        let archived = 0;
+        staffList.forEach((s) => {
+          if (getEffectiveStaffStatus(s).isActive) current += 1;
+          else archived += 1;
+        });
+        return { current, archived };
+      }, [staffList]);
+
+      const filteredAdminStaff = useMemo(() => {
+        const list = staffList.filter((s) => {
+          const eff = getEffectiveStaffStatus(s);
+          if (staffStatusTab === 'CURRENT' && !eff.isActive) return false;
+          if (staffStatusTab === 'ARCHIVED' && eff.isActive) return false;
+          if (staffFilterDiv !== 'ALL' && s.divisionId !== staffFilterDiv) return false;
+          if (staffSearch.trim()) {
+            const q = staffSearch.toLowerCase();
+            if (!s.name.toLowerCase().includes(q) && !(s.nickname || '').toLowerCase().includes(q) && !(s.position || '').toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (staffSortConfig.key === 'retireDate') {
+          return [...list].sort((a, b) => {
+            const infoA = getRetirementInfo(a.birthDate);
+            const infoB = getRetirementInfo(b.birthDate);
+            const yrA = infoA ? infoA.retireYearBE : 9999;
+            const yrB = infoB ? infoB.retireYearBE : 9999;
+            if (yrA !== yrB) {
+              return staffSortConfig.direction === 'asc' ? yrA - yrB : yrB - yrA;
+            }
+            return a.name.localeCompare(b.name, 'th');
+          });
+        }
+        return list;
+      }, [staffList, staffStatusTab, staffFilterDiv, staffSearch, staffSortConfig]);
+
+      const handleSortAdminStaff = (key) => {
+        setStaffSortConfig((prev) => ({
+          key,
+          direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
+        }));
       };
 
       // --- Cycle Handlers ---
@@ -3048,17 +3081,6 @@
         await syncAdminTableToCloud('Cycles', updated.map((c) => [c.yearBE, c.label, c.startDate, c.endDate, c.isCurrent, c.isLocked]));
         onShowToast(`อัปเดตสถานะรอบปี ${yearBE} เรียบร้อยแล้ว`);
       };
-
-      const filteredAdminStaff = useMemo(() => {
-        return staffList.filter((s) => {
-          if (staffFilterDiv !== 'ALL' && s.divisionId !== staffFilterDiv) return false;
-          if (staffSearch.trim()) {
-            const q = staffSearch.toLowerCase();
-            if (!s.name.toLowerCase().includes(q) && !(s.nickname || '').toLowerCase().includes(q) && !(s.position || '').toLowerCase().includes(q)) return false;
-          }
-          return true;
-        });
-      }, [staffList, staffFilterDiv, staffSearch]);
 
       const paginatedAdminStaff = useMemo(() => {
         const start = (staffPage - 1) * staffPageSize;
@@ -3093,7 +3115,7 @@
             {!isHrOnly && (
               <div className="pt-4 border-t border-slate-100 flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
                 {[
-                  { id: 'STAFF', icon: 'users', label: `บุคลากร (${staffList.length})` },
+                  { id: 'STAFF', icon: 'users', label: `บุคลากร (${staffGroupCounts.current})` },
                   { id: 'EXECUTIVES', icon: 'badge', label: `ผู้บริหาร (${executives.length})` },
                   { id: 'DIVISIONS', icon: 'building', label: `ชื่อหน่วยงาน (${divisions.length})` },
                   { id: 'HEADS_USERS', icon: 'key', label: `ตั้งค่าสิทธิ์ (${groupedUsers.length})` },
@@ -3130,15 +3152,15 @@
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
-                    <input type="text" required value={newStaffName} onChange={(e) => setNewStaffName(e.target.value)} placeholder="เช่น นารา แก้วแพง" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                    <input type="text" required value={newStaffName} onChange={(e) => setNewStaffName(e.target.value)} placeholder="กรอกชื่อจริง" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อเล่น</label>
-                    <input type="text" value={newStaffNickname} onChange={(e) => setNewStaffNickname(e.target.value)} placeholder="เช่น หงส์" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                    <input type="text" value={newStaffNickname} onChange={(e) => setNewStaffNickname(e.target.value)} placeholder="กรอกชื่อเล่น" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่ง</label>
-                    <input type="text" value={newStaffPos} onChange={(e) => setNewStaffPos(e.target.value)} placeholder="เช่น นักวิชาการศึกษา" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                    <input type="text" value={newStaffPos} onChange={(e) => setNewStaffPos(e.target.value)} placeholder="นักวิชาการศึกษา" className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">หน่วยงาน *</label>
@@ -3169,8 +3191,31 @@
 
               <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <div className="font-bold text-slate-800 text-sm">
-                    รายชื่อบุคลากรทั้งหมด ({filteredAdminStaff.length} คน)
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="inline-flex p-1 rounded-2xl bg-slate-200/70 border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => { setStaffStatusTab('CURRENT'); setStaffPage(1); }}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                          staffStatusTab === 'CURRENT'
+                            ? 'bg-white text-sky-800 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        บุคลากรปัจจุบัน ({staffGroupCounts.current} คน)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setStaffStatusTab('ARCHIVED'); setStaffPage(1); }}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                          staffStatusTab === 'ARCHIVED'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        เกษียณ / ลาออก ({staffGroupCounts.archived} คน)
+                      </button>
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <select
@@ -3178,9 +3223,13 @@
                       onChange={(e) => { setStaffFilterDiv(e.target.value); setStaffPage(1); }}
                       className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
                     >
-                      <option value="ALL">ทุกหน่วยงาน ({staffList.length} คน)</option>
+                      <option value="ALL">ทุกหน่วยงาน ({staffStatusTab === 'CURRENT' ? staffGroupCounts.current : staffGroupCounts.archived} คน)</option>
                       {divisions.map((d) => {
-                        const count = staffList.filter((s) => s.divisionId === d.id).length;
+                        const count = staffList.filter((s) => {
+                          const eff = getEffectiveStaffStatus(s);
+                          const matchGroup = staffStatusTab === 'CURRENT' ? eff.isActive : !eff.isActive;
+                          return matchGroup && s.divisionId === d.id;
+                        }).length;
                         return <option key={d.id} value={d.id}>{d.name} ({count} คน)</option>;
                       })}
                     </select>
@@ -3203,6 +3252,17 @@
                         <th className="py-3 px-4 w-28">ชื่อเล่น</th>
                         <th className="py-3 px-4">ตำแหน่ง</th>
                         <th className="py-3 px-4">หน่วยงาน</th>
+                        <th
+                          onClick={() => handleSortAdminStaff('retireDate')}
+                          className="py-3 px-4 text-center cursor-pointer hover:text-sky-700 select-none whitespace-nowrap"
+                        >
+                          วันเกษียณ{' '}
+                          {staffSortConfig.key !== 'retireDate' ? (
+                            <span className="text-slate-300 ml-0.5">⇅</span>
+                          ) : (
+                            <span className="text-sky-600 ml-0.5">{staffSortConfig.direction === 'asc' ? '▲' : '▼'}</span>
+                          )}
+                        </th>
                         <th className="py-3 px-4 text-center">สถานะ</th>
                         <th className="py-3 px-4 text-center w-32">จัดการ</th>
                       </tr>
@@ -3210,8 +3270,8 @@
                     <tbody className="divide-y divide-slate-100">
                       {paginatedAdminStaff.length === 0 ? (
                         <tr>
-                          <td colSpan="7" className="py-10 text-center text-slate-400">
-                            ไม่พบรายชื่อบุคลากรในเงื่อนไขที่เลือก
+                          <td colSpan="8" className="py-10 text-center text-slate-400">
+                            {staffStatusTab === 'ARCHIVED' ? 'ยังไม่มีข้อมูลบุคลากรที่เกษียณอายุหรือลาออก' : 'ไม่พบรายชื่อบุคลากรในเงื่อนไขที่เลือก'}
                           </td>
                         </tr>
                       ) : (
@@ -3244,25 +3304,25 @@
                               <td className="py-3 px-4 text-xs font-medium text-slate-700">
                                 {divisions.find((d) => d.id === s.divisionId)?.name || '-'}
                               </td>
-                              <td className="py-3 px-4 text-center">
+                              <td className="py-3 px-4 text-center text-xs font-semibold text-slate-700 whitespace-nowrap">
+                                {effStatus.retireInfo ? effStatus.retireInfo.retireDateLabel : <span className="text-slate-400 font-normal">-</span>}
+                              </td>
+                              <td className="py-3 px-4 text-center whitespace-nowrap">
                                 {effStatus.reason === 'RETIRED' ? (
-                                  <span className="inline-flex flex-col items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">
-                                    <span>Inactive (เกษียณอายุ)</span>
-                                    <span className="text-[9px] font-normal text-slate-500">{effStatus.retireInfo?.retireDateLabel}</span>
+                                  <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                    เกษียณแล้ว
+                                  </span>
+                                ) : effStatus.reason === 'RESIGNED' ? (
+                                  <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">
+                                    ลาออก
                                   </span>
                                 ) : isPendingRetireCurrent ? (
-                                  <span className="inline-flex flex-col items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                                    <span>รอเกษียณอายุ</span>
-                                    <span className="text-[9px] font-normal text-amber-700">{effStatus.retireInfo?.retireDateLabel}</span>
+                                  <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                    รอเกษียณอายุ
                                   </span>
                                 ) : (
-                                  <span className={`inline-flex flex-col items-center px-3 py-0.5 rounded-full text-xs font-bold ${
-                                    effStatus.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                                  }`}>
-                                    <span>{effStatus.isActive ? 'Active' : 'Inactive'}</span>
-                                    {effStatus.retireInfo && (
-                                      <span className="text-[9px] font-normal text-slate-500">เกษียณ {effStatus.retireInfo.retireDateLabel}</span>
-                                    )}
+                                  <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                                    บุคลากรปัจจุบัน
                                   </span>
                                 )}
                               </td>
@@ -3290,7 +3350,7 @@
                                   </button>
 
                                   {isActionOpen && (
-                                    <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-left">
+                                    <div className="absolute right-0 mt-1.5 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-left">
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -3322,8 +3382,8 @@
                                           }}
                                           className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-800 flex items-center gap-2 transition"
                                         >
-                                          <span className={`w-2 h-2 rounded-full ${s.isActive ? 'bg-slate-400' : 'bg-emerald-500'}`}></span>
-                                          <span>{s.isActive ? 'เปลี่ยนเป็น Inactive' : 'เปิดใช้งาน (Active)'}</span>
+                                          <span className={`w-2 h-2 rounded-full ${effStatus.isActive ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
+                                          <span>{effStatus.isActive ? 'บันทึกพ้นสภาพ (ลาออก)' : 'คืนสถานะบุคลากรปัจจุบัน'}</span>
                                         </button>
                                       )}
 
@@ -3369,13 +3429,13 @@
             </div>
           )}
 
-          {/* MODAL: ยืนยันเปลี่ยนสถานะ Active / Inactive บุคลากร */}
+          {/* MODAL: ยืนยันเปลี่ยนสถานะ ลาออก / คืนสถานะบุคลากร */}
           {confirmStaffStatusModal && (
             <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
                 <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/70">
                   <h3 className="text-base font-bold text-slate-900">
-                    {confirmStaffStatusModal.isActive ? 'ยืนยันเปลี่ยนสถานะเป็น Inactive' : 'ยืนยันเปิดใช้งาน (Active)'}
+                    {getEffectiveStaffStatus(confirmStaffStatusModal).isActive ? 'ยืนยันบันทึกการลาออก' : 'ยืนยันคืนสถานะบุคลากรปัจจุบัน'}
                   </h3>
                   <button
                     type="button"
@@ -3391,9 +3451,9 @@
                     <div className="text-xs text-slate-500 mt-0.5">{confirmStaffStatusModal.position || '-'}</div>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    {confirmStaffStatusModal.isActive
-                      ? `เมื่อเปลี่ยนเป็น Inactive (เช่น ลาออก) ระบบจะบันทึกปีสุดท้ายที่ปฏิบัติงานเป็น พ.ศ. ${confirmStaffStatusModal.endYearBE || latestCycleYear - 1} เพื่อเก็บประวัติคะแนนปีเก่าไว้ครบถ้วน และไม่แสดงในรอบปีถัดไป`
-                      : 'เมื่อเปิดใช้งาน (Active) บุคลากรท่านนี้จะกลับเข้าสู่รายชื่อผู้รับการประเมินตามปกติ'}
+                    {getEffectiveStaffStatus(confirmStaffStatusModal).isActive
+                      ? `เมื่อบันทึกสถานะเป็น "ลาออก" รายชื่อจะถูกย้ายไปยังทำเนียบ "เกษียณ / ลาออก" โดยอัตโนมัติ และบันทึกปีสุดท้ายที่ปฏิบัติงานเป็น พ.ศ. ${confirmStaffStatusModal.endYearBE || latestCycleYear - 1} เพื่อรักษาประวัติคะแนนปีเก่าไว้ครบถ้วน`
+                      : 'เมื่อคืนสถานะเป็น "บุคลากรปัจจุบัน" รายชื่อจะกลับเข้าสู่ตารางบุคลากรปัจจุบันและรอบประเมินตามปกติ'}
                   </p>
                 </div>
                 <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -3408,10 +3468,10 @@
                     type="button"
                     onClick={confirmToggleStaffActive}
                     className={`px-5 py-2 rounded-xl text-white text-xs sm:text-sm font-bold shadow-xs ${
-                      confirmStaffStatusModal.isActive ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'
+                      getEffectiveStaffStatus(confirmStaffStatusModal).isActive ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'
                     }`}
                   >
-                    ยืนยันเปลี่ยนสถานะ
+                    ยืนยันการเปลี่ยนสถานะ
                   </button>
                 </div>
               </div>
