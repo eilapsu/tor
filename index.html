@@ -42,6 +42,15 @@
       background-size: 0.95rem 0.95rem;
       padding-right: 2.35rem !important;
     }
+    /* ซ่อนลูกศรขึ้น-ลง (spin buttons) ของ input type="number" ทั้งระบบ */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
     @media print {
       @page {
         size: A4 portrait;
@@ -306,15 +315,15 @@
     const createDefaultEvaluation = () => ({
       tor: {
         cat1: [
-          { id: 'c1-1', name: 'ผลงานประจำ 1', weight: 30, score: 90 },
-          { id: 'c1-2', name: 'ผลงานประจำ 2', weight: 30, score: 90 },
+          { id: 'c1-1', name: 'ผลงานประจำ 1', weight: '', score: '' },
+          { id: 'c1-2', name: 'ผลงานประจำ 2', weight: '', score: '' },
         ],
         cat2: [
-          { id: 'c2-1', name: 'ผลงานเชิงพัฒนา 1', weight: 20, score: 90 },
+          { id: 'c2-1', name: 'ผลงานเชิงพัฒนา 1', weight: '', score: '' },
         ],
-        cat3_1_1_score: 100,
-        cat3_1_2_score: 100,
-        cat3_2_score: 100,
+        cat3_1_1_score: '',
+        cat3_1_2_score: '',
+        cat3_2_score: '',
       },
       competency: {
         p1: 3, p2: 3, p3: 3, p4: 3, p5: 3,
@@ -1241,10 +1250,10 @@
                 selectedYear={selectedYear}
                 setSelectedYear={setSelectedYear}
                 selectedStaffId={selectedStaffId}
-                setSelectedStaffId={setSelectedStaffId}
                 evaluations={evaluations}
                 onSaveEvaluation={handleSaveEvaluation}
                 onBack={() => setActiveView('DASHBOARD')}
+                onShowToast={showToast}
               />
             )}
 
@@ -1851,7 +1860,7 @@
     // ============================================================================
     function EvaluationWorkspace({
       currentUser, divisions, staffList, cycles, selectedYear, setSelectedYear,
-      selectedStaffId, setSelectedStaffId, evaluations, onSaveEvaluation, onBack
+      selectedStaffId, evaluations, onSaveEvaluation, onBack, onShowToast
     }) {
       const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
       const isReadOnly = !currentUser.canEditScore || Boolean(currentCycle?.isLocked);
@@ -1868,8 +1877,9 @@
       const activeStaff = accessibleStaff.find((s) => s.id === selectedStaffId) || accessibleStaff[0];
       const activeDivName = divisions.find((d) => d.id === activeStaff?.divisionId)?.name || '';
 
+      const prevYear = Number(selectedYear) - 1;
       const recordKey = `${selectedYear}_${activeStaff?.id}`;
-      const prevRecordKey = `${Number(selectedYear) - 1}_${activeStaff?.id}`;
+      const prevRecordKey = `${prevYear}_${activeStaff?.id}`;
 
       const [draft, setDraft] = useState(() => {
         return evaluations[recordKey] ? JSON.parse(JSON.stringify(evaluations[recordKey])) : createDefaultEvaluation();
@@ -1883,12 +1893,37 @@
       }, [recordKey, evaluations]);
 
       const scores = useMemo(() => calculateScores(draft), [draft]);
+      const prevRecord = evaluations[prevRecordKey];
       const prevScores = useMemo(() => {
-        const prevRec = evaluations[prevRecordKey];
-        return prevRec ? calculateScores(prevRec) : null;
-      }, [evaluations, prevRecordKey]);
+        return prevRecord ? calculateScores(prevRecord) : null;
+      }, [prevRecord]);
 
       const diffFromPrev = prevScores && scores ? scores.totalNet100 - prevScores.totalNet100 : null;
+
+      const handleCopyFromPrevYear = () => {
+        if (isReadOnly || !prevRecord) return;
+        const cloned = JSON.parse(JSON.stringify(prevRecord));
+        setDraft((prev) => ({
+          ...prev,
+          tor: cloned.tor || prev.tor,
+          competency: cloned.competency || prev.competency,
+        }));
+        setIsDirty(true);
+        if (onShowToast) {
+          onShowToast(`ดึงข้อมูลคะแนนจากปี ${prevYear} เรียบร้อยแล้ว`);
+        }
+      };
+
+      const handleNumberInputChange = (rawVal, setter) => {
+        if (rawVal === '') {
+          setter('');
+          return;
+        }
+        const num = Number(rawVal);
+        if (!isNaN(num)) {
+          setter(num);
+        }
+      };
 
       const updateTorCatItem = (catKey, itemId, field, value) => {
         if (isReadOnly) return;
@@ -1912,7 +1947,7 @@
             ...prev.tor,
             [catKey]: [
               ...prev.tor[catKey],
-              { id: `${catKey}-${Date.now()}`, name: `${labelPrefix} ${nextIdx}`, weight: 10, score: 90 },
+              { id: `${catKey}-${Date.now()}`, name: `${labelPrefix} ${nextIdx}`, weight: '', score: '' },
             ],
           },
         }));
@@ -1957,7 +1992,27 @@
 
       const handleSaveClick = async () => {
         if (isReadOnly || !activeStaff) return;
-        await onSaveEvaluation(selectedYear, activeStaff.id, draft);
+        const normalizedDraft = {
+          ...draft,
+          tor: {
+            ...draft.tor,
+            cat1: (draft.tor.cat1 || []).map((it) => ({
+              ...it,
+              weight: it.weight === '' ? 0 : Number(it.weight),
+              score: it.score === '' ? 0 : Number(it.score),
+            })),
+            cat2: (draft.tor.cat2 || []).map((it) => ({
+              ...it,
+              weight: it.weight === '' ? 0 : Number(it.weight),
+              score: it.score === '' ? 0 : Number(it.score),
+            })),
+            cat3_1_1_score: draft.tor.cat3_1_1_score === '' ? 0 : Number(draft.tor.cat3_1_1_score),
+            cat3_1_2_score: draft.tor.cat3_1_2_score === '' ? 0 : Number(draft.tor.cat3_1_2_score),
+            cat3_2_score: draft.tor.cat3_2_score === '' ? 0 : Number(draft.tor.cat3_2_score),
+          },
+        };
+        setDraft(normalizedDraft);
+        await onSaveEvaluation(selectedYear, activeStaff.id, normalizedDraft);
         setIsDirty(false);
       };
 
@@ -1991,7 +2046,7 @@
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <div className="w-32">
                 <SearchableCycleSelect
                   cycles={cycles}
@@ -2000,18 +2055,22 @@
                   align="right"
                 />
               </div>
-              <div className="min-w-[220px]">
-                <CustomSelect
-                  value={activeStaff.id}
-                  onChange={(val) => setSelectedStaffId(val)}
-                  align="right"
-                  options={accessibleStaff.map((s) => ({
-                    value: s.id,
-                    label: `${s.name}${s.nickname ? ` (${s.nickname})` : ''}`,
-                  }))}
-                  className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
-                />
-              </div>
+              {!isReadOnly && (
+                <button
+                  type="button"
+                  disabled={!prevRecord}
+                  onClick={handleCopyFromPrevYear}
+                  title={prevRecord ? `คัดลอกข้อมูลคะแนนและรายการผลงานจากปี ${prevYear}` : `ไม่พบข้อมูลคะแนนของปี ${prevYear}`}
+                  className={`h-10 px-3.5 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition ${
+                    prevRecord
+                      ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-100 text-sky-800 shadow-2xs'
+                      : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  <Icon name="download" className="w-4 h-4 shrink-0" />
+                  <span>ดึงคะแนนจากปี {prevYear}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -2046,18 +2105,19 @@
                 </div>
 
                 <div className="grid grid-cols-12 gap-2 px-3 text-[11px] font-bold text-slate-400">
-                  <div className="col-span-7 sm:col-span-8 pl-8">รายการผลงาน</div>
+                  <div className="col-span-6 sm:col-span-8 pl-8">รายการผลงาน</div>
                   <div className="col-span-2 sm:col-span-1 text-center">น้ำหนัก%</div>
-                  <div className="col-span-2 text-center">คะแนน</div>
-                  <div className="col-span-1 text-right pr-2">ได้</div>
+                  <div className="col-span-2 sm:col-span-1 text-center">คะแนน</div>
+                  <div className="col-span-2 text-right pr-6">ได้</div>
                 </div>
 
                 <div className="space-y-2">
                   {draft.tor.cat1.map((item, idx) => {
                     const earned = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
+                    const canDelete = !isReadOnly && draft.tor.cat1.length > 1;
                     return (
                       <div key={item.id} className="p-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 grid grid-cols-12 items-center gap-2">
-                        <div className="col-span-7 sm:col-span-8 flex items-center gap-2.5">
+                        <div className="col-span-6 sm:col-span-8 flex items-center gap-2.5">
                           <span className="text-xs font-mono font-bold text-slate-400 w-7 text-center shrink-0">1.{idx + 1}</span>
                           <ClearableInput
                             type="text"
@@ -2073,30 +2133,36 @@
                             type="number"
                             disabled={isReadOnly}
                             value={item.weight}
-                            onChange={(e) => updateTorCatItem('cat1', item.id, 'weight', Number(e.target.value))}
+                            placeholder="-"
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => handleNumberInputChange(e.target.value, (v) => updateTorCatItem('cat1', item.id, 'weight', v))}
                             className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-indigo-700"
                           />
                         </div>
-                        <div className="col-span-2">
+                        <div className="col-span-2 sm:col-span-1">
                           <input
                             type="number"
                             disabled={isReadOnly}
                             value={item.score}
-                            onChange={(e) => updateTorCatItem('cat1', item.id, 'score', Number(e.target.value))}
+                            placeholder="-"
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => handleNumberInputChange(e.target.value, (v) => updateTorCatItem('cat1', item.id, 'score', v))}
                             className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-slate-900"
                           />
                         </div>
-                        <div className="col-span-1 flex items-center justify-end gap-1.5 font-mono text-xs sm:text-sm font-bold text-slate-900">
+                        <div className="col-span-2 flex items-center justify-end gap-1 font-mono text-xs sm:text-sm font-bold text-slate-900">
                           <span>{earned.toFixed(2)}</span>
-                          {!isReadOnly && draft.tor.cat1.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeTorCatItem('cat1', item.id)}
-                              className="text-rose-400 hover:text-rose-600 p-0.5"
-                            >
-                              <Icon name="xMark" className="w-3.5 h-3.5" />
-                            </button>
-                          )}
+                          <span className="w-5 flex items-center justify-center shrink-0">
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => removeTorCatItem('cat1', item.id)}
+                                className="text-rose-400 hover:text-rose-600 p-0.5"
+                              >
+                                <Icon name="xMark" className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </span>
                         </div>
                       </div>
                     );
@@ -2127,9 +2193,10 @@
                 <div className="space-y-2">
                   {draft.tor.cat2.map((item, idx) => {
                     const earned = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
+                    const canDelete = !isReadOnly && draft.tor.cat2.length > 1;
                     return (
                       <div key={item.id} className="p-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 grid grid-cols-12 items-center gap-2">
-                        <div className="col-span-7 sm:col-span-8 flex items-center gap-2.5">
+                        <div className="col-span-6 sm:col-span-8 flex items-center gap-2.5">
                           <span className="text-xs font-mono font-bold text-slate-400 w-7 text-center shrink-0">2.{idx + 1}</span>
                           <ClearableInput
                             type="text"
@@ -2145,30 +2212,36 @@
                             type="number"
                             disabled={isReadOnly}
                             value={item.weight}
-                            onChange={(e) => updateTorCatItem('cat2', item.id, 'weight', Number(e.target.value))}
+                            placeholder="-"
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => handleNumberInputChange(e.target.value, (v) => updateTorCatItem('cat2', item.id, 'weight', v))}
                             className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-indigo-700"
                           />
                         </div>
-                        <div className="col-span-2">
+                        <div className="col-span-2 sm:col-span-1">
                           <input
                             type="number"
                             disabled={isReadOnly}
                             value={item.score}
-                            onChange={(e) => updateTorCatItem('cat2', item.id, 'score', Number(e.target.value))}
+                            placeholder="-"
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => handleNumberInputChange(e.target.value, (v) => updateTorCatItem('cat2', item.id, 'score', v))}
                             className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-slate-900"
                           />
                         </div>
-                        <div className="col-span-1 flex items-center justify-end gap-1.5 font-mono text-xs sm:text-sm font-bold text-slate-900">
+                        <div className="col-span-2 flex items-center justify-end gap-1 font-mono text-xs sm:text-sm font-bold text-slate-900">
                           <span>{earned.toFixed(2)}</span>
-                          {!isReadOnly && draft.tor.cat2.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeTorCatItem('cat2', item.id)}
-                              className="text-rose-400 hover:text-rose-600 p-0.5"
-                            >
-                              <Icon name="xMark" className="w-3.5 h-3.5" />
-                            </button>
-                          )}
+                          <span className="w-5 flex items-center justify-center shrink-0">
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => removeTorCatItem('cat2', item.id)}
+                                className="text-rose-400 hover:text-rose-600 p-0.5"
+                              >
+                                <Icon name="xMark" className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </span>
                         </div>
                       </div>
                     );
@@ -2184,75 +2257,90 @@
                   <div className="text-xs sm:text-sm font-bold text-sky-900">3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ</div>
 
                   <div className="p-2.5 rounded-xl border border-slate-200 bg-white grid grid-cols-12 items-center gap-2">
-                    <div className="col-span-7 sm:col-span-8 text-xs sm:text-sm text-slate-700 pl-2">
+                    <div className="col-span-6 sm:col-span-8 text-xs sm:text-sm text-slate-700 pl-2">
                       3.1.1 ผลงานตำแหน่งสูงขึ้น
                     </div>
                     <div className="col-span-2 sm:col-span-1 text-center">
                       <span className="inline-block w-full py-1 rounded-lg bg-sky-50 text-sky-800 font-mono text-xs font-bold">10%</span>
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-2 sm:col-span-1">
                       <input
                         type="number"
                         disabled={isReadOnly}
                         value={draft.tor.cat3_1_1_score}
-                        onChange={(e) => {
-                          setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_1_1_score: Number(e.target.value) } }));
-                          setIsDirty(true);
-                        }}
+                        placeholder="-"
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) =>
+                          handleNumberInputChange(e.target.value, (v) => {
+                            setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_1_1_score: v } }));
+                            setIsDirty(true);
+                          })
+                        }
                         className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold"
                       />
                     </div>
-                    <div className="col-span-1 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 pr-2">
-                      {scores.cat3_1_1_weighted.toFixed(2)}
+                    <div className="col-span-2 flex items-center justify-end gap-1 font-mono text-xs sm:text-sm font-bold text-slate-900">
+                      <span>{scores.cat3_1_1_weighted.toFixed(2)}</span>
+                      <span className="w-5 shrink-0"></span>
                     </div>
                   </div>
 
                   <div className="p-2.5 rounded-xl border border-slate-200 bg-white grid grid-cols-12 items-center gap-2">
-                    <div className="col-span-7 sm:col-span-8 text-xs sm:text-sm text-slate-700 pl-2">
+                    <div className="col-span-6 sm:col-span-8 text-xs sm:text-sm text-slate-700 pl-2">
                       3.1.2 การนำ AI มาใช้ปฏิบัติงาน
                     </div>
                     <div className="col-span-2 sm:col-span-1 text-center">
                       <span className="inline-block w-full py-1 rounded-lg bg-sky-50 text-sky-800 font-mono text-xs font-bold">2%</span>
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-2 sm:col-span-1">
                       <input
                         type="number"
                         disabled={isReadOnly}
                         value={draft.tor.cat3_1_2_score}
-                        onChange={(e) => {
-                          setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_1_2_score: Number(e.target.value) } }));
-                          setIsDirty(true);
-                        }}
+                        placeholder="-"
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) =>
+                          handleNumberInputChange(e.target.value, (v) => {
+                            setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_1_2_score: v } }));
+                            setIsDirty(true);
+                          })
+                        }
                         className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold"
                       />
                     </div>
-                    <div className="col-span-1 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 pr-2">
-                      {scores.cat3_1_2_weighted.toFixed(2)}
+                    <div className="col-span-2 flex items-center justify-end gap-1 font-mono text-xs sm:text-sm font-bold text-slate-900">
+                      <span>{scores.cat3_1_2_weighted.toFixed(2)}</span>
+                      <span className="w-5 shrink-0"></span>
                     </div>
                   </div>
                 </div>
 
                 <div className="px-6 py-3 rounded-2xl border border-sky-200 bg-sky-50/30 grid grid-cols-12 items-center gap-2">
-                  <div className="col-span-7 sm:col-span-8 text-xs sm:text-sm font-bold text-sky-900">
+                  <div className="col-span-6 sm:col-span-8 text-xs sm:text-sm font-bold text-sky-900">
                     3.2 การเข้าร่วมกิจกรรมของสำนักฯ
                   </div>
                   <div className="col-span-2 sm:col-span-1 text-center">
                     <span className="inline-block w-full py-1 rounded-lg bg-sky-100 text-sky-800 font-mono text-xs font-bold">8%</span>
                   </div>
-                  <div className="col-span-2">
+                  <div className="col-span-2 sm:col-span-1">
                     <input
                       type="number"
                       disabled={isReadOnly}
                       value={draft.tor.cat3_2_score}
-                      onChange={(e) => {
-                        setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_2_score: Number(e.target.value) } }));
-                        setIsDirty(true);
-                      }}
+                      placeholder="-"
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) =>
+                        handleNumberInputChange(e.target.value, (v) => {
+                          setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_2_score: v } }));
+                          setIsDirty(true);
+                        })
+                      }
                       className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold"
                     />
                   </div>
-                  <div className="col-span-1 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 pr-2">
-                    {scores.cat3_2_weighted.toFixed(2)}
+                  <div className="col-span-2 flex items-center justify-end gap-1 font-mono text-xs sm:text-sm font-bold text-slate-900">
+                    <span>{scores.cat3_2_weighted.toFixed(2)}</span>
+                    <span className="w-5 shrink-0"></span>
                   </div>
                 </div>
               </div>
@@ -2360,6 +2448,7 @@
                                   max="5"
                                   disabled={isReadOnly}
                                   value={curLevel}
+                                  onFocus={(e) => e.target.select()}
                                   onChange={(e) => updateCompLevel(item.key, e.target.value)}
                                   title="ระดับสมรรถนะบุคคล (1.00 - 5.00)"
                                   className="w-20 h-10 px-2 rounded-xl border border-slate-300 text-center font-mono text-xs sm:text-sm font-bold text-sky-800 bg-slate-50/60 focus:bg-white focus:border-sky-500 outline-none"
