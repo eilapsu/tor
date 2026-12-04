@@ -1450,6 +1450,9 @@
         isDivisionHeadOnly && currentUser.divisionId ? currentUser.divisionId : 'ALL'
       );
       const [searchQuery, setSearchQuery] = useState('');
+      const [compareYears, setCompareYears] = useState([]);
+      const [compareMenuOpen, setCompareMenuOpen] = useState(false);
+      const compareMenuRef = useRef(null);
       const [dashSortConfig, setDashSortConfig] = useState({ key: 'totalNet100', direction: 'desc' });
       const [dashPageSize, setDashPageSize] = useState(20);
       const [dashPage, setDashPage] = useState(1);
@@ -1462,14 +1465,49 @@
       };
 
       useEffect(() => {
+        if (!compareMenuOpen) return;
+        const handleOutside = (e) => {
+          if (compareMenuRef.current && !compareMenuRef.current.contains(e.target)) {
+            setCompareMenuOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+      }, [compareMenuOpen]);
+
+      useEffect(() => {
         if (isDivisionHeadOnly && currentUser.divisionId) {
           setSelectedDivFilter(currentUser.divisionId);
         }
       }, [currentUser]);
 
+      // เอาปีหลักออกจากรายการปีเปรียบเทียบย้อนหลังอัตโนมัติ และเรียงปีเปรียบเทียบจากใหม่ไปเก่า
+      const availableCompareYears = useMemo(() => {
+        return [...cycles]
+          .map((c) => Number(c.yearBE))
+          .filter((yr) => yr !== Number(selectedYear))
+          .sort((a, b) => b - a);
+      }, [cycles, selectedYear]);
+
+      const activeCompareYears = useMemo(() => {
+        return compareYears
+          .map((yr) => Number(yr))
+          .filter((yr) => availableCompareYears.includes(yr))
+          .sort((a, b) => b - a);
+      }, [compareYears, availableCompareYears]);
+
+      const primaryDiffTargetYear = activeCompareYears.length > 0 ? activeCompareYears[0] : null;
+
+      const toggleCompareYear = (yr) => {
+        const numYr = Number(yr);
+        setCompareYears((prev) =>
+          prev.includes(numYr) ? prev.filter((x) => x !== numYr) : [...prev, numYr]
+        );
+      };
+
       useEffect(() => {
         setDashPage(1);
-      }, [selectedYear, selectedDivFilter, searchQuery]);
+      }, [selectedYear, selectedDivFilter, searchQuery, activeCompareYears.length]);
 
       const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
 
@@ -1513,12 +1551,26 @@
             const effStatus = getEffectiveStaffStatus(s, selectedYear);
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
             const divName = divisions.find((d) => d.id === effectiveDivId)?.name || '-';
+
+            const compareScoresByYear = {};
+            activeCompareYears.forEach((yr) => {
+              const cRec = evaluations[`${yr}_${s.id}`];
+              compareScoresByYear[yr] = cRec ? calculateScores(cRec) : null;
+            });
+
+            const diffScore =
+              scores && primaryDiffTargetYear && compareScoresByYear[primaryDiffTargetYear]
+                ? scores.totalNet100 - compareScoresByYear[primaryDiffTargetYear].totalNet100
+                : null;
+
             return {
               ...s,
               divName,
               evalRec,
               scores,
               effStatus,
+              compareScoresByYear,
+              diffScore,
             };
           });
 
@@ -1537,6 +1589,23 @@
             if (!a.scores && b.scores) return 1;
             return a.code.localeCompare(b.code);
           }
+          if (k.startsWith('compare_')) {
+            const yr = Number(k.replace('compare_', ''));
+            const sA = a.compareScoresByYear?.[yr]?.totalNet100;
+            const sB = b.compareScoresByYear?.[yr]?.totalNet100;
+            if (sA !== undefined && sA !== null && sB !== undefined && sB !== null) {
+              return (sA - sB) * dir;
+            }
+            if (sA !== undefined && sA !== null) return -1;
+            if (sB !== undefined && sB !== null) return 1;
+            return a.code.localeCompare(b.code);
+          }
+          if (k === 'diffScore') {
+            if (a.diffScore !== null && b.diffScore !== null) return (a.diffScore - b.diffScore) * dir;
+            if (a.diffScore !== null) return -1;
+            if (b.diffScore !== null) return 1;
+            return a.code.localeCompare(b.code);
+          }
           if (k === 'grade') {
             const labelA = a.scores ? a.scores.gradeLabel : a.effStatus.isPendingRetirement ? 'รอเกษียณ' : 'ยังไม่กรอกคะแนน';
             const labelB = b.scores ? b.scores.gradeLabel : b.effStatus.isPendingRetirement ? 'รอเกษียณ' : 'ยังไม่กรอกคะแนน';
@@ -1547,7 +1616,7 @@
           if (!a.scores && b.scores) return 1;
           return a.code.localeCompare(b.code);
         });
-      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, divisions, currentCycle, dashSortConfig]);
+      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, divisions, currentCycle, dashSortConfig, activeCompareYears, primaryDiffTargetYear]);
 
       const paginatedDashStaff = useMemo(() => {
         const start = (dashPage - 1) * dashPageSize;
@@ -1570,7 +1639,19 @@
       }, [visibleStaffWithScores]);
 
       const handleExportExcel = () => {
-        const headers = ['ลำดับ', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'ตำแหน่ง', 'หน่วยงาน', 'TOR (80)', 'COM (20)', 'SUM (100)', 'ระดับ'];
+        const headers = [
+          'ลำดับ',
+          'ชื่อ-นามสกุล',
+          'ชื่อเล่น',
+          'ตำแหน่ง',
+          'หน่วยงาน',
+          'TOR (80)',
+          'COM (20)',
+          `SUM ${selectedYear}`,
+          ...activeCompareYears.map((yr) => `SUM ${yr}`),
+          ...(primaryDiffTargetYear ? [`ส่วนต่าง (เทียบ ${primaryDiffTargetYear})`] : []),
+          'ระดับ',
+        ];
         const rows = visibleStaffWithScores.map((item, idx) => [
           idx + 1,
           item.name,
@@ -1580,6 +1661,13 @@
           item.scores ? item.scores.torNet80.toFixed(2) : '-',
           item.scores ? item.scores.compNet20.toFixed(2) : '-',
           item.scores ? item.scores.totalNet100.toFixed(2) : '-',
+          ...activeCompareYears.map((yr) => {
+            const cs = item.compareScoresByYear?.[yr];
+            return cs ? cs.totalNet100.toFixed(2) : '-';
+          }),
+          ...(primaryDiffTargetYear
+            ? [item.diffScore !== null ? `${item.diffScore >= 0 ? '+' : ''}${item.diffScore.toFixed(2)}` : '-']
+            : []),
           item.scores ? item.scores.gradeLabel : (item.effStatus.isPendingRetirement ? 'รอเกษียณ' : 'ยังไม่กรอกคะแนน'),
         ]);
         const csvContent = '\uFEFF' + [headers, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -1598,6 +1686,7 @@
           : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
 
       const progressPct = stats.total > 0 ? Math.round((stats.evaluated / Math.max(1, stats.total - stats.pendingRetireCount)) * 100) : 0;
+      const totalTableCols = 8 + activeCompareYears.length + (primaryDiffTargetYear ? 1 : 0);
 
       return (
         <div className="space-y-5 print-container">
@@ -1628,7 +1717,75 @@
               </div>
             </div>
 
-            <div className="no-print flex items-center gap-2">
+            <div className="no-print flex items-center gap-2 flex-wrap">
+              {/* ปุ่มเลือกเปรียบเทียบผลรวม (SUM) ย้อนหลัง */}
+              <div ref={compareMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setCompareMenuOpen((o) => !o)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition ${
+                    activeCompareYears.length > 0
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon name="chart" className="w-4 h-4" />
+                  <span>
+                    {activeCompareYears.length > 0
+                      ? `เทียบ SUM (${activeCompareYears.join(', ')})`
+                      : 'เทียบคะแนนย้อนหลัง'}
+                  </span>
+                  <Icon name={compareMenuOpen ? 'chevronUp' : 'chevronDown'} className="w-3.5 h-3.5 opacity-70" />
+                </button>
+
+                {compareMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-2.5 z-50 text-left">
+                    <div className="px-2 py-1 flex items-center justify-between border-b border-slate-100 pb-2 mb-1.5">
+                      <span className="text-xs font-bold text-slate-700">เลือกปีที่เทียบ SUM</span>
+                      {activeCompareYears.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setCompareYears([])}
+                          className="text-[11px] font-bold text-rose-600 hover:underline"
+                        >
+                          ล้างทั้งหมด
+                        </button>
+                      )}
+                    </div>
+                    {availableCompareYears.length === 0 ? (
+                      <div className="px-2 py-3 text-xs text-slate-400 text-center">
+                        ไม่มีปีอื่นให้เปรียบเทียบ
+                      </div>
+                    ) : (
+                      <div className="space-y-1 max-h-56 overflow-y-auto">
+                        {availableCompareYears.map((yr) => {
+                          const checked = activeCompareYears.includes(yr);
+                          return (
+                            <label
+                              key={yr}
+                              className={`flex items-center justify-between px-3 py-2 rounded-xl cursor-pointer text-xs font-bold transition ${
+                                checked ? 'bg-indigo-50 text-indigo-800' : 'hover:bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleCompareYear(yr)}
+                                  className="w-4 h-4 rounded text-indigo-600 border-slate-300"
+                                />
+                                <span>ปี {yr}</span>
+                              </div>
+                              <span className="font-mono text-[11px] text-slate-400">SUM {yr}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={handleExportExcel}
@@ -1724,7 +1881,7 @@
             </div>
           </div>
 
-          {/* SUMMARY TABLE */}
+          {/* SUMMARY TABLE (แบบ B: กลุ่มคะแนนปีหลักอยู่ติดกัน คั่นด้วยเส้นแบ่งแนวตั้ง แล้วตามด้วยปีเปรียบเทียบย้อนหลัง) */}
           <div className="bg-white rounded-3xl shadow-xs border border-slate-200 print:rounded-2xl print:border-slate-300 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -1735,7 +1892,37 @@
                     <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
                     <SortableTh label="TOR (80)" sortKey="torNet80" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
                     <SortableTh label="COM (20)" sortKey="compNet20" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
-                    <SortableTh label="SUM (100)" sortKey="totalNet100" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
+                    <SortableTh
+                      label={`SUM ${selectedYear}`}
+                      sortKey="totalNet100"
+                      sortConfig={dashSortConfig}
+                      onSort={toggleDashSort}
+                      align="right"
+                      className={`font-mono bg-sky-50/60 text-sky-900 ${
+                        activeCompareYears.length > 0 ? 'border-r-2 border-slate-300' : ''
+                      }`}
+                    />
+                    {activeCompareYears.map((yr) => (
+                      <SortableTh
+                        key={yr}
+                        label={`SUM ${yr}`}
+                        sortKey={`compare_${yr}`}
+                        sortConfig={dashSortConfig}
+                        onSort={toggleDashSort}
+                        align="right"
+                        className="font-mono text-slate-600"
+                      />
+                    ))}
+                    {primaryDiffTargetYear && (
+                      <SortableTh
+                        label={`ส่วนต่าง (เทียบ ${primaryDiffTargetYear})`}
+                        sortKey="diffScore"
+                        sortConfig={dashSortConfig}
+                        onSort={toggleDashSort}
+                        align="right"
+                        className="font-mono"
+                      />
+                    )}
                     <SortableTh label="ระดับ" sortKey="grade" sortConfig={dashSortConfig} onSort={toggleDashSort} align="center" />
                     <th className="no-print py-3 px-4 text-center">จัดการ</th>
                   </tr>
@@ -1743,7 +1930,7 @@
                 <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                   {visibleStaffWithScores.length === 0 ? (
                     <tr>
-                      <td colSpan="8" className="py-10 text-center text-slate-400 font-semibold">
+                      <td colSpan={totalTableCols} className="py-10 text-center text-slate-400 font-semibold">
                         ไม่พบรายชื่อบุคลากรในเงื่อนไขที่เลือก
                       </td>
                     </tr>
@@ -1768,9 +1955,34 @@
                           <td className="py-3 px-4 text-right font-mono font-semibold text-slate-800">
                             {item.scores ? item.scores.compNet20.toFixed(2) : '-'}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-indigo-700">
+                          <td
+                            className={`py-3 px-4 text-right font-mono font-bold text-indigo-700 bg-sky-50/35 ${
+                              activeCompareYears.length > 0 ? 'border-r-2 border-slate-200' : ''
+                            }`}
+                          >
                             {item.scores ? item.scores.totalNet100.toFixed(2) : '-'}
                           </td>
+                          {activeCompareYears.map((yr) => {
+                            const cs = item.compareScoresByYear?.[yr];
+                            return (
+                              <td key={yr} className="py-3 px-4 text-right font-mono font-medium text-slate-600">
+                                {cs ? cs.totalNet100.toFixed(2) : '-'}
+                              </td>
+                            );
+                          })}
+                          {primaryDiffTargetYear && (
+                            <td className="py-3 px-4 text-right font-mono font-bold">
+                              {item.diffScore === null ? (
+                                <span className="text-slate-400">-</span>
+                              ) : item.diffScore > 0 ? (
+                                <span className="text-emerald-600">▲ +{item.diffScore.toFixed(2)}</span>
+                              ) : item.diffScore < 0 ? (
+                                <span className="text-rose-600">▼ {item.diffScore.toFixed(2)}</span>
+                              ) : (
+                                <span className="text-slate-500">0.00</span>
+                              )}
+                            </td>
+                          )}
                           <td className="py-3 px-4 text-center">
                             {item.scores ? (
                               <span className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold border ${item.scores.gradeBadge}`}>
