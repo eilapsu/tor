@@ -1270,7 +1270,7 @@
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@university.ac.th"
+                    placeholder="@psu.ac.th"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
                   />
                 </div>
@@ -2998,46 +2998,45 @@
                 <Icon name="cog" className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900">ตั้งค่าระบบหลังบ้าน (Admin Control Panel)</h2>
-                <p className="text-sm text-slate-500 mt-0.5">จัดการรายชื่อหน่วยงาน บุคลากร ผู้บริหารสำนักฯ กำหนดสิทธิ์ผู้ใช้งาน และรอบการประเมิน</p>
+                <h2 className="text-xl font-bold text-slate-900">ตั้งค่าระบบ</h2>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-slate-100">
+            <div className="flex flex-wrap md:flex-nowrap items-center gap-2 mt-5 pt-4 border-t border-slate-100 overflow-x-auto">
               <button
                 onClick={() => setActiveTab('STAFF')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'STAFF' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition ${activeTab === 'STAFF' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                <Icon name="users" className="w-4 h-4" />
-                <span>บุคลากรแต่ละหน่วยงาน ({staffList.length})</span>
+                <Icon name="users" className="w-4 h-4 shrink-0" />
+                <span>บุคลากร ({staffList.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('EXECUTIVES')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'EXECUTIVES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition ${activeTab === 'EXECUTIVES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                <Icon name="badge" className="w-4 h-4" />
-                <span>ผู้บริหารสำนักฯ ({executives.length})</span>
+                <Icon name="badge" className="w-4 h-4 shrink-0" />
+                <span>ผู้บริหาร ({executives.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('DIVISIONS')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'DIVISIONS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition ${activeTab === 'DIVISIONS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                <Icon name="building" className="w-4 h-4" />
-                <span>จัดการชื่อหน่วยงาน ({divisions.length})</span>
+                <Icon name="building" className="w-4 h-4 shrink-0" />
+                <span>ชื่อหน่วยงาน ({divisions.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('HEADS_USERS')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'HEADS_USERS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition ${activeTab === 'HEADS_USERS' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                <Icon name="key" className="w-4 h-4" />
-                <span>ตั้งค่าสิทธิ์ผู้ใช้ ({groupedUsers.length})</span>
+                <Icon name="key" className="w-4 h-4 shrink-0" />
+                <span>ตั้งค่าสิทธิ์ ({groupedUsers.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('CYCLES')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${activeTab === 'CYCLES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition ${activeTab === 'CYCLES' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
               >
-                <Icon name="calendar" className="w-4 h-4" />
-                <span>รอบปีประเมิน</span>
+                <Icon name="calendar" className="w-4 h-4 shrink-0" />
+                <span>รอบประเมิน</span>
               </button>
             </div>
           </div>
@@ -3066,14 +3065,14 @@
                     <input type="text" placeholder="เช่น นักวิชาการศึกษา" value={newStaffPos} onChange={(e) => setNewStaffPos(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">สังกัดหน่วยงาน *</label>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">หน่วยงาน *</label>
                     <select value={newStaffDiv} onChange={(e) => setNewStaffDiv(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
                       {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">อีเมลองค์กร (Email)</label>
-                    <input type="email" placeholder="เช่น nara.k@psu.ac.th" value={newStaffEmail} onChange={(e) => setNewStaffEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                    <input type="email" placeholder="@psu.ac.th" value={newStaffEmail} onChange={(e) => setNewStaffEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
                   </div>
                 </div>
               </form>
@@ -3083,9 +3082,6 @@
                   <div>
                     <span className="text-xs font-bold text-slate-700">
                       รายชื่อบุคลากรทั้งหมด ({filteredAndSortedStaff.length} คน)
-                    </span>
-                    <span className="text-xs text-slate-500 ml-2 hidden sm:inline">
-                      — เรียงตามตัวอักษรชื่อ (คลิกที่หัวตารางเพื่อสลับการเรียงลำดับ)
                     </span>
                   </div>
 
@@ -3216,7 +3212,6 @@
                         </div>
                         <div>
                           <h4 className="text-sm font-bold text-slate-900">แก้ไขข้อมูลบุคลากร</h4>
-                          <p className="text-[11px] text-slate-500">ปรับปรุงข้อมูลส่วนตัว สังกัดหน่วยงาน และอีเมลองค์กร</p>
                         </div>
                       </div>
                       <button
@@ -3262,7 +3257,7 @@
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">สังกัดหน่วยงาน *</label>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">หน่วยงาน *</label>
                         <select
                           value={editStaffForm.divisionId}
                           onChange={(e) => setEditStaffForm({ ...editStaffForm, divisionId: e.target.value })}
@@ -3276,14 +3271,11 @@
                         <label className="block text-xs font-semibold text-slate-700 mb-1">อีเมลองค์กร (Email)</label>
                         <input
                           type="email"
-                          placeholder="name@university.ac.th"
+                          placeholder="@psu.ac.th"
                           value={editStaffForm.email}
                           onChange={(e) => setEditStaffForm({ ...editStaffForm, email: e.target.value })}
                           className="w-full px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50/30 text-xs font-mono text-slate-900 focus:ring-2 focus:ring-sky-500 outline-none"
                         />
-                        <p className="text-[11px] text-slate-400 mt-1">
-                          ใช้สำหรับดึงอีเมลอัตโนมัติเมื่อกำหนดสิทธิ์เข้าใช้งานในแท็บ "ตั้งค่าสิทธิ์ผู้ใช้"
-                        </p>
                       </div>
                     </div>
 
@@ -3315,9 +3307,6 @@
               <form onSubmit={handleAddExecutive} className="lg:col-span-5 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-4 h-fit">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">+ เพิ่มรายชื่อผู้บริหารสำนักฯ</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    เก็บฐานรายชื่อ ผอ. / รอง ผอ. / ผู้ช่วย ผอ. พร้อมอีเมลองค์กร
-                  </p>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล (พร้อมคำนำหน้า/ตำแหน่งวิชาการ) *</label>
@@ -3361,7 +3350,7 @@
                   <label className="block text-xs font-semibold text-slate-600 mb-1">อีเมลองค์กร (Email)</label>
                   <input
                     type="email"
-                    placeholder="เช่น director@university.ac.th"
+                    placeholder="@psu.ac.th"
                     value={newExecEmail}
                     onChange={(e) => setNewExecEmail(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono"
@@ -3375,7 +3364,6 @@
               <div className="lg:col-span-7 bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-slate-900">รายชื่อผู้บริหารสำนักฯ ({executives.length} ท่าน)</h3>
-                  <span className="text-xs text-slate-400">สามารถดึงไปสร้างบัญชี Login ได้ที่แท็บ "ตั้งค่าสิทธิ์ผู้ใช้"</span>
                 </div>
 
                 {executives.length === 0 ? (
@@ -3418,7 +3406,7 @@
                                   type="email"
                                   value={editExecForm.email}
                                   onChange={(e) => setEditExecForm({ ...editExecForm, email: e.target.value })}
-                                  placeholder="name@university.ac.th"
+                                  placeholder="@psu.ac.th"
                                   className="w-full px-3 py-1.5 rounded-lg border border-sky-400 text-xs font-mono bg-white"
                                 />
                               </div>
@@ -3675,7 +3663,7 @@
 
                           {checked && opt.key === 'DIVISION_HEAD' && (
                             <div className="mt-2 pt-2 border-t border-sky-200/80 pl-6">
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">สังกัดหน่วยงานที่ดูแล:</label>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">หน่วยงานที่ดูแล:</label>
                               <select
                                 value={newUserDiv}
                                 onChange={(e) => setNewUserDiv(e.target.value)}
@@ -3721,7 +3709,7 @@
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">อีเมลสำหรับ Login *</label>
-                  <input type="email" required placeholder="name@university.ac.th" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  <input type="email" required placeholder="@psu.ac.th" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
                 </div>
 
                 <div>
@@ -4003,7 +3991,6 @@
                     </div>
                     <div>
                       <h3 className="text-base font-bold text-slate-900">จัดการรอบปีการประเมิน (1 มิ.ย. – 31 พ.ค.)</h3>
-                      <p className="text-xs text-slate-500">เรียงลำดับจากรอบปีปัจจุบันล่าสุดลงไปเก่าสุด</p>
                     </div>
                   </div>
                   <form onSubmit={handleCreateCycle} className="flex flex-wrap items-center gap-2">
