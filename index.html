@@ -1361,6 +1361,8 @@
       );
       const [searchQuery, setSearchQuery] = useState('');
       const [dashSortConfig, setDashSortConfig] = useState({ key: 'totalNet100', direction: 'desc' });
+      const [dashPageSize, setDashPageSize] = useState(20);
+      const [dashPage, setDashPage] = useState(1);
 
       const toggleDashSort = (key) => {
         setDashSortConfig((prev) => ({
@@ -1374,6 +1376,10 @@
           setSelectedDivFilter(currentUser.divisionId);
         }
       }, [currentUser]);
+
+      useEffect(() => {
+        setDashPage(1);
+      }, [selectedYear, selectedDivFilter, searchQuery]);
 
       const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
 
@@ -1432,23 +1438,35 @@
           if (k === 'name') {
             return a.name.localeCompare(b.name, 'th') * dir;
           }
-          if (k === 'divName') {
+          if (k === 'division') {
             return a.divName.localeCompare(b.divName, 'th') * dir;
           }
-          if (k === 'torNet80' || k === 'compNet20' || k === 'totalNet100' || k === 'grade') {
-            const valA = a.scores ? a.scores[k === 'grade' ? 'totalNet100' : k] : null;
-            const valB = b.scores ? b.scores[k === 'grade' ? 'totalNet100' : k] : null;
-            if (valA !== null && valB !== null) return (valA - valB) * dir;
-            if (valA !== null && valB === null) return -1;
-            if (valA === null && valB !== null) return 1;
+          if (k === 'torNet80' || k === 'compNet20' || k === 'totalNet100') {
+            if (a.scores && b.scores) return (a.scores[k] - b.scores[k]) * dir;
+            if (a.scores && !b.scores) return -1;
+            if (!a.scores && b.scores) return 1;
             return a.code.localeCompare(b.code);
           }
-          if (a.scores && b.scores) return (b.scores.totalNet100 - a.scores.totalNet100);
+          if (k === 'grade') {
+            const labelA = a.scores ? a.scores.gradeLabel : a.effStatus.isPendingRetirement ? 'รอเกษียณ' : 'ยังไม่กรอกคะแนน';
+            const labelB = b.scores ? b.scores.gradeLabel : b.effStatus.isPendingRetirement ? 'รอเกษียณ' : 'ยังไม่กรอกคะแนน';
+            return labelA.localeCompare(labelB, 'th') * dir;
+          }
+          if (a.scores && b.scores) return b.scores.totalNet100 - a.scores.totalNet100;
           if (a.scores && !b.scores) return -1;
           if (!a.scores && b.scores) return 1;
           return a.code.localeCompare(b.code);
         });
       }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, divisions, currentCycle, dashSortConfig]);
+
+      const paginatedDashStaff = useMemo(() => {
+        const start = (dashPage - 1) * dashPageSize;
+        return visibleStaffWithScores.slice(start, start + dashPageSize);
+      }, [visibleStaffWithScores, dashPage, dashPageSize]);
+
+      const dashTotalPages = Math.max(1, Math.ceil(visibleStaffWithScores.length / dashPageSize));
+      const dashStartItem = visibleStaffWithScores.length === 0 ? 0 : (dashPage - 1) * dashPageSize + 1;
+      const dashEndItem = Math.min(visibleStaffWithScores.length, dashPage * dashPageSize);
 
       const stats = useMemo(() => {
         const total = visibleStaffWithScores.length;
@@ -1625,7 +1643,7 @@
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
                     <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
                     <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={dashSortConfig} onSort={toggleDashSort} />
-                    <SortableTh label="หน่วยงาน" sortKey="divName" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
+                    <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
                     <SortableTh label="TOR (80)" sortKey="torNet80" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
                     <SortableTh label="COM (20)" sortKey="compNet20" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
                     <SortableTh label="SUM (100)" sortKey="totalNet100" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
@@ -1641,11 +1659,12 @@
                       </td>
                     </tr>
                   ) : (
-                    visibleStaffWithScores.map((item, idx) => {
+                    paginatedDashStaff.map((item, idx) => {
                       const isPendingRetire = item.effStatus.isPendingRetirement;
+                      const rowNumber = (dashPage - 1) * dashPageSize + idx + 1;
                       return (
                         <tr key={item.id} className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 text-center text-slate-500 font-mono">{idx + 1}</td>
+                          <td className="py-3 px-4 text-center text-slate-500 font-mono">{rowNumber}</td>
                           <td className="py-3 px-4">
                             <div className="font-bold text-slate-900">
                               {item.name}{' '}
@@ -1699,601 +1718,44 @@
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-      );
-    }
 
-    // ============================================================================
-    // EVALUATION WORKSPACE (TOR TOP + COMPETENCY BOTTOM)
-    // ============================================================================
-    function EvaluationWorkspace({
-      currentUser, divisions, staffList, cycles, selectedYear, setSelectedYear,
-      selectedStaffId, setSelectedStaffId, evaluations, onSaveEvaluation, onBack
-    }) {
-      const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
-      const isReadOnly = !currentUser.canEditScore || Boolean(currentCycle?.isLocked);
-
-      const accessibleStaff = useMemo(() => {
-        return staffList.filter((s) => {
-          if (currentUser.role === 'DIVISION_HEAD' && currentUser.divisionId) {
-            return s.divisionId === currentUser.divisionId;
-          }
-          return true;
-        });
-      }, [staffList, currentUser]);
-
-      const activeStaff = accessibleStaff.find((s) => s.id === selectedStaffId) || accessibleStaff[0];
-      const activeDivName = divisions.find((d) => d.id === activeStaff?.divisionId)?.name || '';
-
-      const recordKey = `${selectedYear}_${activeStaff?.id}`;
-      const prevRecordKey = `${Number(selectedYear) - 1}_${activeStaff?.id}`;
-
-      const [draft, setDraft] = useState(() => {
-        return evaluations[recordKey] ? JSON.parse(JSON.stringify(evaluations[recordKey])) : createDefaultEvaluation();
-      });
-      const [isDirty, setIsDirty] = useState(false);
-
-      useEffect(() => {
-        const existing = evaluations[recordKey];
-        setDraft(existing ? JSON.parse(JSON.stringify(existing)) : createDefaultEvaluation());
-        setIsDirty(false);
-      }, [recordKey, evaluations]);
-
-      const scores = useMemo(() => calculateScores(draft), [draft]);
-      const prevScores = useMemo(() => {
-        const prevRec = evaluations[prevRecordKey];
-        return prevRec ? calculateScores(prevRec) : null;
-      }, [evaluations, prevRecordKey]);
-
-      const diffFromPrev = prevScores && scores ? scores.totalNet100 - prevScores.totalNet100 : null;
-
-      const updateTorCatItem = (catKey, itemId, field, value) => {
-        if (isReadOnly) return;
-        setDraft((prev) => ({
-          ...prev,
-          tor: {
-            ...prev.tor,
-            [catKey]: prev.tor[catKey].map((it) => (it.id === itemId ? { ...it, [field]: value } : it)),
-          },
-        }));
-        setIsDirty(true);
-      };
-
-      const addTorCatItem = (catKey) => {
-        if (isReadOnly) return;
-        const labelPrefix = catKey === 'cat1' ? 'ผลงานประจำ' : 'ผลงานเชิงพัฒนา';
-        const nextIdx = (draft.tor[catKey]?.length || 0) + 1;
-        setDraft((prev) => ({
-          ...prev,
-          tor: {
-            ...prev.tor,
-            [catKey]: [
-              ...prev.tor[catKey],
-              { id: `${catKey}-${Date.now()}`, name: `${labelPrefix} ${nextIdx}`, weight: 10, score: 90 },
-            ],
-          },
-        }));
-        setIsDirty(true);
-      };
-
-      const removeTorCatItem = (catKey, itemId) => {
-        if (isReadOnly || draft.tor[catKey].length <= 1) return;
-        setDraft((prev) => ({
-          ...prev,
-          tor: {
-            ...prev.tor,
-            [catKey]: prev.tor[catKey].filter((it) => it.id !== itemId),
-          },
-        }));
-        setIsDirty(true);
-      };
-
-      const updateCompLevel = (key, rawVal) => {
-        if (isReadOnly) return;
-        let num = Number(rawVal);
-        if (isNaN(num)) num = 0;
-        if (num < 0) num = 0;
-        if (num > 5) num = 5;
-        setDraft((prev) => ({
-          ...prev,
-          competency: {
-            ...prev.competency,
-            [key]: num,
-          },
-        }));
-        setIsDirty(true);
-      };
-
-      const handleResetCompToExpected = () => {
-        if (isReadOnly) return;
-        const nextComp = {};
-        ALL_COMP_KEYS.forEach((k) => { nextComp[k] = 3; });
-        setDraft((prev) => ({ ...prev, competency: nextComp }));
-        setIsDirty(true);
-      };
-
-      const handleSaveClick = async () => {
-        if (isReadOnly || !activeStaff) return;
-        await onSaveEvaluation(selectedYear, activeStaff.id, draft);
-        setIsDirty(false);
-      };
-
-      if (!activeStaff) return null;
-
-      return (
-        <div className="space-y-5 pb-28">
-          {/* STAFF & CYCLE BAR */}
-          <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 flex-wrap">
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition"
-              >
-                <Icon name="arrowLeft" className="w-4 h-4" />
-                <span>กลับหน้าภาพรวม</span>
-              </button>
-
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-base sm:text-lg font-bold text-slate-900">
-                    {activeStaff.name}{' '}
-                    {activeStaff.nickname && <span className="text-sky-600">({activeStaff.nickname})</span>}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-xs font-bold">
-                    {activeDivName}
-                  </span>
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5">{activeStaff.position}</div>
+            {/* DASHBOARD PAGINATION BAR (ซ่อนตอนสั่งพิมพ์เพื่อให้พิมพ์ครบทุกรายการ) */}
+            <div className="no-print px-4 py-3 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <span>แสดง</span>
+                <select
+                  value={dashPageSize}
+                  onChange={(e) => {
+                    setDashPageSize(Number(e.target.value));
+                    setDashPage(1);
+                  }}
+                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold"
+                >
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+                <span>รายการ (จากทั้งหมด {visibleStaffWithScores.length} รายการ)</span>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <div className="w-32">
-                <SearchableCycleSelect
-                  cycles={cycles}
-                  value={selectedYear}
-                  onChange={(yr) => setSelectedYear(yr)}
-                  align="right"
-                />
-              </div>
-              <select
-                value={activeStaff.id}
-                onChange={(e) => setSelectedStaffId(e.target.value)}
-                className="h-10 px-3.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-900 outline-none"
-              >
-                {accessibleStaff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} {s.nickname ? `(${s.nickname})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* SECTION 1: TOR (FULL WIDTH TOP) */}
-          <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center justify-between">
-              <h2 className="text-base sm:text-lg font-bold">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h2>
-              <div className="font-mono text-xl sm:text-2xl font-bold">
-                {scores.torNet80.toFixed(2)} <span className="text-xs sm:text-sm font-normal text-sky-100">/ 80</span>
-              </div>
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-6">
-              {/* หมวด 1 */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-bold text-slate-800">
-                    หมวด 1: ผลงานประจำ (40% - 70%) —{' '}
-                    <span className={scores.cat1Weight >= 40 && scores.cat1Weight <= 70 ? 'text-emerald-600' : 'text-rose-600'}>
-                      รวม {scores.cat1Weight}%
-                    </span>
-                  </div>
-                  {!isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => addTorCatItem('cat1')}
-                      className="px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
-                    >
-                      + เพิ่มข้อ
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-12 gap-2 px-3 text-[11px] font-bold text-slate-400">
-                  <div className="col-span-7 sm:col-span-8 pl-8">รายการผลงาน</div>
-                  <div className="col-span-2 sm:col-span-1 text-center">น้ำหนัก%</div>
-                  <div className="col-span-2 text-center">คะแนน</div>
-                  <div className="col-span-1 text-right pr-2">ได้</div>
-                </div>
-
-                <div className="space-y-2">
-                  {draft.tor.cat1.map((item, idx) => {
-                    const earned = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
-                    return (
-                      <div key={item.id} className="p-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 grid grid-cols-12 items-center gap-2">
-                        <div className="col-span-7 sm:col-span-8 flex items-center gap-2.5">
-                          <span className="text-xs font-mono font-bold text-slate-400 w-7 text-center">1.{idx + 1}</span>
-                          <input
-                            type="text"
-                            disabled={isReadOnly}
-                            value={item.name}
-                            onChange={(e) => updateTorCatItem('cat1', item.id, 'name', e.target.value)}
-                            className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800"
-                          />
-                        </div>
-                        <div className="col-span-2 sm:col-span-1">
-                          <input
-                            type="number"
-                            disabled={isReadOnly}
-                            value={item.weight}
-                            onChange={(e) => updateTorCatItem('cat1', item.id, 'weight', Number(e.target.value))}
-                            className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-indigo-700"
-                          />
-                        </div>
-                        <div className="col-span-2">
-                          <input
-                            type="number"
-                            disabled={isReadOnly}
-                            value={item.score}
-                            onChange={(e) => updateTorCatItem('cat1', item.id, 'score', Number(e.target.value))}
-                            className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-slate-900"
-                          />
-                        </div>
-                        <div className="col-span-1 flex items-center justify-end gap-1.5 font-mono text-xs sm:text-sm font-bold text-slate-900">
-                          <span>{earned.toFixed(2)}</span>
-                          {!isReadOnly && draft.tor.cat1.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeTorCatItem('cat1', item.id)}
-                              className="text-rose-400 hover:text-rose-600 p-0.5"
-                            >
-                              <Icon name="xMark" className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* หมวด 2 */}
-              <div className="pt-4 border-t border-slate-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-bold text-slate-800">
-                    หมวด 2: ผลงานเชิงพัฒนา (10% - 40%) —{' '}
-                    <span className={scores.cat2Weight >= 10 && scores.cat2Weight <= 40 ? 'text-emerald-600' : 'text-rose-600'}>
-                      รวม {scores.cat2Weight}%
-                    </span>
-                  </div>
-                  {!isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={() => addTorCatItem('cat2')}
-                      className="px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
-                    >
-                      + เพิ่มข้อ
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  {draft.tor.cat2.map((item, idx) => {
-                    const earned = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
-                    return (
-                      <div key={item.id} className="p-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 grid grid-cols-12 items-center gap-2">
-                        <div className="col-span-7 sm:col-span-8 flex items-center gap-2.5">
-                          <span className="text-xs font-mono font-bold text-slate-400 w-7 text-center">2.{idx + 1}</span>
-                          <input
-                            type="text"
-                            disabled={isReadOnly}
-                            value={item.name}
-                            onChange={(e) => updateTorCatItem('cat2', item.id, 'name', e.target.value)}
-                            className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-800"
-                          />
-                        </div>
-                        <div className="col-span-2 sm:col-span-1">
-                          <input
-                            type="number"
-                            disabled={isReadOnly}
-                            value={item.weight}
-                            onChange={(e) => updateTorCatItem('cat2', item.id, 'weight', Number(e.target.value))}
-                            className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-indigo-700"
-                          />
-                        </div>
-                        <div className="col-span-2">
-                          <input
-                            type="number"
-                            disabled={isReadOnly}
-                            value={item.score}
-                            onChange={(e) => updateTorCatItem('cat2', item.id, 'score', Number(e.target.value))}
-                            className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold text-slate-900"
-                          />
-                        </div>
-                        <div className="col-span-1 flex items-center justify-end gap-1.5 font-mono text-xs sm:text-sm font-bold text-slate-900">
-                          <span>{earned.toFixed(2)}</span>
-                          {!isReadOnly && draft.tor.cat2.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeTorCatItem('cat2', item.id)}
-                              className="text-rose-400 hover:text-rose-600 p-0.5"
-                            >
-                              <Icon name="xMark" className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* หมวด 3 (จัดแนวคอลัมน์ตรงกันทุกแถว) */}
-              <div className="pt-4 border-t border-slate-100 space-y-3">
-                <div className="text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</div>
-
-                <div className="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/30 space-y-2.5">
-                  <div className="text-xs sm:text-sm font-bold text-sky-900">3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ</div>
-
-                  <div className="p-2.5 rounded-xl border border-slate-200 bg-white grid grid-cols-12 items-center gap-2">
-                    <div className="col-span-7 sm:col-span-8 text-xs sm:text-sm text-slate-700 pl-2">
-                      3.1.1 ผลงานตำแหน่งสูงขึ้น
-                    </div>
-                    <div className="col-span-2 sm:col-span-1 text-center">
-                      <span className="inline-block w-full py-1 rounded-lg bg-sky-50 text-sky-800 font-mono text-xs font-bold">10%</span>
-                    </div>
-                    <div className="col-span-2">
-                      <input
-                        type="number"
-                        disabled={isReadOnly}
-                        value={draft.tor.cat3_1_1_score}
-                        onChange={(e) => {
-                          setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_1_1_score: Number(e.target.value) } }));
-                          setIsDirty(true);
-                        }}
-                        className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold"
-                      />
-                    </div>
-                    <div className="col-span-1 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 pr-2">
-                      {scores.cat3_1_1_weighted.toFixed(2)}
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 rounded-xl border border-slate-200 bg-white grid grid-cols-12 items-center gap-2">
-                    <div className="col-span-7 sm:col-span-8 text-xs sm:text-sm text-slate-700 pl-2">
-                      3.1.2 การนำ AI มาใช้ปฏิบัติงาน
-                    </div>
-                    <div className="col-span-2 sm:col-span-1 text-center">
-                      <span className="inline-block w-full py-1 rounded-lg bg-sky-50 text-sky-800 font-mono text-xs font-bold">2%</span>
-                    </div>
-                    <div className="col-span-2">
-                      <input
-                        type="number"
-                        disabled={isReadOnly}
-                        value={draft.tor.cat3_1_2_score}
-                        onChange={(e) => {
-                          setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_1_2_score: Number(e.target.value) } }));
-                          setIsDirty(true);
-                        }}
-                        className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold"
-                      />
-                    </div>
-                    <div className="col-span-1 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 pr-2">
-                      {scores.cat3_1_2_weighted.toFixed(2)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3.2 จัด padding ให้ตรงแนวเดียวกับ 3.1.1 และ 3.1.2 */}
-                <div className="px-6 py-3 rounded-2xl border border-sky-200 bg-sky-50/30 grid grid-cols-12 items-center gap-2">
-                  <div className="col-span-7 sm:col-span-8 text-xs sm:text-sm font-bold text-sky-900">
-                    3.2 การเข้าร่วมกิจกรรมของสำนักฯ
-                  </div>
-                  <div className="col-span-2 sm:col-span-1 text-center">
-                    <span className="inline-block w-full py-1 rounded-lg bg-sky-100 text-sky-800 font-mono text-xs font-bold">8%</span>
-                  </div>
-                  <div className="col-span-2">
-                    <input
-                      type="number"
-                      disabled={isReadOnly}
-                      value={draft.tor.cat3_2_score}
-                      onChange={(e) => {
-                        setDraft((p) => ({ ...p, tor: { ...p.tor, cat3_2_score: Number(e.target.value) } }));
-                        setIsDirty(true);
-                      }}
-                      className="w-full py-1.5 rounded-xl border border-slate-300 bg-white text-center font-mono text-xs sm:text-sm font-bold"
-                    />
-                  </div>
-                  <div className="col-span-1 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 pr-2">
-                    {scores.cat3_2_weighted.toFixed(2)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION 2: COMPETENCY (FULL WIDTH BOTTOM) */}
-          <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-teal-600 to-sky-700 text-white flex items-center justify-between">
-              <h2 className="text-base sm:text-lg font-bold">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h2>
-              <div className="font-mono text-xl sm:text-2xl font-bold">
-                {scores.compNet20.toFixed(2)} <span className="text-xs sm:text-sm font-normal text-teal-100">/ 20</span>
-              </div>
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {!isReadOnly ? (
-                  <button
-                    type="button"
-                    onClick={handleResetCompToExpected}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-100 text-teal-800 text-xs font-bold transition"
-                  >
-                    <Icon name="check" className="w-3.5 h-3.5" />
-                    <span>ตั้งค่าเริ่มต้นตามค่าคาดหวัง (ระดับ 3)</span>
-                  </button>
-                ) : <div />}
-
-                <div className="text-xs sm:text-sm font-semibold text-slate-600">
-                  คะแนนดิบรวม:{' '}
-                  <span className="font-mono font-bold text-slate-900">{scores.compRawSum.toFixed(2)}</span> / 900
-                </div>
-              </div>
-
-              {COMPETENCY_GROUPS.map((grp) => {
-                const grpSum = grp.items.reduce((acc, it) => {
-                  const lvl = getStoredCompLevel(draft.competency?.[it.key]);
-                  return acc + levelToPercentScore(lvl);
-                }, 0);
-
-                return (
-                  <div key={grp.code} className={`rounded-2xl border ${grp.border} ${grp.bgSoft} overflow-hidden`}>
-                    <div className={`${grp.headerBg} px-4 py-2.5 text-white flex items-center justify-between gap-2`}>
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-6 h-6 rounded-lg bg-white text-slate-900 font-bold text-xs flex items-center justify-center">
-                          {grp.code}
-                        </span>
-                        <span className="text-xs sm:text-sm font-bold">{grp.title}</span>
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-black/20 font-mono text-xs font-bold">
-                        {grpSum.toFixed(2)} / {grp.maxRaw}
-                      </span>
-                    </div>
-
-                    <div className="p-3.5 space-y-2.5">
-                      {grp.items.map((item) => {
-                        const curLevel = getStoredCompLevel(draft.competency?.[item.key]);
-                        const pctScore = levelToPercentScore(curLevel);
-
-                        return (
-                          <div
-                            key={item.key}
-                            className="p-3 rounded-2xl bg-white border border-slate-200/80 flex flex-wrap items-center justify-between gap-3"
-                          >
-                            <div className="font-bold text-slate-900 text-xs sm:text-sm min-w-[200px] flex-1">
-                              {item.label}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                              {/* ปุ่มระดับ 1 - 5 */}
-                              <div className="flex items-center gap-1.5">
-                                {[1, 2, 3, 4, 5].map((lvl) => {
-                                  const isSelected = Math.abs(curLevel - lvl) < 0.001;
-                                  return (
-                                    <button
-                                      key={lvl}
-                                      type="button"
-                                      disabled={isReadOnly}
-                                      onClick={() => updateCompLevel(item.key, lvl)}
-                                      className={`w-10 h-10 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition ${
-                                        isSelected
-                                          ? 'bg-sky-600 border-sky-600 text-white shadow-xs'
-                                          : lvl === 3
-                                          ? 'bg-white border-teal-300 text-teal-800 hover:bg-teal-50'
-                                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                                      }`}
-                                    >
-                                      <span>{lvl}</span>
-                                      {lvl === 3 && (
-                                        <span className={`text-[8px] leading-none mt-0.5 ${isSelected ? 'text-sky-100' : 'text-teal-600'}`}>
-                                          คาดหวัง
-                                        </span>
-                                      )}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-
-                              {/* ช่องกรอกค่าระดับสมรรถนะบุคคล 1.00 - 5.00 */}
-                              <div className="pl-2 sm:pl-3 border-l border-slate-200 flex items-center gap-2.5">
-                                <input
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                  max="5"
-                                  disabled={isReadOnly}
-                                  value={curLevel}
-                                  onChange={(e) => updateCompLevel(item.key, e.target.value)}
-                                  title="ระดับสมรรถนะบุคคล (1.00 - 5.00)"
-                                  className="w-20 h-10 px-2 rounded-xl border border-slate-300 text-center font-mono text-xs sm:text-sm font-bold text-sky-800 bg-slate-50/60 focus:bg-white focus:border-sky-500 outline-none"
-                                />
-                                <div className="w-20 text-right">
-                                  <div className="font-mono text-xs sm:text-sm font-bold text-teal-700">
-                                    {pctScore.toFixed(2)}
-                                  </div>
-                                  <div className="text-[10px] text-slate-400">คะแนนร้อยละ</div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* STICKY BOTTOM SUMMARY & SAVE BAR */}
-          <div className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 sm:gap-5">
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400">TOR (80)</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-indigo-700">{scores.torNet80.toFixed(2)}</div>
-                </div>
-                <span className="text-slate-300 font-bold">+</span>
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400">COM (20)</div>
-                  <div className="font-mono text-base sm:text-lg font-bold text-teal-700">{scores.compNet20.toFixed(2)}</div>
-                </div>
-                <span className="text-slate-300 font-bold">=</span>
-                <div className="px-4 py-1.5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white">
-                  <div className="text-[10px] font-bold text-sky-100">SUM (100)</div>
-                  <div className="font-mono text-lg sm:text-xl font-bold leading-tight">{scores.totalNet100.toFixed(2)}</div>
-                </div>
-
-                <div className="hidden sm:flex items-center gap-2.5 pl-3 border-l border-slate-200">
-                  <div>
-                    <div className="text-[10px] font-bold text-slate-400">DIFF ({Number(selectedYear) - 1})</div>
-                    <div className="font-mono text-xs font-bold text-slate-600">
-                      {diffFromPrev === null ? '—' : `${diffFromPrev >= 0 ? '+' : ''}${diffFromPrev.toFixed(2)}`}
-                    </div>
-                  </div>
-                  <span className={`px-3 py-1 rounded-full text-xs font-bold border ${scores.gradeBadge}`}>
-                    {scores.gradeLabel}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {scores.totalWeight !== 100 && (
-                  <span className="px-3 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-                    น้ำหนัก TOR รวม {scores.totalWeight}% (ต้องเท่ากับ 100%)
-                  </span>
-                )}
-
-                {isDirty && !isReadOnly && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                    มีการแก้ไข ยังไม่ได้บันทึก
-                  </span>
-                )}
-
-                {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={handleSaveClick}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition"
-                  >
-                    <Icon name="check" className="w-4 h-4" />
-                    <span>บันทึกข้อมูล</span>
-                  </button>
-                )}
+              <div className="flex items-center gap-2">
+                <span className="mr-2">แสดงรายการที่ {dashStartItem}–{dashEndItem}</span>
+                <button
+                  type="button"
+                  disabled={dashPage <= 1}
+                  onClick={() => setDashPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-semibold hover:bg-slate-50 transition"
+                >
+                  ← ก่อนหน้า
+                </button>
+                <span className="font-bold text-slate-800 px-1">หน้า {dashPage} / {dashTotalPages}</span>
+                <button
+                  type="button"
+                  disabled={dashPage >= dashTotalPages}
+                  onClick={() => setDashPage((p) => Math.min(dashTotalPages, p + 1))}
+                  className="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-semibold hover:bg-slate-50 transition"
+                >
+                  ถัดไป →
+                </button>
               </div>
             </div>
           </div>
