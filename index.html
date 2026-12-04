@@ -2244,7 +2244,7 @@
       const [newStaffBirthDate, setNewStaffBirthDate] = useState('');
 
       const [editingStaffModal, setEditingStaffModal] = useState(null);
-      const [openStaffActionId, setOpenStaffActionId] = useState(null);
+      const [openStaffActionMenu, setOpenStaffActionMenu] = useState(null); // { staff, hasHistory, effIsActive, top, right, openUp }
       const [confirmStaffStatusModal, setConfirmStaffStatusModal] = useState(null);
       const [confirmDeleteStaffModal, setConfirmDeleteStaffModal] = useState(null);
 
@@ -2259,9 +2259,33 @@
       const [newUserPassword, setNewUserPassword] = useState('password123');
       const [showNewUserPw, setShowNewUserPw] = useState(false);
 
-      const [openUserActionEmail, setOpenUserActionEmail] = useState(null);
+      const [openUserActionMenu, setOpenUserActionMenu] = useState(null); // { grp, isPrimaryAdmin, top, right, openUp }
       const [editingUserGroup, setEditingUserGroup] = useState(null);
       const [confirmDeleteUserGrp, setConfirmDeleteUserGrp] = useState(null);
+
+      // ปิด Floating Action Dropdown เมื่อคลิกด้านนอกหรือเลื่อนหน้าจอ
+      useEffect(() => {
+        if (!openStaffActionMenu && !openUserActionMenu) return;
+        const handleOutsideClick = (e) => {
+          if (e.target.closest('[data-floating-action-menu]') || e.target.closest('[data-floating-action-trigger]')) {
+            return;
+          }
+          setOpenStaffActionMenu(null);
+          setOpenUserActionMenu(null);
+        };
+        const handleScrollOrResize = () => {
+          setOpenStaffActionMenu(null);
+          setOpenUserActionMenu(null);
+        };
+        document.addEventListener('mousedown', handleOutsideClick);
+        window.addEventListener('scroll', handleScrollOrResize, true);
+        window.addEventListener('resize', handleScrollOrResize);
+        return () => {
+          document.removeEventListener('mousedown', handleOutsideClick);
+          window.removeEventListener('scroll', handleScrollOrResize, true);
+          window.removeEventListener('resize', handleScrollOrResize);
+        };
+      }, [openStaffActionMenu, openUserActionMenu]);
 
       // Cycles
       const [newCycleYear, setNewCycleYear] = useState('');
@@ -2864,6 +2888,7 @@
                           const divName = divisions.find((d) => d.id === s.divisionId)?.name || '-';
                           const hasHistory = staffIdsWithHistory.has(s.id);
                           const rowNumber = (staffPage - 1) * staffPageSize + idx + 1;
+                          const isMenuOpen = openStaffActionMenu?.staff?.id === s.id;
 
                           return (
                             <tr key={s.id} className="hover:bg-slate-50/70 transition">
@@ -2881,76 +2906,31 @@
                                 </span>
                               </td>
                               <td className="py-3 px-4 text-center">
-                                <div className="relative inline-block text-left">
-                                  <button
-                                    type="button"
-                                    onClick={() => setOpenStaffActionId(openStaffActionId === s.id ? null : s.id)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
-                                  >
-                                    <span>จัดการ</span>
-                                    <Icon name="chevronDown" className="w-3.5 h-3.5 text-slate-400" />
-                                  </button>
-
-                                  {openStaffActionId === s.id && (
-                                    <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1 z-30 text-left overflow-hidden">
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenStaffActionId(null);
-                                          const parsedPos = parsePositionAndLevel(s.position, positions);
-                                          setEditingStaffModal({
-                                            id: s.id,
-                                            name: s.name,
-                                            nickname: s.nickname || '',
-                                            positionTitle: parsedPos.positionTitle,
-                                            positionLevel: parsedPos.positionLevel,
-                                            divisionId: s.divisionId,
-                                            email: s.email || '',
-                                            startYearBE: s.startYearBE || '',
-                                            endYearBE: s.endYearBE || '',
-                                            birthDate: s.birthDate || '',
-                                          });
-                                        }}
-                                        className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center gap-2 transition"
-                                      >
-                                        <Icon name="edit" className="w-3.5 h-3.5 text-sky-600" />
-                                        <span>แก้ไขข้อมูล</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenStaffActionId(null);
-                                          setConfirmStaffStatusModal({
-                                            id: s.id,
-                                            name: s.name,
-                                            targetIsActive: !eff.isActive,
-                                          });
-                                        }}
-                                        className={`w-full px-3.5 py-2 text-xs font-semibold flex items-center gap-2 transition ${
-                                          eff.isActive
-                                            ? 'text-amber-700 hover:bg-amber-50'
-                                            : 'text-emerald-700 hover:bg-emerald-50'
-                                        }`}
-                                      >
-                                        <Icon name={eff.isActive ? 'lockClosed' : 'check'} className="w-3.5 h-3.5" />
-                                        <span>{eff.isActive ? 'บันทึกพ้นสภาพ (ลาออก)' : 'คืนสถานะปฏิบัติงาน'}</span>
-                                      </button>
-                                      {!hasHistory && (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setOpenStaffActionId(null);
-                                            setConfirmDeleteStaffModal({ id: s.id, name: s.name });
-                                          }}
-                                          className="w-full px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100 transition"
-                                        >
-                                          <Icon name="trash" className="w-3.5 h-3.5" />
-                                          <span>ลบรายชื่อ</span>
-                                        </button>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
+                                <button
+                                  type="button"
+                                  data-floating-action-trigger="true"
+                                  onClick={(e) => {
+                                    if (isMenuOpen) {
+                                      setOpenStaffActionMenu(null);
+                                      return;
+                                    }
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const spaceBelow = window.innerHeight - rect.bottom;
+                                    const openUp = spaceBelow < 165;
+                                    setOpenStaffActionMenu({
+                                      staff: s,
+                                      hasHistory,
+                                      effIsActive: eff.isActive,
+                                      top: openUp ? rect.top - 6 : rect.bottom + 6,
+                                      right: Math.max(12, window.innerWidth - rect.right),
+                                      openUp,
+                                    });
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+                                >
+                                  <span>จัดการ</span>
+                                  <Icon name={isMenuOpen ? 'chevronUp' : 'chevronDown'} className="w-3.5 h-3.5 text-slate-400" />
+                                </button>
                               </td>
                             </tr>
                           );
@@ -2967,6 +2947,80 @@
                   (val) => { setStaffPageSize(val); setStaffPage(1); }
                 )}
               </div>
+            </div>
+          )}
+
+          {/* FLOATING DROPDOWN MENU: STAFF ACTION (ไม่ถูกตัดขอบตารางแม้มี 1 แถว) */}
+          {openStaffActionMenu && (
+            <div
+              data-floating-action-menu="true"
+              style={{
+                position: 'fixed',
+                top: `${openStaffActionMenu.top}px`,
+                right: `${openStaffActionMenu.right}px`,
+                transform: openStaffActionMenu.openUp ? 'translateY(-100%)' : 'none',
+              }}
+              className="w-52 bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-50 text-left overflow-hidden"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const s = openStaffActionMenu.staff;
+                  setOpenStaffActionMenu(null);
+                  const parsedPos = parsePositionAndLevel(s.position, positions);
+                  setEditingStaffModal({
+                    id: s.id,
+                    name: s.name,
+                    nickname: s.nickname || '',
+                    positionTitle: parsedPos.positionTitle,
+                    positionLevel: parsedPos.positionLevel,
+                    divisionId: s.divisionId,
+                    email: s.email || '',
+                    startYearBE: s.startYearBE || '',
+                    endYearBE: s.endYearBE || '',
+                    birthDate: s.birthDate || '',
+                  });
+                }}
+                className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center gap-2 transition"
+              >
+                <Icon name="edit" className="w-3.5 h-3.5 text-sky-600" />
+                <span>แก้ไขข้อมูล</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const s = openStaffActionMenu.staff;
+                  const targetIsActive = !openStaffActionMenu.effIsActive;
+                  setOpenStaffActionMenu(null);
+                  setConfirmStaffStatusModal({
+                    id: s.id,
+                    name: s.name,
+                    targetIsActive,
+                  });
+                }}
+                className={`w-full px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 transition ${
+                  openStaffActionMenu.effIsActive
+                    ? 'text-amber-700 hover:bg-amber-50'
+                    : 'text-emerald-700 hover:bg-emerald-50'
+                }`}
+              >
+                <Icon name={openStaffActionMenu.effIsActive ? 'lockClosed' : 'check'} className="w-3.5 h-3.5" />
+                <span>{openStaffActionMenu.effIsActive ? 'บันทึกพ้นสภาพ (ลาออก)' : 'คืนสถานะปฏิบัติงาน'}</span>
+              </button>
+              {!openStaffActionMenu.hasHistory && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const s = openStaffActionMenu.staff;
+                    setOpenStaffActionMenu(null);
+                    setConfirmDeleteStaffModal({ id: s.id, name: s.name });
+                  }}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100 transition"
+                >
+                  <Icon name="trash" className="w-3.5 h-3.5" />
+                  <span>ลบรายชื่อ</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -3800,6 +3854,7 @@
                     <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                       {paginatedGroupedUsers.map((grp) => {
                         const isPrimaryAdmin = grp.email.toLowerCase() === 'admin@eilapsu.ac.th';
+                        const isUserMenuOpen = openUserActionMenu?.grp?.email === grp.email;
                         return (
                           <tr key={grp.email} className="hover:bg-slate-50/70 transition">
                             <td className="py-3.5 px-4 align-top">
@@ -3848,54 +3903,30 @@
                               </div>
                             </td>
                             <td className="py-3.5 px-4 text-center align-top">
-                              <div className="relative inline-block text-left">
-                                <button
-                                  type="button"
-                                  onClick={() => setOpenUserActionEmail(openUserActionEmail === grp.email ? null : grp.email)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
-                                >
-                                  <span>จัดการ</span>
-                                  <Icon name="chevronDown" className="w-3.5 h-3.5 text-slate-400" />
-                                </button>
-
-                                {openUserActionEmail === grp.email && (
-                                  <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-slate-200 py-1 z-30 text-left overflow-hidden">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenUserActionEmail(null);
-                                        const headEntry = grp.entries.find((x) => x.role === 'DIVISION_HEAD');
-                                        setEditingUserGroup({
-                                          originalEmail: grp.email,
-                                          email: grp.email,
-                                          name: grp.name,
-                                          roles: grp.entries.map((x) => x.role),
-                                          divisionId: headEntry?.divisionId || divisions[0]?.id || 'div-1',
-                                          canEditScore: grp.entries.some((x) => x.canEditScore),
-                                          resetPassword: '',
-                                        });
-                                      }}
-                                      className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center gap-2"
-                                    >
-                                      <Icon name="edit" className="w-3.5 h-3.5 text-sky-600" />
-                                      <span>แก้ไขสิทธิ์ / รหัสผ่าน</span>
-                                    </button>
-                                    {!isPrimaryAdmin && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenUserActionEmail(null);
-                                          setConfirmDeleteUserGrp(grp);
-                                        }}
-                                        className="w-full px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100"
-                                      >
-                                        <Icon name="trash" className="w-3.5 h-3.5" />
-                                        <span>ลบบัญชีผู้ใช้</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
+                              <button
+                                type="button"
+                                data-floating-action-trigger="true"
+                                onClick={(e) => {
+                                  if (isUserMenuOpen) {
+                                    setOpenUserActionMenu(null);
+                                    return;
+                                  }
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  const spaceBelow = window.innerHeight - rect.bottom;
+                                  const openUp = spaceBelow < 120;
+                                  setOpenUserActionMenu({
+                                    grp,
+                                    isPrimaryAdmin,
+                                    top: openUp ? rect.top - 6 : rect.bottom + 6,
+                                    right: Math.max(12, window.innerWidth - rect.right),
+                                    openUp,
+                                  });
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+                              >
+                                <span>จัดการ</span>
+                                <Icon name={isUserMenuOpen ? 'chevronUp' : 'chevronDown'} className="w-3.5 h-3.5 text-slate-400" />
+                              </button>
                             </td>
                           </tr>
                         );
@@ -3911,6 +3942,56 @@
                   (val) => { setUserPageSize(val); setUserPage(1); }
                 )}
               </div>
+            </div>
+          )}
+
+          {/* FLOATING DROPDOWN MENU: USER ACTION */}
+          {openUserActionMenu && (
+            <div
+              data-floating-action-menu="true"
+              style={{
+                position: 'fixed',
+                top: `${openUserActionMenu.top}px`,
+                right: `${openUserActionMenu.right}px`,
+                transform: openUserActionMenu.openUp ? 'translateY(-100%)' : 'none',
+              }}
+              className="w-48 bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-50 text-left overflow-hidden"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const grp = openUserActionMenu.grp;
+                  setOpenUserActionMenu(null);
+                  const headEntry = grp.entries.find((x) => x.role === 'DIVISION_HEAD');
+                  setEditingUserGroup({
+                    originalEmail: grp.email,
+                    email: grp.email,
+                    name: grp.name,
+                    roles: grp.entries.map((x) => x.role),
+                    divisionId: headEntry?.divisionId || divisions[0]?.id || 'div-1',
+                    canEditScore: grp.entries.some((x) => x.canEditScore),
+                    resetPassword: '',
+                  });
+                }}
+                className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center gap-2 transition"
+              >
+                <Icon name="edit" className="w-3.5 h-3.5 text-sky-600" />
+                <span>แก้ไขสิทธิ์ / รหัสผ่าน</span>
+              </button>
+              {!openUserActionMenu.isPrimaryAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const grp = openUserActionMenu.grp;
+                    setOpenUserActionMenu(null);
+                    setConfirmDeleteUserGrp(grp);
+                  }}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100 transition"
+                >
+                  <Icon name="trash" className="w-3.5 h-3.5" />
+                  <span>ลบบัญชีผู้ใช้</span>
+                </button>
+              )}
             </div>
           )}
 
