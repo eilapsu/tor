@@ -929,8 +929,8 @@
       const getRoleDisplayTitle = (u) => {
         if (!u) return '';
         if (u.role === 'ADMIN') return 'ผู้ดูแลระบบสูงสุด';
-        if (u.role === 'EXECUTIVE') return u.canEditScore ? 'ผู้บริหารระดับสูง (Can Edit)' : 'ผู้บริหารระดับสูง';
-        if (u.role === 'HR') return u.canEditScore ? 'ฝ่ายบุคคล HR (Can Edit)' : 'ฝ่ายบุคคล HR';
+        if (u.role === 'EXECUTIVE') return 'ผู้บริหารระดับสูง';
+        if (u.role === 'HR') return 'ฝ่ายบุคคล HR';
         const divName = divisions.find((d) => d.id === u.divisionId)?.name;
         return divName ? `หัวหน้า${divName}` : 'หัวหน้าฝ่าย';
       };
