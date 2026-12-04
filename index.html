@@ -219,6 +219,34 @@
     const COMPETENCY_TOPICS = COMPETENCY_GROUPS.flatMap((g) => g.topics);
     const COMPETENCY_SCORE_MAP = { 1: 25, 2: 50, 3: 75, 4: 90, 5: 100 };
 
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+    const formatCycleDateThai = (rawVal, fallbackText = '') => {
+      if (!rawVal) return fallbackText;
+      const str = String(rawVal).trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const bangkokMs = d.getTime() + 7 * 60 * 60 * 1000;
+          const bkkDate = new Date(bangkokMs);
+          const day = bkkDate.getUTCDate();
+          const month = THAI_MONTHS_SHORT[bkkDate.getUTCMonth()];
+          let year = bkkDate.getUTCFullYear();
+          if (year < 2400) year += 543;
+          return `${day} ${month} ${year}`;
+        }
+      }
+      return str;
+    };
+
+    const formatCycleRangeText = (cycleObj) => {
+      if (!cycleObj) return '';
+      const yr = Number(cycleObj.yearBE);
+      const startText = formatCycleDateThai(cycleObj.startDate, yr ? `1 มิ.ย. ${yr - 1}` : '');
+      const endText = formatCycleDateThai(cycleObj.endDate, yr ? `31 พ.ค. ${yr}` : '');
+      return `${startText} – ${endText}`;
+    };
+
     // แปลงระดับสมรรถนะ (1.00 - 5.00 รองรับทศนิยม) เป็นคะแนนร้อยละ (0 - 100) ตามสูตรระบบจริงของมหาวิทยาลัย
     const competencyLevelToPercent = (levelVal) => {
       const lvl = Math.max(0, Math.min(5, Number(levelVal) || 0));
@@ -595,7 +623,7 @@
                         <div className="min-w-0">
                           <div>{prefix} {c.yearBE}</div>
                           <div className="text-[10px] text-slate-400 font-normal truncate">
-                            {c.startDate} – {c.endDate}
+                            {formatCycleRangeText(c)}
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -1119,15 +1147,17 @@
             </div>
           )}
 
-          {/* Toast Notification */}
+          {/* Toast Notification (Top-Right Below Header, Minimal Light Style) */}
           {toast && (
-            <div className="fixed bottom-24 right-5 z-50 print:hidden">
+            <div className="fixed top-20 right-5 z-50 print:hidden">
               <div
-                className={`px-5 py-3 rounded-2xl shadow-lg text-sm font-semibold text-white flex items-center gap-2.5 ${
-                  toast.type === 'error' ? 'bg-rose-600' : 'bg-slate-900'
+                className={`px-4 py-3 rounded-2xl shadow-lg backdrop-blur-md text-xs sm:text-sm font-semibold flex items-center gap-2.5 border ${
+                  toast.type === 'error'
+                    ? 'bg-rose-50/95 border-rose-200 text-rose-800 shadow-rose-100/60'
+                    : 'bg-white/95 border-emerald-200 text-slate-800 shadow-slate-200/60'
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${toast.type === 'error' ? 'bg-rose-200' : 'bg-emerald-400'}`}></span>
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${toast.type === 'error' ? 'bg-rose-500' : 'bg-emerald-500'}`}></span>
                 <span>{toast.message}</span>
               </div>
             </div>
@@ -1494,7 +1524,7 @@
                 </p>
                 {currentCycle && (
                   <p className="text-[10px] text-slate-500 mt-0.5">
-                    ช่วงเวลาการประเมิน: {currentCycle.startDate} – {currentCycle.endDate}
+                    ช่วงเวลาการประเมิน: {formatCycleRangeText(currentCycle)}
                   </p>
                 )}
               </div>
@@ -1534,7 +1564,7 @@
               </div>
               {currentCycle && (
                 <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  ช่วงเวลาการประเมิน: {currentCycle.startDate} – {currentCycle.endDate}
+                  ช่วงเวลาการประเมิน: {formatCycleRangeText(currentCycle)}
                 </p>
               )}
             </div>
@@ -1854,11 +1884,13 @@
         const existing = staff ? evaluations[`${selectedYear}_${staff.id}`] : null;
         return normalizeDraftRecord(existing || buildDefaultEvaluation(selectedYear, staff?.id || 's-20', staff?.divisionId || ''));
       });
+      const [isDirty, setIsDirty] = useState(false);
 
       useEffect(() => {
         if (!staff) return;
         const existing = evaluations[`${selectedYear}_${staff.id}`];
         setDraft(normalizeDraftRecord(existing || buildDefaultEvaluation(selectedYear, staff.id, staff.divisionId)));
+        setIsDirty(false);
       }, [selectedYear, staff?.id, evaluations]);
 
       const currCalc = useMemo(() => calculateScores(draft), [draft]);
@@ -1872,6 +1904,7 @@
         cloned.staffId = staff.id;
         cloned.divisionId = staff.divisionId;
         setDraft(cloned);
+        setIsDirty(true);
       };
 
       const addTorItem = (catKey) => {
@@ -1886,6 +1919,7 @@
             ],
           },
         }));
+        setIsDirty(true);
       };
 
       const updateTorItem = (catKey, id, field, value) => {
@@ -1897,6 +1931,7 @@
             [catKey]: prev.tor[catKey].map((item) => (item.id === id ? { ...item, [field]: value } : item)),
           },
         }));
+        setIsDirty(true);
       };
 
       const removeTorItem = (catKey, id) => {
@@ -1908,6 +1943,7 @@
             [catKey]: prev.tor[catKey].filter((item) => item.id !== id),
           },
         }));
+        setIsDirty(true);
       };
 
       const updateTorFixedField = (field, value) => {
@@ -1916,6 +1952,7 @@
           ...prev,
           tor: { ...prev.tor, [field]: value },
         }));
+        setIsDirty(true);
       };
 
       const updateCompetencyLevel = (topicId, level) => {
@@ -1927,6 +1964,7 @@
           competency: { ...prev.competency, [topicId]: clamped },
           competencyScores: { ...(prev.competencyScores || {}), [topicId]: mappedScore },
         }));
+        setIsDirty(true);
       };
 
       if (!staff) return null;
@@ -2431,14 +2469,30 @@
               </div>
 
               {!isReadOnly && (
-                <button
-                  onClick={() => onSaveEvaluation(selectedYear, staff.id, draft)}
-                  disabled={!currCalc.isTotalWeightValid}
-                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-md transition"
-                >
-                  <Icon name="save" className="w-4 h-4" />
-                  <span>บันทึกข้อมูล</span>
-                </button>
+                <div className="flex items-center gap-3 w-full sm:w-auto justify-end flex-wrap">
+                  {!currCalc.isTotalWeightValid ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                      <span>น้ำหนักรวม TOR ต้องเท่ากับ 100% (ปัจจุบัน {currCalc.totalWeight}%)</span>
+                    </span>
+                  ) : isDirty ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                      <span>มีการแก้ไข ยังไม่ได้บันทึก</span>
+                    </span>
+                  ) : null}
+
+                  <button
+                    onClick={async () => {
+                      await onSaveEvaluation(selectedYear, staff.id, draft);
+                      setIsDirty(false);
+                    }}
+                    disabled={!currCalc.isTotalWeightValid}
+                    className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-md transition"
+                  >
+                    <Icon name="save" className="w-4 h-4" />
+                    <span>บันทึกข้อมูล</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>
