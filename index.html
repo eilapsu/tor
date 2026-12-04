@@ -15,6 +15,14 @@
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
+    html {
+      font-size: 17.5px;
+    }
+    @media print {
+      html {
+        font-size: 16px;
+      }
+    }
     body {
       font-family: 'Noto Sans Thai', 'Inter', sans-serif;
     }
@@ -342,7 +350,11 @@
       const torNetScore = Number((torRawScore * 0.8).toFixed(2));
 
       const compLevels = evalRecord.competency || {};
+      const compScores = evalRecord.competencyScores || {};
       const compRawSum = COMPETENCY_TOPICS.reduce((acc, topic) => {
+        if (compScores[topic.id] !== undefined && compScores[topic.id] !== null && compScores[topic.id] !== '') {
+          return acc + (Number(compScores[topic.id]) || 0);
+        }
         const lvl = Number(compLevels[topic.id]) || 1;
         return acc + (COMPETENCY_SCORE_MAP[lvl] || 25);
       }, 0);
@@ -354,7 +366,7 @@
         cat1Weight, cat2Weight, cat3Weight, totalTorWeight,
         isCat1Valid, isCat2Valid, isCat1Plus2Valid, isTotalWeightValid,
         torRawScore: Number(torRawScore.toFixed(2)),
-        torNetScore, compRawSum, compNetScore, sumScore,
+        torNetScore, compRawSum: Number(compRawSum.toFixed(2)), compNetScore, sumScore,
       };
     };
 
@@ -411,6 +423,17 @@
           },
         },
         competency: { c1: compLvl, c2: 5, c3: compLvl, c4: isHistorical ? 3 : 4, c5: compLvl, c6: 5, c7: 4, c8: compLvl, c9: 5 },
+        competencyScores: {
+          c1: COMPETENCY_SCORE_MAP[compLvl],
+          c2: 100,
+          c3: COMPETENCY_SCORE_MAP[compLvl],
+          c4: isHistorical ? 75 : 90,
+          c5: COMPETENCY_SCORE_MAP[compLvl],
+          c6: 100,
+          c7: 90,
+          c8: COMPETENCY_SCORE_MAP[compLvl],
+          c9: 100,
+        },
         updatedAt: isHistorical ? '2025-05-28 16:30' : '2026-12-01 10:15',
       };
     };
@@ -2070,17 +2093,30 @@
           cat3: { item311Score: 0, item312Score: 0, item32Score: 0 },
         },
         competency: { c1: 3, c2: 3, c3: 3, c4: 3, c5: 3, c6: 3, c7: 3, c8: 3, c9: 3 },
+        competencyScores: { c1: 75, c2: 75, c3: 75, c4: 75, c5: 75, c6: 75, c7: 75, c8: 75, c9: 75 },
       });
+
+      const normalizeDraftRecord = (rec) => {
+        const cloned = JSON.parse(JSON.stringify(rec));
+        if (!cloned.competencyScores) cloned.competencyScores = {};
+        COMPETENCY_TOPICS.forEach((t) => {
+          if (cloned.competencyScores[t.id] === undefined || cloned.competencyScores[t.id] === null) {
+            const lvl = Number(cloned.competency?.[t.id]) || 3;
+            cloned.competencyScores[t.id] = COMPETENCY_SCORE_MAP[lvl] || 75;
+          }
+        });
+        return cloned;
+      };
 
       const [draft, setDraft] = useState(() => {
         const existing = evaluations[`${selectedYear}_${staff?.id}`];
-        return existing ? JSON.parse(JSON.stringify(existing)) : buildEmptyRecord(staff?.id, selectedYear);
+        return existing ? normalizeDraftRecord(existing) : buildEmptyRecord(staff?.id, selectedYear);
       });
 
       useEffect(() => {
         if (!staff) return;
         const existing = evaluations[`${selectedYear}_${staff.id}`];
-        setDraft(existing ? JSON.parse(JSON.stringify(existing)) : buildEmptyRecord(staff.id, selectedYear));
+        setDraft(existing ? normalizeDraftRecord(existing) : buildEmptyRecord(staff.id, selectedYear));
       }, [staff?.id, selectedYear, evaluations]);
 
       const prevEval = evaluations[`${compareYear}_${staff?.id}`];
@@ -2173,20 +2209,39 @@
 
       const updateCompetencyLevel = (topicId, level) => {
         if (isReadOnly) return;
+        const mappedScore = COMPETENCY_SCORE_MAP[level] || 25;
         setDraft((prev) => ({
           ...prev,
           competency: { ...prev.competency, [topicId]: level },
+          competencyScores: { ...(prev.competencyScores || {}), [topicId]: mappedScore },
+        }));
+      };
+
+      const updateCompetencyRawScore = (topicId, rawVal) => {
+        if (isReadOnly) return;
+        const num = Math.max(0, Math.min(100, Number(rawVal) || 0));
+        let inferredLevel = null;
+        if (num === 25) inferredLevel = 1;
+        else if (num === 50) inferredLevel = 2;
+        else if (num === 75) inferredLevel = 3;
+        else if (num === 90) inferredLevel = 4;
+        else if (num === 100) inferredLevel = 5;
+
+        setDraft((prev) => ({
+          ...prev,
+          competency: { ...prev.competency, [topicId]: inferredLevel },
+          competencyScores: { ...(prev.competencyScores || {}), [topicId]: num },
         }));
       };
 
       if (!staff) return null;
 
       return (
-        <div className="space-y-5 pb-28">
+        <div className="space-y-6 pb-28">
           {/* Top Bar */}
-          <div className="bg-white p-4 rounded-3xl shadow-xs border border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <button onClick={onBack} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              <button onClick={onBack} className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition shrink-0">
                 ← กลับหน้าภาพรวม
               </button>
               <div>
@@ -2196,24 +2251,24 @@
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-xs font-semibold">{divisionName}</span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">{staff.position}</p>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{staff.position}</p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-32">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="w-36">
                 <SearchableCycleSelect
                   cycles={cycles}
                   selectedYear={selectedYear}
                   onSelectYear={setSelectedYear}
-                  buttonClassName="py-1.5 text-xs"
+                  buttonClassName="h-10 py-0 text-xs sm:text-sm"
                 />
               </div>
 
               <select
                 value={staff.id}
                 onChange={(e) => onSelectStaff(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white max-w-[240px]"
+                className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold bg-white max-w-[260px] text-slate-800"
               >
                 {availableStaff.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -2225,9 +2280,9 @@
               {!isReadOnly && hasPrevEval && (
                 <button
                   onClick={handleCopyFromPrevYear}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition"
+                  className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs sm:text-sm font-semibold transition"
                 >
-                  <Icon name="copy" className="w-3.5 h-3.5" />
+                  <Icon name="copy" className="w-4 h-4" />
                   <span>คัดลอกฐานปี {compareYear}</span>
                 </button>
               )}
@@ -2235,28 +2290,28 @@
           </div>
 
           {isReadOnly && (
-            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-medium flex items-center gap-2">
+            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-medium flex items-center gap-2">
               <Icon name="lockClosed" className="w-4 h-4 shrink-0 text-amber-700" />
               <span>{currentCycle?.isLocked ? `รอบการประเมินปี ${selectedYear} ถูกปิดรอบแล้ว (โหมดดูอย่างเดียว)` : 'บัญชีของคุณอยู่ในโหมดดูข้อมูลอย่างเดียว (Read-Only)'}</span>
             </div>
           )}
 
-          {/* Split Layout: TOR (7 cols) & Competency (5 cols) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT: PART 1 TOR (80%) */}
-            <div className="lg:col-span-7 bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
-              <div className="px-5 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center justify-between">
+          {/* Stacked Full-Width Layout: TOR (Top) & Competency (Bottom) */}
+          <div className="space-y-6">
+            {/* TOP: PART 1 TOR (80%) */}
+            <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
+                  <h3 className="font-bold text-base sm:text-lg">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h3>
                 </div>
                 <div className="text-right font-mono">
-                  <div className="text-lg font-extrabold">{currCalc.torNetScore.toFixed(2)} <span className="text-xs font-normal text-sky-100">/ 80</span></div>
+                  <div className="text-xl font-extrabold">{currCalc.torNetScore.toFixed(2)} <span className="text-xs font-normal text-sky-100">/ 80</span></div>
                 </div>
               </div>
 
-              <div className="p-5 space-y-5">
+              <div className="p-5 sm:p-6 space-y-5">
                 {!currCalc.isTotalWeightValid && (
-                  <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
+                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm space-y-1">
                     <div className="font-bold">⚠️ ตรวจสอบสัดส่วนน้ำหนักรวม (ปัจจุบัน {currCalc.totalTorWeight}% / ต้องเท่ากับ 100%)</div>
                     {!currCalc.isCat1Valid && <div>• หมวด 1 ต้องอยู่ระหว่าง 40% - 70% (ปัจจุบัน {currCalc.cat1Weight}%)</div>}
                     {!currCalc.isCat2Valid && <div>• หมวด 2 ต้องอยู่ระหว่าง 10% - 40% (ปัจจุบัน {currCalc.cat2Weight}%)</div>}
@@ -2266,34 +2321,34 @@
                 {/* Category 1 */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <div className="text-xs font-bold text-slate-800">
+                    <div className="text-xs sm:text-sm font-bold text-slate-800">
                       หมวด 1: ผลงานประจำ (40% - 70%) — <span className={currCalc.isCat1Valid ? 'text-emerald-600' : 'text-rose-600'}>รวม {currCalc.cat1Weight}%</span>
                     </div>
                     {!isReadOnly && (
-                      <button onClick={addCat1Item} className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">
+                      <button onClick={addCat1Item} className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs">
                         + เพิ่มข้อ
                       </button>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 px-2 text-[10px] font-semibold text-slate-400">
+                  <div className="flex items-center gap-2 px-2.5 text-[11px] font-semibold text-slate-400">
                     <div className="flex-1 pl-8">รายการผลงาน</div>
-                    <div className="w-12 text-center shrink-0">น้ำหนัก%</div>
-                    <div className="w-12 text-center shrink-0">คะแนน</div>
-                    <div className="w-12 text-right shrink-0">ได้</div>
-                    <div className="w-5 shrink-0"></div>
+                    <div className="w-16 text-center shrink-0">น้ำหนัก%</div>
+                    <div className="w-16 text-center shrink-0">คะแนน</div>
+                    <div className="w-16 text-right shrink-0">ได้</div>
+                    <div className="w-6 shrink-0"></div>
                   </div>
                   {draft.tor.cat1.map((item, idx) => {
                     const weighted = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
                     return (
-                      <div key={item.id} className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                        <span className="text-[11px] font-bold text-slate-400 w-7 text-center shrink-0">1.{idx + 1}</span>
+                      <div key={item.id} className="flex items-center gap-2 bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200">
+                        <span className="text-xs font-bold text-slate-400 w-7 text-center shrink-0">1.{idx + 1}</span>
                         <input
                           type="text"
                           disabled={isReadOnly}
                           value={stripLeadingItemNumber(item.title)}
                           onChange={(e) => updateCat1Item(idx, 'title', e.target.value)}
                           placeholder={`ผลงานประจำ ${idx + 1}`}
-                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                          className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white"
                         />
                         <input
                           type="number"
@@ -2305,7 +2360,7 @@
                           onClick={handleSelectAllNumberInput}
                           onChange={(e) => updateCat1Item(idx, 'weight', e.target.value)}
                           title="น้ำหนัก (%)"
-                          className="w-12 px-1 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-indigo-700 bg-white shrink-0"
+                          className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono font-bold text-center text-indigo-700 bg-white shrink-0"
                         />
                         <input
                           type="number"
@@ -2317,12 +2372,12 @@
                           onClick={handleSelectAllNumberInput}
                           onChange={(e) => updateCat1Item(idx, 'score', e.target.value)}
                           title="คะแนนที่ได้"
-                          className="w-12 px-1 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-slate-900 bg-white shrink-0"
+                          className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono font-bold text-center text-slate-900 bg-white shrink-0"
                         />
-                        <div className="w-12 text-right font-mono text-xs font-bold text-slate-800 shrink-0 tabular-nums">
+                        <div className="w-16 text-right font-mono text-xs sm:text-sm font-bold text-slate-800 shrink-0 tabular-nums">
                           {weighted.toFixed(2)}
                         </div>
-                        <div className="w-5 flex items-center justify-center shrink-0">
+                        <div className="w-6 flex items-center justify-center shrink-0">
                           {!isReadOnly && draft.tor.cat1.length > 1 && (
                             <button onClick={() => removeCat1Item(idx)} className="text-rose-500 hover:text-rose-700 p-0.5 text-xs">✕</button>
                           )}
@@ -2333,13 +2388,13 @@
                 </div>
 
                 {/* Category 2 */}
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <div className="space-y-2.5 pt-3 border-t border-slate-100">
                   <div className="flex items-center justify-between">
-                    <div className="text-xs font-bold text-slate-800">
+                    <div className="text-xs sm:text-sm font-bold text-slate-800">
                       หมวด 2: ผลงานเชิงพัฒนา (10% - 40%) — <span className={currCalc.isCat2Valid ? 'text-emerald-600' : 'text-rose-600'}>รวม {currCalc.cat2Weight}%</span>
                     </div>
                     {!isReadOnly && (
-                      <button onClick={addCat2Item} className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">
+                      <button onClick={addCat2Item} className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs">
                         + เพิ่มข้อ
                       </button>
                     )}
@@ -2347,15 +2402,15 @@
                   {draft.tor.cat2.map((item, idx) => {
                     const weighted = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
                     return (
-                      <div key={item.id} className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                        <span className="text-[11px] font-bold text-slate-400 w-7 text-center shrink-0">2.{idx + 1}</span>
+                      <div key={item.id} className="flex items-center gap-2 bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200">
+                        <span className="text-xs font-bold text-slate-400 w-7 text-center shrink-0">2.{idx + 1}</span>
                         <input
                           type="text"
                           disabled={isReadOnly}
                           value={stripLeadingItemNumber(item.title)}
                           onChange={(e) => updateCat2Item(idx, 'title', e.target.value)}
                           placeholder={`ผลงานเชิงพัฒนา ${idx + 1}`}
-                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                          className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white"
                         />
                         <input
                           type="number"
@@ -2366,7 +2421,7 @@
                           onFocus={handleSelectAllNumberInput}
                           onClick={handleSelectAllNumberInput}
                           onChange={(e) => updateCat2Item(idx, 'weight', e.target.value)}
-                          className="w-12 px-1 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-indigo-700 bg-white shrink-0"
+                          className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono font-bold text-center text-indigo-700 bg-white shrink-0"
                         />
                         <input
                           type="number"
@@ -2377,12 +2432,12 @@
                           onFocus={handleSelectAllNumberInput}
                           onClick={handleSelectAllNumberInput}
                           onChange={(e) => updateCat2Item(idx, 'score', e.target.value)}
-                          className="w-12 px-1 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-slate-900 bg-white shrink-0"
+                          className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono font-bold text-center text-slate-900 bg-white shrink-0"
                         />
-                        <div className="w-12 text-right font-mono text-xs font-bold text-slate-800 shrink-0 tabular-nums">
+                        <div className="w-16 text-right font-mono text-xs sm:text-sm font-bold text-slate-800 shrink-0 tabular-nums">
                           {weighted.toFixed(2)}
                         </div>
-                        <div className="w-5 flex items-center justify-center shrink-0">
+                        <div className="w-6 flex items-center justify-center shrink-0">
                           {!isReadOnly && draft.tor.cat2.length > 1 && (
                             <button onClick={() => removeCat2Item(idx)} className="text-rose-500 hover:text-rose-700 p-0.5 text-xs">✕</button>
                           )}
@@ -2393,15 +2448,15 @@
                 </div>
 
                 {/* Category 3 (Fixed 20%) */}
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                  <div className="text-xs font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</div>
+                <div className="space-y-2.5 pt-3 border-t border-slate-100">
+                  <div className="text-xs sm:text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</div>
 
                   {/* 3.1 */}
-                  <div className="bg-sky-50/50 pl-2.5 pr-2 py-2.5 rounded-xl border border-sky-200/80 space-y-2">
-                    <div className="text-xs font-bold text-sky-900 px-0.5">3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ</div>
-                    <div className="flex items-center gap-1.5 bg-white py-1.5 px-2 rounded-lg border border-sky-100">
-                      <span className="flex-1 text-xs text-slate-700 pl-1">3.1.1 ผลงานตำแหน่งสูงขึ้น</span>
-                      <span className="w-12 text-center py-1 rounded bg-sky-100 text-sky-800 text-[11px] font-bold shrink-0">10%</span>
+                  <div className="bg-sky-50/50 p-2.5 rounded-xl border border-sky-200/80 space-y-2">
+                    <div className="text-xs sm:text-sm font-bold text-sky-900 px-1">3.1 ภาระงานที่สนับสนุนการขับเคลื่อนกลยุทธ์ของสำนักฯ</div>
+                    <div className="flex items-center gap-2 bg-white py-2 px-2.5 rounded-lg border border-sky-100">
+                      <span className="flex-1 text-xs sm:text-sm text-slate-700 pl-1">3.1.1 ผลงานตำแหน่งสูงขึ้น</span>
+                      <span className="w-16 text-center py-1.5 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold shrink-0">10%</span>
                       <input
                         type="number"
                         min="0"
@@ -2411,16 +2466,16 @@
                         onFocus={handleSelectAllNumberInput}
                         onClick={handleSelectAllNumberInput}
                         onChange={(e) => updateCat3Score('item311Score', e.target.value)}
-                        className="w-12 px-1 py-1 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-slate-900 shrink-0"
+                        className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono font-bold text-center text-slate-900 shrink-0"
                       />
-                      <span className="w-12 text-right font-mono text-xs font-bold text-slate-800 shrink-0 tabular-nums">
+                      <span className="w-16 text-right font-mono text-xs sm:text-sm font-bold text-slate-800 shrink-0 tabular-nums">
                         {((10 * (Number(draft.tor.cat3.item311Score) || 0)) / 100).toFixed(2)}
                       </span>
-                      <span className="w-5 shrink-0"></span>
+                      <span className="w-6 shrink-0"></span>
                     </div>
-                    <div className="flex items-center gap-1.5 bg-white py-1.5 px-2 rounded-lg border border-sky-100">
-                      <span className="flex-1 text-xs text-slate-700 pl-1">3.1.2 การนำ AI มาใช้ปฏิบัติงาน</span>
-                      <span className="w-12 text-center py-1 rounded bg-sky-100 text-sky-800 text-[11px] font-bold shrink-0">2%</span>
+                    <div className="flex items-center gap-2 bg-white py-2 px-2.5 rounded-lg border border-sky-100">
+                      <span className="flex-1 text-xs sm:text-sm text-slate-700 pl-1">3.1.2 การนำ AI มาใช้ปฏิบัติงาน</span>
+                      <span className="w-16 text-center py-1.5 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold shrink-0">2%</span>
                       <input
                         type="number"
                         min="0"
@@ -2430,19 +2485,19 @@
                         onFocus={handleSelectAllNumberInput}
                         onClick={handleSelectAllNumberInput}
                         onChange={(e) => updateCat3Score('item312Score', e.target.value)}
-                        className="w-12 px-1 py-1 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-slate-900 shrink-0"
+                        className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono font-bold text-center text-slate-900 shrink-0"
                       />
-                      <span className="w-12 text-right font-mono text-xs font-bold text-slate-800 shrink-0 tabular-nums">
+                      <span className="w-16 text-right font-mono text-xs sm:text-sm font-bold text-slate-800 shrink-0 tabular-nums">
                         {((2 * (Number(draft.tor.cat3.item312Score) || 0)) / 100).toFixed(2)}
                       </span>
-                      <span className="w-5 shrink-0"></span>
+                      <span className="w-6 shrink-0"></span>
                     </div>
                   </div>
 
-                  {/* 3.2 */}
-                  <div className="flex items-center gap-1.5 bg-sky-50/50 py-2 px-2 rounded-xl border border-sky-200/80">
-                    <span className="flex-1 text-xs font-bold text-sky-900 pl-1">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</span>
-                    <span className="w-12 text-center py-1 rounded bg-sky-100 text-sky-800 text-[11px] font-bold shrink-0">8%</span>
+                  {/* 3.2 (Aligned exactly with 3.1.1 & 3.1.2 by adding matching inner right padding pr-[21px]) */}
+                  <div className="flex items-center gap-2 bg-sky-50/50 py-2 pl-3.5 pr-[21px] rounded-xl border border-sky-200/80">
+                    <span className="flex-1 text-xs sm:text-sm font-bold text-sky-900">3.2 การเข้าร่วมกิจกรรมของสำนักฯ</span>
+                    <span className="w-16 text-center py-1.5 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold shrink-0">8%</span>
                     <input
                       type="number"
                       min="0"
@@ -2452,129 +2507,156 @@
                       onFocus={handleSelectAllNumberInput}
                       onClick={handleSelectAllNumberInput}
                       onChange={(e) => updateCat3Score('item32Score', e.target.value)}
-                      className="w-12 px-1 py-1 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-slate-900 bg-white shrink-0"
+                      className="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono font-bold text-center text-slate-900 bg-white shrink-0"
                     />
-                    <span className="w-12 text-right font-mono text-xs font-bold text-slate-800 shrink-0 tabular-nums">
+                    <span className="w-16 text-right font-mono text-xs sm:text-sm font-bold text-slate-800 shrink-0 tabular-nums">
                       {((8 * (Number(draft.tor.cat3.item32Score) || 0)) / 100).toFixed(2)}
                     </span>
-                    <span className="w-5 shrink-0"></span>
+                    <span className="w-6 shrink-0"></span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* RIGHT: PART 2 COMPETENCY (20%) */}
-            <div className="lg:col-span-5 bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
-              <div className="px-5 py-4 bg-gradient-to-r from-teal-600 to-sky-600 text-white flex items-center justify-between">
+            {/* BOTTOM: PART 2 COMPETENCY (20%) */}
+            <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 bg-gradient-to-r from-teal-600 to-sky-600 text-white flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-sm sm:text-base">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
+                  <h3 className="font-bold text-base sm:text-lg">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h3>
                 </div>
                 <div className="text-right font-mono">
-                  <div className="text-lg font-extrabold">{currCalc.compNetScore.toFixed(2)} <span className="text-xs font-normal text-teal-100">/ 20</span></div>
+                  <div className="text-xl font-extrabold">{currCalc.compNetScore.toFixed(2)} <span className="text-xs font-normal text-teal-100">/ 20</span></div>
                 </div>
               </div>
 
-              <div className="p-4 sm:p-5 space-y-4">
+              <div className="p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-3 text-[11px] text-slate-600">
+                  <div className="flex items-center gap-4 text-xs text-slate-600">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="w-3.5 h-3.5 rounded border-2 border-teal-500 bg-teal-50 inline-block"></span>
-                      <span>ค่าคาดหวัง (ระดับ 3)</span>
+                      <span className="w-4 h-4 rounded border-2 border-teal-500 bg-teal-50 inline-block"></span>
+                      <span>ค่าคาดหวัง (ระดับ 3 = 75 คะแนน)</span>
                     </span>
                     {hasPrevEval && (
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-3.5 h-3.5 rounded border-2 border-amber-400 bg-amber-100 inline-block"></span>
+                        <span className="w-4 h-4 rounded border-2 border-amber-400 bg-amber-100 inline-block"></span>
                         <span>คะแนนเดิมปี {compareYear}</span>
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] font-mono font-semibold text-slate-500">
-                    คะแนนดิบรวม: <strong className="text-slate-800">{currCalc.compRawSum}</strong> / 900
+                  <div className="text-xs sm:text-sm font-mono font-semibold text-slate-500">
+                    คะแนนดิบรวม: <strong className="text-slate-900">{currCalc.compRawSum.toFixed(2)}</strong> / 900
                   </div>
                 </div>
 
                 {COMPETENCY_GROUPS.map((group) => {
                   const groupRawScore = group.topics.reduce((acc, t) => {
-                    const lvl = Number(draft.competency[t.id]) || 1;
-                    return acc + (COMPETENCY_SCORE_MAP[lvl] || 25);
+                    const sc = draft.competencyScores?.[t.id] !== undefined
+                      ? Number(draft.competencyScores[t.id]) || 0
+                      : (COMPETENCY_SCORE_MAP[Number(draft.competency[t.id]) || 1] || 25);
+                    return acc + sc;
                   }, 0);
                   const groupMaxScore = group.topics.length * 100;
 
                   return (
                     <div key={group.code} className={`rounded-2xl border overflow-hidden ${group.cardBg}`}>
-                      <div className={`px-3.5 py-2 border-b flex items-center justify-between gap-2 ${group.headerBg}`}>
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className={`w-5 h-5 rounded-md text-xs font-extrabold flex items-center justify-center shrink-0 ${group.badgeBg}`}>
+                      <div className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 ${group.headerBg}`}>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className={`w-6 h-6 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${group.badgeBg}`}>
                             {group.code}
                           </span>
-                          <span className="text-xs sm:text-sm font-bold truncate">{group.title}</span>
+                          <span className="text-xs sm:text-sm font-bold">{group.title}</span>
                         </div>
-                        <span className="text-[11px] font-mono font-bold bg-black/15 px-2 py-0.5 rounded-full shrink-0">
-                          {groupRawScore} / {groupMaxScore}
+                        <span className="text-xs font-mono font-bold bg-black/15 px-2.5 py-0.5 rounded-full shrink-0">
+                          {groupRawScore.toFixed(2)} / {groupMaxScore}
                         </span>
                       </div>
 
-                      <div className="p-2.5 space-y-2">
+                      <div className="p-3 space-y-2">
                         {group.topics.map((topic) => {
-                          const currentLvl = Number(draft.competency[topic.id]) || 1;
+                          const currentLvl = draft.competency[topic.id];
+                          const rawScore = draft.competencyScores?.[topic.id] !== undefined
+                            ? Number(draft.competencyScores[topic.id])
+                            : (COMPETENCY_SCORE_MAP[Number(currentLvl) || 1] || 25);
                           const prevLvl = hasPrevEval ? Number(prevEval.competency?.[topic.id]) || null : null;
-                          const rawScore = COMPETENCY_SCORE_MAP[currentLvl] || 25;
+                          const prevRaw = hasPrevEval
+                            ? (prevEval.competencyScores?.[topic.id] !== undefined
+                                ? Number(prevEval.competencyScores[topic.id])
+                                : (prevLvl ? COMPETENCY_SCORE_MAP[prevLvl] : null))
+                            : null;
 
                           return (
                             <div
                               key={topic.id}
-                              className={`px-3 py-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${group.itemBg}`}
+                              className={`px-3.5 py-2.5 rounded-xl border flex flex-col md:flex-row md:items-center md:justify-between gap-3 ${group.itemBg}`}
                             >
-                              <div className="min-w-0 flex-1">
-                                <div className="text-xs font-bold text-slate-800 leading-snug">{topic.name}</div>
-                                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                  <span className="text-[11px] font-mono font-bold text-sky-700">{rawScore} คะแนน</span>
-                                  {prevLvl && prevLvl !== currentLvl && (
-                                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300">
-                                      เดิมปี {compareYear % 100}: {prevLvl}
-                                    </span>
-                                  )}
-                                </div>
+                              <div className="min-w-0 flex-1 flex items-center justify-between md:justify-start gap-3 flex-wrap">
+                                <div className="text-xs sm:text-sm font-bold text-slate-800">{topic.name}</div>
+                                {prevRaw !== null && prevRaw !== rawScore && (
+                                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-300">
+                                    เดิมปี {compareYear % 100}: {prevLvl ? `ระดับ ${prevLvl} (${prevRaw})` : `${prevRaw} คะแนน`}
+                                  </span>
+                                )}
                               </div>
 
-                              <div className="grid grid-cols-5 gap-1 w-full sm:w-[215px] shrink-0">
-                                {[1, 2, 3, 4, 5].map((lvl) => {
-                                  const isSelected = currentLvl === lvl;
-                                  const isPrev = prevLvl === lvl;
-                                  const isExpected = lvl === 3;
-                                  let btnStyle = 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50';
-                                  if (isSelected) {
-                                    btnStyle = 'bg-sky-600 border-sky-600 text-white shadow-xs';
-                                  } else if (isPrev) {
-                                    btnStyle = 'bg-amber-100 border-amber-400 text-amber-900';
-                                  } else if (isExpected) {
-                                    btnStyle = 'bg-teal-50/70 border-teal-400 text-teal-900';
-                                  }
+                              <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
+                                {/* Quick Level Buttons 1-5 */}
+                                <div className="grid grid-cols-5 gap-1.5 w-full sm:w-[275px] shrink-0">
+                                  {[1, 2, 3, 4, 5].map((lvl) => {
+                                    const isSelected = Number(currentLvl) === lvl;
+                                    const isPrev = prevLvl === lvl;
+                                    const isExpected = lvl === 3;
+                                    let btnStyle = 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50';
+                                    if (isSelected) {
+                                      btnStyle = 'bg-sky-600 border-sky-600 text-white shadow-xs';
+                                    } else if (isPrev) {
+                                      btnStyle = 'bg-amber-100 border-amber-400 text-amber-900';
+                                    } else if (isExpected) {
+                                      btnStyle = 'bg-teal-50/70 border-teal-400 text-teal-900';
+                                    }
 
-                                  return (
-                                    <button
-                                      key={lvl}
-                                      type="button"
-                                      disabled={isReadOnly}
-                                      onClick={() => updateCompetencyLevel(topic.id, lvl)}
-                                      className={`h-8 rounded-lg border text-xs font-bold flex flex-col items-center justify-center leading-none transition ${btnStyle} ${
-                                        isReadOnly ? 'cursor-default' : 'cursor-pointer'
-                                      }`}
-                                    >
-                                      <span>{lvl}</span>
-                                      {isPrev && (
-                                        <span className={`text-[7px] mt-0.5 font-normal ${isSelected ? 'text-amber-200' : 'text-amber-800'}`}>
-                                          ปี {compareYear % 100}
-                                        </span>
-                                      )}
-                                      {!isPrev && isExpected && (
-                                        <span className={`text-[7px] mt-0.5 font-normal ${isSelected ? 'text-sky-100' : 'text-teal-700'}`}>
-                                          คาดหวัง
-                                        </span>
-                                      )}
-                                    </button>
-                                  );
-                                })}
+                                    return (
+                                      <button
+                                        key={lvl}
+                                        type="button"
+                                        disabled={isReadOnly}
+                                        onClick={() => updateCompetencyLevel(topic.id, lvl)}
+                                        className={`h-9 rounded-lg border text-xs font-bold flex flex-col items-center justify-center leading-none transition ${btnStyle} ${
+                                          isReadOnly ? 'cursor-default' : 'cursor-pointer'
+                                        }`}
+                                      >
+                                        <span>{lvl}</span>
+                                        {isPrev && (
+                                          <span className={`text-[8px] mt-0.5 font-normal ${isSelected ? 'text-amber-200' : 'text-amber-800'}`}>
+                                            ปี {compareYear % 100}
+                                          </span>
+                                        )}
+                                        {!isPrev && isExpected && (
+                                          <span className={`text-[8px] mt-0.5 font-normal ${isSelected ? 'text-sky-100' : 'text-teal-700'}`}>
+                                            คาดหวัง
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                {/* Direct Numeric Score Input (for averaged decimal scores from 3 committee members) */}
+                                <div className="flex items-center gap-1.5 pl-1 border-l border-slate-200 shrink-0">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    max="100"
+                                    disabled={isReadOnly}
+                                    value={rawScore}
+                                    onFocus={handleSelectAllNumberInput}
+                                    onClick={handleSelectAllNumberInput}
+                                    onChange={(e) => updateCompetencyRawScore(topic.id, e.target.value)}
+                                    title="กรอกคะแนนร้อยละ (รองรับจุดทศนิยมกรณีเฉลี่ยจากกรรมการ 3 ท่าน)"
+                                    className="w-20 h-9 px-2 rounded-lg border border-slate-300 focus:border-sky-500 text-xs sm:text-sm font-mono font-bold text-center text-sky-800 bg-slate-50/70 focus:bg-white outline-none"
+                                  />
+                                  <span className="text-[11px] font-semibold text-slate-400">คะแนน</span>
+                                </div>
                               </div>
                             </div>
                           );
