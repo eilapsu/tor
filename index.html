@@ -531,7 +531,7 @@
               <div className="max-h-[190px] overflow-y-auto divide-y divide-slate-50">
                 {filteredCycles.length === 0 ? (
                   <div className="px-3.5 py-4 text-xs text-slate-400 text-center">
-                    ไม่พบรอบประเมินที่ค้นหา
+                    ไม่พบรอบปีที่ค้นหา
                   </div>
                 ) : (
                   filteredCycles.map((c) => {
@@ -541,24 +541,24 @@
                         key={c.yearBE}
                         type="button"
                         onClick={() => {
-                          onSelectYear(Number(c.yearBE));
+                          onSelectYear(c.yearBE);
                           setIsOpen(false);
                         }}
-                        className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 transition ${
+                        className={`w-full px-3.5 py-2.5 text-left text-xs sm:text-sm flex items-center justify-between gap-2 transition ${
                           isSelected
                             ? 'bg-sky-600 text-white font-bold'
                             : 'text-slate-700 hover:bg-sky-50 font-medium'
                         }`}
                       >
-                        <div className="flex items-center gap-2 truncate">
-                          <span className="w-3.5 inline-flex justify-center shrink-0">
+                        <span className="flex items-center gap-2">
+                          <span className="w-3.5 inline-flex justify-center">
                             {isSelected && <Icon name="check" className="w-3.5 h-3.5" />}
                           </span>
                           <span>ปี {c.yearBE}</span>
-                        </div>
+                        </span>
                         {c.isLocked && (
                           <span
-                            className={`text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
                               isSelected
                                 ? 'bg-white/20 text-white'
                                 : 'bg-slate-100 text-slate-500'
@@ -1717,39 +1717,46 @@
               </div>
             </div>
 
-            {/* 4 Summary KPI Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-                <div>
-                  <p className="text-xs text-slate-500">จำนวนบุคลากร</p>
-                  <p className="text-2xl font-bold mt-1 text-slate-800">{stats.count} คน</p>
+            {/* 4 Summary KPI Cards (เรียง 4 กล่องใน 1 แถวเดียวตั้งแต่หน้าจอ iPad ขึ้นไป) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 lg:gap-3.5">
+              <div className="bg-white p-3.5 lg:p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between gap-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500">จำนวนบุคลากร</span>
+                  <span className="text-xl lg:text-2xl font-bold text-slate-800 whitespace-nowrap">{stats.count} คน</span>
                 </div>
-                <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                  <span className="text-emerald-700">กรอกแล้ว {stats.evaluatedCount}</span>
-                  <span className="text-slate-300">•</span>
-                  {stats.unevaluatedCount > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                      ยังไม่กรอก {stats.unevaluatedCount} คน
-                    </span>
-                  ) : (
-                    <span className="text-emerald-600">ครบทุกคนแล้ว ✓</span>
-                  )}
+                <div className="space-y-1.5">
+                  <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                      style={{ width: `${stats.count > 0 ? Math.round((stats.evaluatedCount / stats.count) * 100) : 0}%` }}
+                    ></div>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 text-[11px] font-semibold">
+                    <span className="text-emerald-700 whitespace-nowrap">กรอกแล้ว {stats.evaluatedCount}</span>
+                    {stats.unevaluatedCount > 0 ? (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">
+                        ยังไม่กรอก {stats.unevaluatedCount}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-600 whitespace-nowrap">ครบแล้ว ✓</span>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-2xs flex flex-col justify-between">
+              <div className="bg-emerald-50 p-3.5 lg:p-4 rounded-2xl border border-emerald-200 shadow-2xs flex flex-col justify-between">
                 <p className="text-xs font-semibold text-emerald-800">ระดับดีเด่น (≥90)</p>
-                <p className="text-2xl font-bold text-emerald-700 mt-1">{stats.excellent} คน</p>
+                <p className="text-xl lg:text-2xl font-bold text-emerald-700 mt-1">{stats.excellent} คน</p>
               </div>
 
-              <div className="bg-sky-50 p-4 rounded-2xl border border-sky-200 shadow-2xs flex flex-col justify-between">
+              <div className="bg-sky-50 p-3.5 lg:p-4 rounded-2xl border border-sky-200 shadow-2xs flex flex-col justify-between">
                 <p className="text-xs font-semibold text-sky-800">ระดับดีมาก (80–89.99)</p>
-                <p className="text-2xl font-bold text-sky-700 mt-1">{stats.veryGood} คน</p>
+                <p className="text-xl lg:text-2xl font-bold text-sky-700 mt-1">{stats.veryGood} คน</p>
               </div>
 
-              <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-2xs flex flex-col justify-between">
+              <div className="bg-amber-50 p-3.5 lg:p-4 rounded-2xl border border-amber-200 shadow-2xs flex flex-col justify-between">
                 <p className="text-xs font-semibold text-amber-800">ระดับดี (70–79.99)</p>
-                <p className="text-2xl font-bold text-amber-700 mt-1">{stats.good} คน</p>
+                <p className="text-xl lg:text-2xl font-bold text-amber-700 mt-1">{stats.good} คน</p>
               </div>
             </div>
 
