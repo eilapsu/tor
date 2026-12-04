@@ -1199,7 +1199,7 @@
     // 7. LOGIN PAGE (พื้นหลังสีฟ้าพาสเทลอ่อนละมุน)
     // ============================================================================
     function LoginPage({ onLogin, users, isSyncing }) {
-      const [email, setEmail] = useState('head2@university.ac.th');
+      const [email, setEmail] = useState('admin@eilapsu.ac.th');
       const [password, setPassword] = useState('password123');
       const [errorMsg, setErrorMsg] = useState('');
 
@@ -1210,11 +1210,22 @@
         if (!res.success) setErrorMsg(res.error);
       };
 
-      const getDemoRoleShortLabel = (u) => {
-        if (u.role === 'ADMIN') return 'Admin';
-        if (u.role === 'EXECUTIVE') return 'ผู้บริหาร';
-        if (u.role === 'HR') return 'HR';
-        return 'หน.ฝ่าย';
+      const quickLoginPresets = [
+        { email: 'admin@eilapsu.ac.th', badge: 'Admin' },
+        { email: 'wandee.s@psu.ac.th', badge: 'ผู้บริหาร' },
+        { email: 'kitsiri.c@psu.ac.th', badge: 'ผู้บริหาร (Edit)' },
+        { email: 'sarawut.le@psu.ac.th', badge: 'Admin / หน.ฝ่าย' },
+        { email: 'dolnaporn.c@psu.ac.th', badge: 'หน.ฝ่าย' },
+        { email: 'nattharom.w@psu.ac.th', badge: 'HR' },
+      ];
+
+      const handleSelectQuickAccount = (presetEmail) => {
+        const matchedUser = users.find(
+          (u) => String(u.email || '').trim().toLowerCase() === presetEmail.toLowerCase()
+        );
+        setEmail(presetEmail);
+        setPassword(matchedUser?.password || 'password123');
+        setErrorMsg('');
       };
 
       return (
@@ -1286,16 +1297,16 @@
               <div className="mt-6 pt-5 border-t border-slate-200">
                 <p className="text-[11px] font-semibold text-slate-500 mb-2">บัญชีทดสอบตามบทบาท (คลิกเพื่อกรอกอัตโนมัติ):</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {users.slice(0, 6).map((u) => (
+                  {quickLoginPresets.map((item) => (
                     <button
-                      key={u.id}
+                      key={item.email}
                       type="button"
-                      onClick={() => { setEmail(u.email); setPassword(u.password); setErrorMsg(''); }}
+                      onClick={() => handleSelectQuickAccount(item.email)}
                       className="text-left px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-xs flex justify-between items-center transition"
                     >
-                      <span className="truncate font-medium text-slate-700">{u.email}</span>
+                      <span className="truncate font-medium text-slate-700">{item.email}</span>
                       <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 shrink-0">
-                        {getDemoRoleShortLabel(u)}
+                        {item.badge}
                       </span>
                     </button>
                   ))}
