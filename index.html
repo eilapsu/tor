@@ -6,14 +6,14 @@
   <title>ระบบคำนวณคะแนน TOR & Competency | สำนักการศึกษาและนวัตกรรมการเรียนรู้</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"IBM Plex Sans Thai"', 'sans-serif'],
+            sans: ['"Anuphan"', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'monospace'],
           },
         },
@@ -25,9 +25,20 @@
       font-size: 17.5px;
     }
     body {
-      font-family: 'IBM Plex Sans Thai', sans-serif;
+      font-family: 'Anuphan', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
+    }
+    /* ปรับแต่งลูกศรของ Dropdown (<select>) ให้มีระยะห่างจากขอบขวาที่สวยงาม */
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2.2' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 0.95rem 0.95rem;
+      padding-right: 2.35rem !important;
     }
     @media print {
       @page {
@@ -532,6 +543,80 @@
       );
     }
 
+    // ช่อง Textbox พร้อมปุ่มกากบาท (✕) สำหรับล้างค่า (ใช้ทุกช่องพิมพ์ ยกเว้นช่องกรอกคะแนน)
+    function ClearableInput({
+      value,
+      onChange,
+      onClear,
+      className = '',
+      wrapperClassName = '',
+      rightSlot = null,
+      disabled = false,
+      ...rest
+    }) {
+      const hasValue = value !== undefined && value !== null && String(value) !== '';
+      const handleClearClick = () => {
+        if (onClear) {
+          onClear();
+        } else if (onChange) {
+          onChange({ target: { value: '' } });
+        }
+      };
+      const extraPadRight = rightSlot
+        ? hasValue && !disabled
+          ? 'pr-16'
+          : 'pr-10'
+        : hasValue && !disabled
+        ? 'pr-9'
+        : '';
+
+      return (
+        <div className={`relative ${wrapperClassName}`}>
+          <input
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            className={`${className} ${extraPadRight}`}
+            {...rest}
+          />
+          {hasValue && !disabled && (
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={handleClearClick}
+              title="ล้างข้อความ"
+              className={`absolute top-1/2 -translate-y-1/2 ${
+                rightSlot ? 'right-9' : 'right-2.5'
+              } w-5 h-5 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition`}
+            >
+              <Icon name="xMark" className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {rightSlot}
+        </div>
+      );
+    }
+
+    // หัวคอลัมน์ตารางที่กดเรียงลำดับ (Sorting) ได้
+    function SortableTh({ label, sortKey, sortConfig, onSort, align = 'left', className = '' }) {
+      const isActive = sortConfig?.key === sortKey;
+      const justifyClass =
+        align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start';
+      return (
+        <th
+          onClick={() => onSort(sortKey)}
+          className={`py-3 px-4 cursor-pointer select-none hover:text-sky-700 hover:bg-slate-100/70 transition ${className}`}
+        >
+          <div className={`inline-flex items-center gap-1 ${justifyClass} w-full`}>
+            <span>{label}</span>
+            <span className={`text-[11px] font-mono ${isActive ? 'text-sky-600 font-bold' : 'text-slate-400'}`}>
+              {isActive ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '⇅'}
+            </span>
+          </div>
+        </th>
+      );
+    }
+
     function SearchableCycleSelect({ cycles, value, onChange, align = 'left' }) {
       const [open, setOpen] = useState(false);
       const containerRef = useRef(null);
@@ -952,60 +1037,60 @@
                 <form onSubmit={handleChangeOwnPassword} className="p-6 space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">รหัสผ่านปัจจุบัน *</label>
-                    <div className="relative">
-                      <input
-                        type={showPwFields.current ? 'text' : 'password'}
-                        required
-                        value={pwForm.currentPw}
-                        onChange={(e) => setPwForm({ ...pwForm, currentPw: e.target.value })}
-                        className="w-full pl-3.5 pr-10 py-2 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPwFields({ ...showPwFields, current: !showPwFields.current })}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                      >
-                        <Icon name={showPwFields.current ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <ClearableInput
+                      type={showPwFields.current ? 'text' : 'password'}
+                      required
+                      value={pwForm.currentPw}
+                      onChange={(e) => setPwForm({ ...pwForm, currentPw: e.target.value })}
+                      className="w-full pl-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
+                      rightSlot={
+                        <button
+                          type="button"
+                          onClick={() => setShowPwFields({ ...showPwFields, current: !showPwFields.current })}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          <Icon name={showPwFields.current ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                        </button>
+                      }
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">รหัสผ่านใหม่ *</label>
-                    <div className="relative">
-                      <input
-                        type={showPwFields.next ? 'text' : 'password'}
-                        required
-                        value={pwForm.newPw}
-                        onChange={(e) => setPwForm({ ...pwForm, newPw: e.target.value })}
-                        className="w-full pl-3.5 pr-10 py-2 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPwFields({ ...showPwFields, next: !showPwFields.next })}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                      >
-                        <Icon name={showPwFields.next ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <ClearableInput
+                      type={showPwFields.next ? 'text' : 'password'}
+                      required
+                      value={pwForm.newPw}
+                      onChange={(e) => setPwForm({ ...pwForm, newPw: e.target.value })}
+                      className="w-full pl-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
+                      rightSlot={
+                        <button
+                          type="button"
+                          onClick={() => setShowPwFields({ ...showPwFields, next: !showPwFields.next })}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          <Icon name={showPwFields.next ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                        </button>
+                      }
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">ยืนยันรหัสผ่านใหม่ *</label>
-                    <div className="relative">
-                      <input
-                        type={showPwFields.confirm ? 'text' : 'password'}
-                        required
-                        value={pwForm.confirmPw}
-                        onChange={(e) => setPwForm({ ...pwForm, confirmPw: e.target.value })}
-                        className="w-full pl-3.5 pr-10 py-2 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPwFields({ ...showPwFields, confirm: !showPwFields.confirm })}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                      >
-                        <Icon name={showPwFields.confirm ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <ClearableInput
+                      type={showPwFields.confirm ? 'text' : 'password'}
+                      required
+                      value={pwForm.confirmPw}
+                      onChange={(e) => setPwForm({ ...pwForm, confirmPw: e.target.value })}
+                      className="w-full pl-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
+                      rightSlot={
+                        <button
+                          type="button"
+                          onClick={() => setShowPwFields({ ...showPwFields, confirm: !showPwFields.confirm })}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          <Icon name={showPwFields.confirm ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                        </button>
+                      }
+                    />
                   </div>
 
                   <div className="pt-2 flex items-center justify-end gap-2">
@@ -1193,7 +1278,7 @@
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลองค์กร (Email)</label>
-                  <input
+                  <ClearableInput
                     type="email"
                     required
                     value={email}
@@ -1205,22 +1290,22 @@
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">รหัสผ่าน (Password)</label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-4 pr-11 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((s) => !s)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    >
-                      <Icon name={showPassword ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <ClearableInput
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
+                    rightSlot={
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((s) => !s)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <Icon name={showPassword ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                      </button>
+                    }
+                  />
                 </div>
 
                 {errorMsg && (
@@ -1275,6 +1360,14 @@
         isDivisionHeadOnly && currentUser.divisionId ? currentUser.divisionId : 'ALL'
       );
       const [searchQuery, setSearchQuery] = useState('');
+      const [dashSortConfig, setDashSortConfig] = useState({ key: 'totalNet100', direction: 'desc' });
+
+      const toggleDashSort = (key) => {
+        setDashSortConfig((prev) => ({
+          key,
+          direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
+        }));
+      };
 
       useEffect(() => {
         if (isDivisionHeadOnly && currentUser.divisionId) {
@@ -1285,7 +1378,7 @@
       const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
 
       const visibleStaffWithScores = useMemo(() => {
-        return staffList
+        const list = staffList
           .filter((s) => {
             const key = `${selectedYear}_${s.id}`;
             const evalRec = evaluations[key];
@@ -1331,14 +1424,31 @@
               scores,
               effStatus,
             };
-          })
-          .sort((a, b) => {
-            if (a.scores && b.scores) return b.scores.totalNet100 - a.scores.totalNet100;
-            if (a.scores && !b.scores) return -1;
-            if (!a.scores && b.scores) return 1;
-            return a.code.localeCompare(b.code);
           });
-      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, divisions, currentCycle]);
+
+        const dir = dashSortConfig.direction === 'asc' ? 1 : -1;
+        return [...list].sort((a, b) => {
+          const k = dashSortConfig.key;
+          if (k === 'name') {
+            return a.name.localeCompare(b.name, 'th') * dir;
+          }
+          if (k === 'divName') {
+            return a.divName.localeCompare(b.divName, 'th') * dir;
+          }
+          if (k === 'torNet80' || k === 'compNet20' || k === 'totalNet100' || k === 'grade') {
+            const valA = a.scores ? a.scores[k === 'grade' ? 'totalNet100' : k] : null;
+            const valB = b.scores ? b.scores[k === 'grade' ? 'totalNet100' : k] : null;
+            if (valA !== null && valB !== null) return (valA - valB) * dir;
+            if (valA !== null && valB === null) return -1;
+            if (valA === null && valB !== null) return 1;
+            return a.code.localeCompare(b.code);
+          }
+          if (a.scores && b.scores) return (b.scores.totalNet100 - a.scores.totalNet100);
+          if (a.scores && !b.scores) return -1;
+          if (!a.scores && b.scores) return 1;
+          return a.code.localeCompare(b.code);
+        });
+      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, divisions, currentCycle, dashSortConfig]);
 
       const stats = useMemo(() => {
         const total = visibleStaffWithScores.length;
@@ -1463,7 +1573,7 @@
 
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">ค้นหาชื่อ / ชื่อเล่น</label>
-              <input
+              <ClearableInput
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -1514,12 +1624,12 @@
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
                     <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
-                    <th className="py-3 px-4">ชื่อ-นามสกุล (ชื่อเล่น)</th>
-                    <th className="py-3 px-4 print:hidden">หน่วยงาน</th>
-                    <th className="py-3 px-4 text-right font-mono">TOR (80)</th>
-                    <th className="py-3 px-4 text-right font-mono">COM (20)</th>
-                    <th className="py-3 px-4 text-right font-mono">SUM (100)</th>
-                    <th className="py-3 px-4 text-center">ระดับ</th>
+                    <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={dashSortConfig} onSort={toggleDashSort} />
+                    <SortableTh label="หน่วยงาน" sortKey="divName" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
+                    <SortableTh label="TOR (80)" sortKey="torNet80" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
+                    <SortableTh label="COM (20)" sortKey="compNet20" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
+                    <SortableTh label="SUM (100)" sortKey="totalNet100" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
+                    <SortableTh label="ระดับ" sortKey="grade" sortConfig={dashSortConfig} onSort={toggleDashSort} align="center" />
                     <th className="no-print py-3 px-4 text-center">จัดการ</th>
                   </tr>
                 </thead>
@@ -2204,6 +2314,7 @@
       const [staffFilterDiv, setStaffFilterDiv] = useState('ALL');
       const [staffSearch, setStaffSearch] = useState('');
       const [staffSortConfig, setStaffSortConfig] = useState({ key: 'default', direction: 'asc' });
+      const [userSortConfig, setUserSortConfig] = useState({ key: 'default', direction: 'asc' });
 
       const [staffPageSize, setStaffPageSize] = useState(10);
       const [staffPage, setStaffPage] = useState(1);
@@ -2349,15 +2460,33 @@
           return true;
         });
 
-        if (staffSortConfig.key === 'retireDate') {
+        if (staffSortConfig.key !== 'default') {
+          const dir = staffSortConfig.direction === 'asc' ? 1 : -1;
           return [...list].sort((a, b) => {
-            const rA = getRetirementInfo(a.birthDate)?.retireYearAD || 99999;
-            const rB = getRetirementInfo(b.birthDate)?.retireYearAD || 99999;
-            return staffSortConfig.direction === 'asc' ? rA - rB : rB - rA;
+            const k = staffSortConfig.key;
+            if (k === 'name') return a.name.localeCompare(b.name, 'th') * dir;
+            if (k === 'nickname') return (a.nickname || '').localeCompare(b.nickname || '', 'th') * dir;
+            if (k === 'position') return (a.position || '').localeCompare(b.position || '', 'th') * dir;
+            if (k === 'division') {
+              const divA = divisions.find((d) => d.id === a.divisionId)?.name || '';
+              const divB = divisions.find((d) => d.id === b.divisionId)?.name || '';
+              return divA.localeCompare(divB, 'th') * dir;
+            }
+            if (k === 'retireDate') {
+              const rA = getRetirementInfo(a.birthDate)?.retireYearAD || 99999;
+              const rB = getRetirementInfo(b.birthDate)?.retireYearAD || 99999;
+              return (rA - rB) * dir;
+            }
+            if (k === 'status') {
+              const stA = getEffectiveStaffStatus(a, latestCycleYear).label;
+              const stB = getEffectiveStaffStatus(b, latestCycleYear).label;
+              return stA.localeCompare(stB, 'th') * dir;
+            }
+            return 0;
           });
         }
         return list;
-      }, [staffList, staffStatusTab, staffFilterDiv, staffSearch, staffSortConfig, latestCycleYear]);
+      }, [staffList, staffStatusTab, staffFilterDiv, staffSearch, staffSortConfig, latestCycleYear, divisions]);
 
       const paginatedStaff = useMemo(() => {
         const start = (staffPage - 1) * staffPageSize;
@@ -2366,6 +2495,13 @@
 
       const toggleStaffSort = (key) => {
         setStaffSortConfig((prev) => ({
+          key,
+          direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
+        }));
+      };
+
+      const toggleUserSort = (key) => {
+        setUserSortConfig((prev) => ({
           key,
           direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
         }));
@@ -2625,8 +2761,23 @@
           }
           map.get(key).entries.push(u);
         });
-        return Array.from(map.values());
-      }, [users]);
+        const arr = Array.from(map.values());
+        if (userSortConfig.key !== 'default') {
+          const dir = userSortConfig.direction === 'asc' ? 1 : -1;
+          return [...arr].sort((a, b) => {
+            if (userSortConfig.key === 'name') {
+              return a.name.localeCompare(b.name, 'th') * dir;
+            }
+            if (userSortConfig.key === 'role') {
+              const roleA = a.entries.map((e) => e.role).join(',');
+              const roleB = b.entries.map((e) => e.role).join(',');
+              return roleA.localeCompare(roleB) * dir;
+            }
+            return 0;
+          });
+        }
+        return arr;
+      }, [users, userSortConfig]);
 
       const paginatedGroupedUsers = useMemo(() => {
         const start = (userPage - 1) * userPageSize;
@@ -2838,12 +2989,12 @@
                         return <option key={d.id} value={d.id}>{d.name} ({count} คน)</option>;
                       })}
                     </select>
-                    <input
+                    <ClearableInput
                       type="text"
                       value={staffSearch}
                       onChange={(e) => { setStaffSearch(e.target.value); setStaffPage(1); }}
                       placeholder="ค้นหาชื่อ / ชื่อเล่น / ตำแหน่ง..."
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white w-52"
+                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white w-56 focus:border-sky-500 outline-none"
                     />
                     <button
                       type="button"
@@ -2861,17 +3012,12 @@
                     <thead>
                       <tr className="bg-slate-50/70 border-b border-slate-200 text-xs font-bold text-slate-600">
                         <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
-                        <th className="py-3 px-4">ชื่อ-นามสกุล</th>
-                        <th className="py-3 px-4">ชื่อเล่น</th>
-                        <th className="py-3 px-4">ตำแหน่ง</th>
-                        <th className="py-3 px-4">หน่วยงาน</th>
-                        <th
-                          onClick={() => toggleStaffSort('retireDate')}
-                          className="py-3 px-4 text-center cursor-pointer hover:text-sky-700 select-none"
-                        >
-                          วันเกษียณ ⇅
-                        </th>
-                        <th className="py-3 px-4 text-center">สถานะ</th>
+                        <SortableTh label="ชื่อ-นามสกุล" sortKey="name" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
+                        <SortableTh label="ชื่อเล่น" sortKey="nickname" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
+                        <SortableTh label="ตำแหน่ง" sortKey="position" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
+                        <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
+                        <SortableTh label="วันเกษียณ" sortKey="retireDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
+                        <SortableTh label="สถานะ" sortKey="status" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
                         <th className="py-3 px-4 text-center">จัดการ</th>
                       </tr>
                     </thead>
@@ -3051,7 +3197,7 @@
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="sm:col-span-2">
                         <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
-                        <input
+                        <ClearableInput
                           type="text"
                           required
                           value={newStaffName}
@@ -3062,7 +3208,7 @@
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อเล่น</label>
-                        <input
+                        <ClearableInput
                           type="text"
                           value={newStaffNickname}
                           onChange={(e) => setNewStaffNickname(e.target.value)}
@@ -3137,7 +3283,7 @@
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลองค์กร (Email)</label>
-                        <input
+                        <ClearableInput
                           type="email"
                           value={newStaffEmail}
                           onChange={(e) => setNewStaffEmail(e.target.value)}
@@ -3195,7 +3341,7 @@
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="sm:col-span-2">
                         <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
-                        <input
+                        <ClearableInput
                           type="text"
                           required
                           value={editingStaffModal.name}
@@ -3205,7 +3351,7 @@
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อเล่น</label>
-                        <input
+                        <ClearableInput
                           type="text"
                           value={editingStaffModal.nickname}
                           onChange={(e) => setEditingStaffModal({ ...editingStaffModal, nickname: e.target.value })}
@@ -3282,7 +3428,7 @@
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลองค์กร (Email)</label>
-                        <input
+                        <ClearableInput
                           type="email"
                           value={editingStaffModal.email}
                           onChange={(e) => setEditingStaffModal({ ...editingStaffModal, email: e.target.value })}
@@ -3295,7 +3441,7 @@
                     <div className="grid grid-cols-2 gap-3 pt-1">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">ปี พ.ศ. ที่เริ่มประเมิน</label>
-                        <input
+                        <ClearableInput
                           type="number"
                           min="2500"
                           max="2700"
@@ -3307,7 +3453,7 @@
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">ปี พ.ศ. สุดท้ายที่ปฏิบัติงาน</label>
-                        <input
+                        <ClearableInput
                           type="number"
                           min="2500"
                           max="2700"
@@ -3407,7 +3553,7 @@
                 <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มตำแหน่งงานใหม่</h3>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อตำแหน่ง *</label>
-                  <input
+                  <ClearableInput
                     type="text"
                     required
                     value={newPosTitle}
@@ -3439,11 +3585,12 @@
                     <div key={pos.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
                       {editingPosId === pos.id ? (
                         <div className="flex-1 flex flex-wrap items-center gap-2">
-                          <input
+                          <ClearableInput
                             type="text"
                             value={editingPosData.title}
                             onChange={(e) => setEditingPosData({ ...editingPosData, title: e.target.value })}
-                            className="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-semibold"
+                            wrapperClassName="flex-1 min-w-[180px]"
+                            className="w-full px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-semibold"
                           />
                           <select
                             value={editingPosData.category}
@@ -3508,7 +3655,7 @@
                 <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มรายชื่อผู้บริหารสำนักฯ</h3>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
-                  <input
+                  <ClearableInput
                     type="text"
                     required
                     value={newExecName}
@@ -3519,7 +3666,7 @@
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่งบริหาร *</label>
-                  <input
+                  <ClearableInput
                     type="text"
                     required
                     value={newExecPosition}
@@ -3543,7 +3690,7 @@
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">อีเมลองค์กร (Email)</label>
-                  <input
+                  <ClearableInput
                     type="email"
                     value={newExecEmail}
                     onChange={(e) => setNewExecEmail(e.target.value)}
@@ -3564,26 +3711,27 @@
                       {editingExecId === ex.id ? (
                         <div className="space-y-2.5">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input
+                            <ClearableInput
                               type="text"
                               value={editingExecData.name}
                               onChange={(e) => setEditingExecData({ ...editingExecData, name: e.target.value })}
-                              className="px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-semibold"
+                              className="w-full px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-semibold"
                             />
-                            <input
+                            <ClearableInput
                               type="text"
                               value={editingExecData.position}
                               onChange={(e) => setEditingExecData({ ...editingExecData, position: e.target.value })}
-                              className="px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white"
+                              className="w-full px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white"
                             />
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <input
+                            <ClearableInput
                               type="email"
                               value={editingExecData.email}
                               onChange={(e) => setEditingExecData({ ...editingExecData, email: e.target.value })}
                               placeholder="@psu.ac.th"
-                              className="flex-1 px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-mono"
+                              wrapperClassName="flex-1"
+                              className="w-full px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-mono"
                             />
                             <div className="flex items-center gap-1.5">
                               <button onClick={() => handleSaveEditExecutive(ex.id)} className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">บันทึก</button>
@@ -3638,7 +3786,7 @@
                 <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มหน่วยงานใหม่</h3>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อหน่วยงาน *</label>
-                  <input
+                  <ClearableInput
                     type="text"
                     required
                     value={newDivName}
@@ -3659,11 +3807,12 @@
                     <div key={div.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
                       {editingDivId === div.id ? (
                         <div className="flex-1 flex items-center gap-2">
-                          <input
+                          <ClearableInput
                             type="text"
                             value={editingDivName}
                             onChange={(e) => setEditingDivName(e.target.value)}
-                            className="flex-1 px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-semibold"
+                            wrapperClassName="flex-1"
+                            className="w-full px-3 py-1.5 rounded-xl border border-sky-400 text-sm bg-white font-semibold"
                           />
                           <button onClick={() => handleSaveEditDivision(div.id)} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">บันทึก</button>
                           <button onClick={() => setEditingDivId(null)} className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">ยกเลิก</button>
@@ -3709,7 +3858,7 @@
 
                 <div className="relative">
                   <label className="block text-xs font-bold text-slate-700 mb-1">พิมพ์ค้นหารายชื่อผู้บริหาร หรือ บุคลากร *</label>
-                  <input
+                  <ClearableInput
                     type="text"
                     value={userDirectoryQuery}
                     onFocus={() => setShowUserDirectoryDropdown(true)}
@@ -3806,7 +3955,7 @@
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลสำหรับ Login *</label>
-                  <input
+                  <ClearableInput
                     type="email"
                     required
                     value={newUserEmail}
@@ -3818,22 +3967,22 @@
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">รหัสผ่าน (Password) *</label>
-                  <div className="relative">
-                    <input
-                      type={showNewUserPw ? 'text' : 'password'}
-                      required
-                      value={newUserPassword}
-                      onChange={(e) => setNewUserPassword(e.target.value)}
-                      className="w-full pl-3.5 pr-10 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewUserPw((s) => !s)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    >
-                      <Icon name={showNewUserPw ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <ClearableInput
+                    type={showNewUserPw ? 'text' : 'password'}
+                    required
+                    value={newUserPassword}
+                    onChange={(e) => setNewUserPassword(e.target.value)}
+                    className="w-full pl-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono"
+                    rightSlot={
+                      <button
+                        type="button"
+                        onClick={() => setShowNewUserPw((s) => !s)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        <Icon name={showNewUserPw ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
+                      </button>
+                    }
+                  />
                 </div>
 
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs">
@@ -3846,8 +3995,8 @@
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-                        <th className="py-3 px-4">ชื่อ-นามสกุล / อีเมล</th>
-                        <th className="py-3 px-4">สิทธิ์ & หน่วยงานที่ดูแล</th>
+                        <SortableTh label="ชื่อ-นามสกุล / อีเมล" sortKey="name" sortConfig={userSortConfig} onSort={toggleUserSort} />
+                        <SortableTh label="สิทธิ์ & หน่วยงานที่ดูแล" sortKey="role" sortConfig={userSortConfig} onSort={toggleUserSort} />
                         <th className="py-3 px-4 text-center w-28">จัดการ</th>
                       </tr>
                     </thead>
@@ -4013,7 +4162,7 @@
                 <form onSubmit={handleSaveEditUserGroup} className="p-6 space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
-                    <input
+                    <ClearableInput
                       type="text"
                       required
                       value={editingUserGroup.name}
@@ -4023,7 +4172,7 @@
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลสำหรับ Login *</label>
-                    <input
+                    <ClearableInput
                       type="email"
                       required
                       value={editingUserGroup.email}
@@ -4084,7 +4233,7 @@
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">กำหนดรหัสผ่านตั้งต้นใหม่ (รีเซ็ต)</label>
-                    <input
+                    <ClearableInput
                       type="text"
                       value={editingUserGroup.resetPassword}
                       onChange={(e) => setEditingUserGroup({ ...editingUserGroup, resetPassword: e.target.value })}
@@ -4153,14 +4302,14 @@
                       ✕ ปี พ.ศ. {parsedNewCycleYear} ถูกสร้างในระบบแล้ว
                     </span>
                   )}
-                  <input
+                  <ClearableInput
                     type="number"
                     min="2560"
                     max="2700"
                     value={newCycleYear}
                     onChange={(e) => setNewCycleYear(e.target.value)}
                     placeholder="ปี พ.ศ. เช่น 2571"
-                    className={`w-40 px-3.5 py-2 rounded-xl border text-sm font-mono font-bold text-center outline-none ${
+                    className={`w-44 px-3.5 py-2 rounded-xl border text-sm font-mono font-bold text-center outline-none ${
                       isDuplicateCycleYear ? 'border-rose-400 text-rose-700 bg-rose-50/30' : 'border-slate-300 focus:border-sky-500'
                     }`}
                   />
