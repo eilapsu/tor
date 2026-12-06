@@ -5461,7 +5461,9 @@
                         <SortableTh label="ชื่อ-นามสกุล" sortKey="name" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
                         <SortableTh label="ชื่อเล่น" sortKey="nickname" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
                         <SortableTh label="ตำแหน่ง" sortKey="position" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
-                        <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
+                        {staffFilterDiv === 'ALL' && (
+                          <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
+                        )}
                         <SortableTh label="วันที่บรรจุ" sortKey="startDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
                         <SortableTh label="ปีเกษียณ" sortKey="retireDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
                         <SortableTh label="สถานะ" sortKey="status" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
@@ -5471,7 +5473,7 @@
                     <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                       {paginatedStaff.length === 0 ? (
                         <tr>
-                          <td colSpan="9" className="py-10 text-center text-slate-400 font-semibold">
+                          <td colSpan={staffFilterDiv === 'ALL' ? 9 : 8} className="py-10 text-center text-slate-400 font-semibold">
                             ไม่พบรายชื่อบุคลากรในกลุ่มนี้
                           </td>
                         </tr>
@@ -5489,7 +5491,9 @@
                               <td className="py-3 px-4 font-bold text-slate-900">{s.name}</td>
                               <td className="py-3 px-4 font-semibold text-sky-600">{s.nickname || '-'}</td>
                               <td className="py-3 px-4 text-slate-700">{s.position || '-'}</td>
-                              <td className="py-3 px-4 text-slate-700">{divName}</td>
+                              {staffFilterDiv === 'ALL' && (
+                                <td className="py-3 px-4 text-slate-700">{divName}</td>
+                              )}
                               <td className="py-3 px-4 text-center font-mono text-xs text-slate-700">
                                 {formatThaiDateShort(s.startDate)}
                               </td>
