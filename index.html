@@ -2444,6 +2444,7 @@
 
       const showDivisionCard = analytics.divBreakdown.length > 1;
       const showRetirementCard = analytics.totalUpcomingRetirees5Y > 0;
+      const showOverviewDivCol = selectedDivFilter === 'ALL';
 
       const divisionSelectOptions = useMemo(() => {
         const basePool = staffList.filter((s) => {
@@ -2847,7 +2848,9 @@
                     <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
                     <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={sortConfig} onSort={toggleSort} />
                     <SortableTh label="ตำแหน่ง / ระดับ" sortKey="position" sortConfig={sortConfig} onSort={toggleSort} />
-                    <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={sortConfig} onSort={toggleSort} />
+                    {showOverviewDivCol && (
+                      <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={sortConfig} onSort={toggleSort} />
+                    )}
                     <SortableTh label="วันที่บรรจุ" sortKey="startDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
                     <SortableTh label="อายุงาน" sortKey="tenure" sortConfig={sortConfig} onSort={toggleSort} align="center" />
                     <SortableTh label="ปีเกษียณ" sortKey="retireDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
@@ -2856,7 +2859,7 @@
                 <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                   {paginatedRows.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="py-10 text-center text-slate-400 font-semibold">
+                      <td colSpan={showOverviewDivCol ? 7 : 6} className="py-10 text-center text-slate-400 font-semibold">
                         ไม่พบรายชื่อบุคลากรในเงื่อนไขที่เลือก
                       </td>
                     </tr>
@@ -2875,7 +2878,9 @@
                             <div className="font-semibold text-slate-800">{item.parsedPos.positionTitle}</div>
                             <div className="text-[11px] font-semibold text-indigo-600">{item.parsedPos.positionLevel}</div>
                           </td>
-                          <td className="py-3 px-4 text-slate-600">{item.divName}</td>
+                          {showOverviewDivCol && (
+                            <td className="py-3 px-4 text-slate-600">{item.divName}</td>
+                          )}
                           <td className="py-3 px-4 text-center font-mono text-xs text-slate-700">
                             {formatThaiDateShort(item.startDate)}
                           </td>
@@ -3888,7 +3893,7 @@
           : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
 
       const progressPct = stats.total > 0 ? Math.round((stats.evaluated / Math.max(1, stats.total - stats.pendingRetireCount)) * 100) : 0;
-      const showDivisionCol = activeCompareYears.length === 0;
+      const showDivisionCol = selectedDivFilter === 'ALL' && activeCompareYears.length === 0;
       const totalTableCols = (showDivisionCol ? 8 : 7) + activeCompareYears.length + (primaryDiffTargetYear ? 1 : 0);
       const visibleKpiCardCount = 4 + (stats.fair > 0 ? 1 : 0) + (stats.poor > 0 ? 1 : 0);
       const kpiGridColsClass =
