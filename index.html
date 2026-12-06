@@ -2493,7 +2493,7 @@
                       setPage(1);
                     }}
                     options={[
-                      { value: 'ALL', label: `ทุกฝ่ายที่ดูแล (${visibleDivisionOptions.length} ฝ่าย)` },
+                      { value: 'ALL', label: `ทุกฝ่าย (${visibleDivisionOptions.length} ฝ่าย)` },
                       ...visibleDivisionOptions.map((d) => ({ value: d.id, label: d.name })),
                     ]}
                     className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
@@ -2777,17 +2777,37 @@
                 <div className="text-xs text-slate-500">แสดงข้อมูลตำแหน่ง อายุงาน และวันครบเกษียณอายุราชการ/ปฏิบัติงาน</div>
               </div>
 
-              <div className="w-full sm:w-72">
-                <ClearableInput
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="ค้นหาชื่อ / ชื่อเล่น / ตำแหน่ง..."
-                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:border-sky-500 outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                {visibleDivisionOptions.length > 1 && (
+                  <div className="w-full sm:w-64">
+                    <CustomSelect
+                      value={selectedDivFilter}
+                      disabled={isDivisionHeadOnly}
+                      onChange={(val) => {
+                        setSelectedDivFilter(val);
+                        setPage(1);
+                      }}
+                      options={[
+                        { value: 'ALL', label: `ทุกฝ่าย (${visibleDivisionOptions.length} ฝ่าย)` },
+                        ...visibleDivisionOptions.map((d) => ({ value: d.id, label: d.name })),
+                      ]}
+                      className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
+                    />
+                  </div>
+                )}
+
+                <div className="w-full sm:w-72">
+                  <ClearableInput
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="ค้นหาชื่อ / ชื่อเล่น / ตำแหน่ง..."
+                    className="w-full h-10 px-3.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:border-sky-500 outline-none"
+                  />
+                </div>
               </div>
             </div>
 
