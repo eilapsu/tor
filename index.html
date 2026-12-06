@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบคำนวณคะแนน TOR & Competency | สำนักการศึกษาและนวัตกรรมการเรียนรู้</title>
+  <title>ระบบ EILA-HRM | สำนักการศึกษาและนวัตกรรมการเรียนรู้</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -1586,7 +1586,7 @@
           };
           return mapNames[adminSubTab] || 'ตั้งค่าระบบ';
         }
-        return 'ระบบคำนวณ TOR';
+        return 'ระบบ EILA-HRM';
       };
 
       const renderSidebarContent = (isMobile = false) => {
@@ -1598,12 +1598,12 @@
                 onClick={() => handleSidebarSelectMain('STAFF_OVERVIEW')}
                 className="flex items-center gap-3 cursor-pointer group min-w-0"
               >
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-600 to-blue-700 text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
-                  TOR
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-600 to-blue-700 text-white font-bold text-xs tracking-wide flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
+                  HRM
                 </div>
                 {!collapsed && (
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-900 text-sm leading-tight truncate">ระบบคำนวณ TOR</div>
+                    <div className="font-bold text-slate-900 text-sm leading-tight truncate">ระบบ EILA-HRM</div>
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mt-0.5">
                       <span className={`w-2 h-2 rounded-full shrink-0 ${isCloudConnected ? 'bg-emerald-500' : 'bg-sky-500'}`}></span>
                       <span className="truncate">{isCloudConnected ? 'เชื่อมต่อฐานข้อมูลแล้ว' : 'พร้อมใช้งาน'}</span>
@@ -2128,18 +2128,29 @@
           <div className="w-full max-w-4xl bg-white rounded-[32px] shadow-xl border border-sky-100 overflow-hidden grid grid-cols-1 md:grid-cols-12">
             <div className="md:col-span-5 bg-gradient-to-br from-sky-600 via-blue-600 to-indigo-700 p-8 sm:p-10 text-white flex flex-col justify-between">
               <div>
-                <span className="inline-block px-3.5 py-1 rounded-full bg-white/15 text-xs font-bold tracking-wider mb-6">
-                  EILA-TOR
-                </span>
-                <h1 className="text-2xl sm:text-3xl font-bold leading-snug">
-                  ระบบคำนวณคะแนน TOR & Competency
+                <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 text-white font-bold text-sm tracking-wider flex items-center justify-center mb-6 shadow-xs">
+                  HRM
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-bold leading-snug tracking-tight">
+                  ระบบ EILA-HRM
                 </h1>
-                <p className="text-sky-100 text-sm mt-3">
-                  สำนักการศึกษาและนวัตกรรมการเรียนรู้
-                </p>
+                <div className="mt-5 space-y-2.5 text-xs sm:text-sm text-sky-50">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 shrink-0"></span>
+                    <span>ข้อมูลบุคลากรและโครงสร้างกำลังคน</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 shrink-0"></span>
+                    <span>คำนวณคะแนน TOR &amp; Comp</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 shrink-0"></span>
+                    <span>ความเห็นการปฏิบัติงาน</span>
+                  </div>
+                </div>
               </div>
-              <div className="pt-8 border-t border-white/15 text-xs text-sky-100">
-                • รอบการประเมิน: 1 มิถุนายน – 31 พฤษภาคม
+              <div className="pt-6 border-t border-white/15 text-xs font-medium text-sky-100">
+                สำนักการศึกษาและนวัตกรรมการเรียนรู้
               </div>
             </div>
 
