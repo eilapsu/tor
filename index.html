@@ -2404,6 +2404,16 @@
           .filter((s) => s.retireInfo && !s.retireInfo.isRetiredNow && s.retireInfo.yearsRemaining <= 3)
           .sort((a, b) => a.retireInfo.retireYearAD - b.retireInfo.retireYearAD);
 
+        const midTermRetirees = activeStaffEnriched
+          .filter(
+            (s) =>
+              s.retireInfo &&
+              !s.retireInfo.isRetiredNow &&
+              s.retireInfo.yearsRemaining > 3 &&
+              s.retireInfo.yearsRemaining <= 5
+          )
+          .sort((a, b) => a.retireInfo.retireYearAD - b.retireInfo.retireYearAD);
+
         const seniorSpecialistCount = activeStaffEnriched.filter((s) =>
           ['ระดับชำนาญการ', 'ระดับชำนาญการพิเศษ', 'ระดับเชี่ยวชาญ', 'ระดับเชี่ยวชาญพิเศษ', 'ระดับชำนาญงาน', 'ระดับชำนาญงานพิเศษ'].includes(
             s.positionLevel
@@ -2420,6 +2430,7 @@
           withTenureCount: withTenure.length,
           tenureBuckets,
           upcomingRetirees,
+          midTermRetirees,
           seniorSpecialistCount,
         };
       }, [activeStaffEnriched]);
@@ -2487,7 +2498,8 @@
       ];
 
       const showDivisionCard = analytics.divBreakdown.length > 1;
-      const showRetirementCard = analytics.upcomingRetirees.length > 0;
+      const totalRetirees5Yr = analytics.upcomingRetirees.length + analytics.midTermRetirees.length;
+      const showRetirementCard = totalRetirees5Yr > 0;
       const showBottomAnalyticsRow = showDivisionCard || showRetirementCard;
       const bottomRowColSpanClass =
         showDivisionCard && showRetirementCard ? 'lg:col-span-6' : 'lg:col-span-12';
@@ -2700,21 +2712,27 @@
             <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">ช่วงอายุงาน</h2>
-                <span className="text-xs font-semibold text-teal-700 shrink-0">
-                  เฉลี่ย {analytics.withTenureCount > 0 ? `${analytics.avgTenureYears} ปี` : '-'}
+                <span className="text-xs font-bold text-teal-700 shrink-0">
+                  เฉลี่ย {analytics.withTenureCount > 0 ? analytics.avgTenureYears : '0.0'} ปี
                 </span>
               </div>
+
               <div className="space-y-3">
                 {analytics.tenureBuckets.map((b) => {
-                  const pct = analytics.total > 0 ? Math.round((b.count / analytics.total) * 100) : 0;
+                  const pct = analytics.withTenureCount > 0 ? Math.round((b.count / analytics.withTenureCount) * 100) : 0;
                   return (
                     <div key={b.key} className="space-y-1">
                       <div className="flex items-center justify-between text-xs gap-2">
-                        <span className="font-bold text-slate-700 truncate">{b.label}</span>
-                        <span className="font-mono font-bold text-slate-900 shrink-0">{b.count} คน ({pct}%)</span>
+                        <span className="font-bold text-slate-700">{b.label}</span>
+                        <span className="font-mono font-bold text-slate-900 shrink-0">
+                          {b.count} คน <span className="text-slate-400 font-normal">({pct}%)</span>
+                        </span>
                       </div>
                       <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full ${b.color}`} style={{ width: `${pct > 0 ? Math.max(5, pct) : 0}%` }}></div>
+                        <div
+                          className={`h-full rounded-full ${b.color}`}
+                          style={{ width: `${b.count > 0 ? Math.max(4, pct) : 0}%` }}
+                        ></div>
                       </div>
                     </div>
                   );
@@ -2723,25 +2741,29 @@
             </div>
           </div>
 
-          {/* ANALYTICS CHARTS GRID (ROW 2: DIVISIONS & SUCCESSION - OPTIONAL) */}
+          {/* ANALYTICS CHARTS GRID (ROW 2: DIVISIONS & 5-YEAR SUCCESSION) */}
           {showBottomAnalyticsRow && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              {/* DIVISION HEADCOUNT (แสดงเมื่อมีมากกว่า 1 ฝ่าย) */}
+              {/* DIVISION BREAKDOWN (แสดงเฉพาะเมื่อมีมากกว่า 1 ฝ่าย) */}
               {showDivisionCard && (
-                <div className={`${bottomRowColSpanClass} bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4`}>
+                <div className={`${bottomRowColSpanClass} bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5`}>
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm sm:text-base font-bold text-slate-900">สัดส่วนบุคลากรตามฝ่าย</h2>
                     <span className="text-xs font-semibold text-slate-400">{analytics.divBreakdown.length} ฝ่าย</span>
                   </div>
-                  <div className="space-y-3">
+
+                  <div className="space-y-2.5">
                     {analytics.divBreakdown.map((d) => (
                       <div key={d.name} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs gap-2">
-                          <span className="font-bold text-slate-700 truncate">{d.name}</span>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-slate-700 truncate pr-2">{d.name}</span>
                           <span className="font-mono font-bold text-slate-900 shrink-0">{d.count} คน</span>
                         </div>
                         <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full rounded-full bg-teal-600" style={{ width: `${Math.max(5, d.pct)}%` }}></div>
+                          <div
+                            className="h-full rounded-full bg-teal-600"
+                            style={{ width: `${Math.max(4, d.pct)}%` }}
+                          ></div>
                         </div>
                       </div>
                     ))}
@@ -2749,30 +2771,88 @@
                 </div>
               )}
 
-              {/* UPCOMING RETIREMENT WATCHLIST (แสดงเมื่อมีผู้เกษียณใน 3 ปีข้างหน้า) */}
+              {/* UPCOMING RETIREMENT WATCHLIST (แบ่งซ้าย 1-3 ปี / ขวา 4-5 ปี ในการ์ดเดียว) */}
               {showRetirementCard && (
-                <div className={`${bottomRowColSpanClass} bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3`}>
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm sm:text-base font-bold text-slate-900">แผนการเกษียณอายุ (3 ปีข้างหน้า)</h2>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                      {analytics.upcomingRetirees.length} คน
+                <div className={`${bottomRowColSpanClass} bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900">แผนการเกษียณอายุ (5 ปีข้างหน้า)</h2>
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold shrink-0">
+                      รวม {totalRetirees5Yr} คน
                     </span>
                   </div>
 
-                  <div className="space-y-2 max-h-56 overflow-y-auto">
-                    {analytics.upcomingRetirees.map((r) => (
-                      <div key={r.id} className="p-2.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 truncate">
-                            {r.name} {r.nickname ? `(${r.nickname})` : ''}
-                          </div>
-                          <div className="text-[11px] text-slate-500 truncate">{r.divName}</div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {/* ฝั่งซ้าย: 1 - 3 ปีข้างหน้า */}
+                    <div className="p-3 rounded-2xl bg-amber-50/45 border border-amber-200/80 space-y-2 flex flex-col">
+                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-200/70">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                          <span className="text-xs font-bold text-amber-950">ภายใน 3 ปีข้างหน้า</span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-xl bg-white border border-amber-200 font-mono text-[11px] font-bold text-amber-800 shrink-0">
-                          {r.retireDateLabel}
+                        <span className="px-2 py-0.5 rounded-full bg-white border border-amber-200 font-mono text-[10px] font-bold text-amber-800">
+                          {analytics.upcomingRetirees.length} คน
                         </span>
                       </div>
-                    ))}
+
+                      <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                        {analytics.upcomingRetirees.length === 0 ? (
+                          <div className="py-4 text-center text-[11px] text-slate-400">ไม่มีผู้เกษียณในช่วงนี้</div>
+                        ) : (
+                          analytics.upcomingRetirees.map((r) => (
+                            <div
+                              key={r.id}
+                              className="p-2 rounded-xl bg-white border border-amber-200/70 flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 truncate">
+                                  {r.name} {r.nickname ? `(${r.nickname})` : ''}
+                                </div>
+                                <div className="text-[10px] text-slate-500 truncate">{getShortDivisionName(r.divName)}</div>
+                              </div>
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold text-amber-800 shrink-0">
+                                {r.retireInfo?.retireDateLabel}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    {/* ฝั่งขวา: 4 - 5 ปีข้างหน้า */}
+                    <div className="p-3 rounded-2xl bg-sky-50/45 border border-sky-200/80 space-y-2 flex flex-col">
+                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-sky-200/70">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0"></span>
+                          <span className="text-xs font-bold text-sky-950">ช่วง 4 – 5 ปีข้างหน้า</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-white border border-sky-200 font-mono text-[10px] font-bold text-sky-800">
+                          {analytics.midTermRetirees.length} คน
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                        {analytics.midTermRetirees.length === 0 ? (
+                          <div className="py-4 text-center text-[11px] text-slate-400">ไม่มีผู้เกษียณในช่วงนี้</div>
+                        ) : (
+                          analytics.midTermRetirees.map((r) => (
+                            <div
+                              key={r.id}
+                              className="p-2 rounded-xl bg-white border border-sky-200/70 flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 truncate">
+                                  {r.name} {r.nickname ? `(${r.nickname})` : ''}
+                                </div>
+                                <div className="text-[10px] text-slate-500 truncate">{getShortDivisionName(r.divName)}</div>
+                              </div>
+                              <span className="px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-mono text-[10px] font-bold text-sky-800 shrink-0">
+                                {r.retireInfo?.retireDateLabel}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
