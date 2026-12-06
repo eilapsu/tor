@@ -5042,6 +5042,52 @@
         });
         setIsDirty(true);
       };
+
+      const updateCompLevel = (compKey, rawVal) => {
+        if (isScoreReadOnly) return;
+        let num = Number(rawVal);
+        if (isNaN(num)) num = 0;
+        if (num < 0) num = 0;
+        if (num > 5) num = 5;
+        setDraft((prev) => ({
+          ...prev,
+          competency: {
+            ...prev.competency,
+            [compKey]: num,
+          },
+        }));
+        setIsDirty(true);
+      };
+
+      const handleResetCompToExpected = () => {
+        if (isScoreReadOnly) return;
+        const resetObj = {};
+        ALL_COMP_KEYS.forEach((k) => {
+          resetObj[k] = 3;
+        });
+        setDraft((prev) => ({
+          ...prev,
+          competency: resetObj,
+        }));
+        setIsDirty(true);
+        if (onShowToast) {
+          onShowToast('ตั้งค่าเริ่มต้นสมรรถนะตามค่าคาดหวัง (ระดับ 3) แล้ว');
+        }
+      };
+
+      const canSaveAnything = !isScoreReadOnly || !isFeedbackReadOnly;
+
+      const handleSaveClick = async () => {
+        if (!canSaveAnything || !activeStaff) return;
+        await onSaveEvaluation(
+          selectedYear,
+          activeStaff.id,
+          draft,
+          `บันทึกผลการประเมินของ ${activeStaff.name} เรียบร้อยแล้ว`
+        );
+        setIsDirty(false);
+      };
+
       const showEvaluatorSelector = (currentUser.role === 'ADMIN' || currentUser.role === 'EXECUTIVE') && targetIsHead && !currentCycle?.isLocked;
 
       return (
