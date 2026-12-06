@@ -812,7 +812,7 @@
           key: 'strengths',
           title: 'จุดเด่น',
           subtitle: 'จุดแข็ง พฤติกรรมหรือผลงานที่ทำได้ดีเยี่ยมในรอบปีประเมินนี้',
-          placeholder: '• พิมพ์จุดเด่นของผู้รับการประเมิน...',
+          placeholder: 'พิมพ์จุดเด่นของผู้รับการประเมิน (ขึ้นบรรทัดใหม่จะใส่ • ให้อัตโนมัติ)...',
           accentBorder: 'border-emerald-200',
           accentHeader: 'bg-emerald-50/80 text-emerald-900',
           badgeBg: 'bg-emerald-600 text-white',
@@ -821,7 +821,7 @@
           key: 'improvements',
           title: 'สิ่งที่ควรจะพัฒนาต่อไป',
           subtitle: 'ข้อเสนอแนะและแนวทางพัฒนาทักษะหรือการทำงานในปีถัดไป',
-          placeholder: '• พิมพ์สิ่งที่ควรพัฒนาต่อไป...',
+          placeholder: 'พิมพ์สิ่งที่ควรพัฒนาต่อไป (ขึ้นบรรทัดใหม่จะใส่ • ให้อัตโนมัติ)...',
           accentBorder: 'border-amber-200',
           accentHeader: 'bg-amber-50/80 text-amber-950',
           badgeBg: 'bg-amber-600 text-white',
@@ -829,20 +829,111 @@
         {
           key: 'otherPotential',
           title: 'ความรู้ ความสามารถ และศักยภาพอื่นๆ',
-          subtitle: 'ไม่บังคับกรอก — ทักษะพิเศษหรือศักยภาพเพิ่มเติมที่น่าส่งเสริม',
-          placeholder: '• พิมพ์ความรู้ ความสามารถ และศักยภาพอื่นๆ (ถ้ามี)...',
+          subtitle: 'ทักษะพิเศษหรือศักยภาพเพิ่มเติมที่น่าส่งเสริม',
+          placeholder: 'พิมพ์ความรู้ ความสามารถ และศักยภาพอื่นๆ (ขึ้นบรรทัดใหม่จะใส่ • ให้อัตโนมัติ)...',
           accentBorder: 'border-sky-200',
           accentHeader: 'bg-sky-50/80 text-sky-900',
           badgeBg: 'bg-sky-600 text-white',
-          optional: true,
         },
       ];
 
-      const handleAppendBullet = (key) => {
+      // แปลงแต่ละบรรทัดให้ขึ้นต้นด้วย "• " อย่างสม่ำเสมอ
+      const normalizeBulletLine = (line) => {
+        const cleaned = String(line || '').replace(/^\s*(?:[•\-\*▪●○◦‣⁃]\s*)+/, '').trim();
+        return cleaned ? `• ${cleaned}` : '';
+      };
+
+      const formatLinesWithBullets = (rawText) => {
+        return String(rawText || '')
+          .split(/\r?\n/)
+          .map(normalizeBulletLine)
+          .filter(Boolean)
+          .join('\n');
+      };
+
+      const handleTextChange = (key, rawVal) => {
         if (isReadOnly) return;
-        const cur = String(fb[key] || '');
-        const nextVal = cur.trim() === '' ? '• ' : `${cur.replace(/\n+$/, '')}\n• `;
+        let nextVal = rawVal;
+        // หากเริ่มพิมพ์ตัวอักษรแรกโดยยังไม่มี bullet ให้เติม "• " ให้อัตโนมัติ
+        if (nextVal.length > 0 && !nextVal.startsWith('•')) {
+          const stripped = nextVal.replace(/^\s*(?:[•\-\*▪●○◦‣⁃]\s*)+/, '');
+          nextVal = stripped ? `• ${stripped}` : '';
+        }
         onChange({ ...fb, [key]: nextVal });
+      };
+
+      const handleKeyDown = (e, key) => {
+        if (isReadOnly) return;
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          const ta = e.target;
+          const val = ta.value;
+          const start = ta.selectionStart;
+          const end = ta.selectionEnd;
+
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const currentLineBeforeCursor = val.slice(lineStart, start);
+
+          // หากบรรทัดปัจจุบันมีแค่ "• " ว่างๆ แล้วกด Enter ซ้ำ ให้ล้าง bullet บรรทัดนั้นออก
+          if (/^\s*•\s*$/.test(currentLineBeforeCursor) && start === end) {
+            const nextVal = val.slice(0, lineStart) + val.slice(end);
+            onChange({ ...fb, [key]: nextVal });
+            requestAnimationFrame(() => {
+              ta.selectionStart = ta.selectionEnd = lineStart;
+            });
+            return;
+          }
+
+          const insertStr = '\n• ';
+          const nextVal = val.slice(0, start) + insertStr + val.slice(end);
+          onChange({ ...fb, [key]: nextVal });
+          requestAnimationFrame(() => {
+            ta.selectionStart = ta.selectionEnd = start + insertStr.length;
+          });
+        }
+      };
+
+      const handlePaste = (e, key) => {
+        if (isReadOnly) return;
+        const pasted = e.clipboardData?.getData('text');
+        if (!pasted) return;
+        e.preventDefault();
+
+        const ta = e.target;
+        const val = ta.value;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+
+        const formattedPaste = formatLinesWithBullets(pasted);
+        if (!formattedPaste) return;
+
+        const before = val.slice(0, start);
+        const after = val.slice(end);
+        const lineStart = before.lastIndexOf('\n') + 1;
+        const prefixOnLine = before.slice(lineStart);
+
+        let nextVal = '';
+        let nextCursorPos = 0;
+
+        if (/^\s*•?\s*$/.test(prefixOnLine)) {
+          // วางที่ต้นบรรทัดหรือต่อจาก "• " ว่างๆ
+          const baseBefore = before.slice(0, lineStart);
+          nextVal = baseBefore + formattedPaste + after;
+          nextCursorPos = baseBefore.length + formattedPaste.length;
+        } else {
+          // วางต่อท้ายข้อความที่มีอยู่แล้วในบรรทัด
+          const lines = formattedPaste.split('\n');
+          const firstLineClean = lines[0].replace(/^•\s*/, '');
+          const restFormatted = lines.slice(1).join('\n');
+          const joinedPaste = restFormatted ? `${firstLineClean}\n${restFormatted}` : firstLineClean;
+          nextVal = before + joinedPaste + after;
+          nextCursorPos = before.length + joinedPaste.length;
+        }
+
+        onChange({ ...fb, [key]: nextVal });
+        requestAnimationFrame(() => {
+          ta.selectionStart = ta.selectionEnd = nextCursorPos;
+        });
       };
 
       const handleCopySingle = (title, text) => {
@@ -867,29 +958,12 @@
                       {idx + 1}
                     </span>
                     <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-xs sm:text-sm">{sec.title}</span>
-                        {sec.optional && (
-                          <span className="px-2 py-0.5 rounded-full bg-white/80 text-slate-500 text-[10px] font-bold border border-slate-200">
-                            ไม่บังคับกรอก
-                          </span>
-                        )}
-                      </div>
+                      <div className="font-bold text-xs sm:text-sm">{sec.title}</div>
                       <div className="text-[11px] opacity-75">{sec.subtitle}</div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {!isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => handleAppendBullet(sec.key)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold transition"
-                      >
-                        <Icon name="plus" className="w-3 h-3" />
-                        <span>เพิ่มข้อย่อย (•)</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => handleCopySingle(sec.title, val)}
@@ -903,10 +977,12 @@
 
                 <div className="p-3">
                   <textarea
-                    rows={sec.optional ? 3 : 4}
+                    rows={sec.key === 'otherPotential' ? 3 : 4}
                     disabled={isReadOnly}
                     value={val}
-                    onChange={(e) => onChange({ ...fb, [sec.key]: e.target.value })}
+                    onChange={(e) => handleTextChange(sec.key, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, sec.key)}
+                    onPaste={(e) => handlePaste(e, sec.key)}
                     placeholder={isReadOnly ? 'ไม่มีข้อมูลความเห็น' : sec.placeholder}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white focus:border-sky-500 text-xs sm:text-sm text-slate-800 leading-relaxed outline-none resize-y disabled:bg-slate-50 disabled:text-slate-600"
                   />
