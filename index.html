@@ -1323,8 +1323,8 @@
             </span>
           </div>
 
-          {/* 4 KPI SUMMARY CARDS */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {/* 3 KPI SUMMARY CARDS */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3.5 rounded-2xl border border-rose-200/80 bg-rose-50/35">
               <div className="text-xs font-bold text-rose-800">ลาป่วย</div>
               <div className="mt-1.5 flex items-baseline justify-between">
@@ -1342,16 +1342,6 @@
                   {formatLeaveNumber(stats.personalDays)} <span className="text-xs font-sans font-semibold">วัน</span>
                 </span>
                 <span className="text-xs font-mono font-bold text-amber-700">{stats.personalTimes} ครั้ง</span>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-2xl border border-sky-300 bg-sky-50/70">
-              <div className="text-xs font-bold text-sky-900">ลาป่วย + ลากิจ</div>
-              <div className="mt-1.5 flex items-baseline justify-between">
-                <span className="text-xl sm:text-2xl font-mono font-bold text-sky-800">
-                  {formatLeaveNumber(stats.sickPlusPersonalDays)} <span className="text-xs font-sans font-semibold">วัน</span>
-                </span>
-                <span className="text-xs font-mono font-bold text-sky-700">{stats.sickPlusPersonalTimes} ครั้ง</span>
               </div>
             </div>
 
@@ -3452,10 +3442,10 @@
             <button
               type="button"
               onClick={() => window.print()}
-              className="no-print inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+              className="no-print inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
             >
               <Icon name="printer" className="w-4 h-4" />
-              <span>พิมพ์รายงานสถิติการลา / PDF</span>
+              <span>PDF</span>
             </button>
           </div>
 
@@ -4579,7 +4569,7 @@
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
               >
                 <Icon name="printer" className="w-4 h-4" />
                 <span>PDF</span>
@@ -4957,18 +4947,14 @@
 
       const diffFromPrev = prevScores && scores ? scores.totalNet100 - prevScores.totalNet100 : null;
       const hasFeedbackSaved = hasAnyFeedbackContent(draft.feedback);
-      const activeStaffLeave = useMemo(
-        () => (activeStaff ? getMockLeaveStatsForStaff(activeStaff, selectedYear) : null),
-        [activeStaff, selectedYear]
-      );
 
       const evaluatorOptions = useMemo(() => {
         const opts = [
-          { value: '', label: targetIsHead ? 'ค่าเริ่มต้น: ผู้บริหารระดับสูงทุกคน' : 'ค่าเริ่มต้น: หัวหน้าฝ่าย / ผู้บริหารที่กำกับดูแล' },
+          { value: '', label: targetIsHead ? 'ผู้บริหารระดับสูงทุกคน' : 'หัวหน้าฝ่าย / ผู้บริหารกำกับดูแล' },
         ];
         executives.forEach((ex) => {
           if (ex.email) {
-            opts.push({ value: ex.email, label: `ผู้บริหาร: ${ex.name}` });
+            opts.push({ value: ex.email, label: `${ex.name}` });
           }
         });
         users
@@ -4977,7 +4963,7 @@
             const dName = divisions.find((d) => d.id === hd.divisionId)?.name || '';
             opts.push({
               value: hd.email,
-              label: `ประธานกรรมการ: ${stripParenthesesFromName(hd.name)} (${getShortDivisionName(dName)})`,
+              label: `${stripParenthesesFromName(hd.name)} (${getShortDivisionName(dName)})`,
             });
           });
         return opts;
@@ -5056,44 +5042,12 @@
         });
         setIsDirty(true);
       };
-
-      const updateCompLevel = (key, rawVal) => {
-        if (isScoreReadOnly) return;
-        let num = Number(rawVal);
-        if (isNaN(num)) num = 0;
-        if (num < 0) num = 0;
-        if (num > 5) num = 5;
-        setDraft((prev) => ({
-          ...prev,
-          competency: {
-            ...prev.competency,
-            [key]: num,
-          },
-        }));
-        setIsDirty(true);
-      };
-
-      const handleResetCompToExpected = () => {
-        if (isScoreReadOnly) return;
-        const nextComp = {};
-        ALL_COMP_KEYS.forEach((k) => { nextComp[k] = 3; });
-        setDraft((prev) => ({ ...prev, competency: nextComp }));
-        setIsDirty(true);
-      };
-
-      const handleSaveClick = async () => {
-        if ((isScoreReadOnly && isFeedbackReadOnly) || !activeStaff) return;
-        await onSaveEvaluation(selectedYear, activeStaff.id, draft);
-        setIsDirty(false);
-      };
-
-      if (!activeStaff) return null;
-      const canSaveAnything = !isScoreReadOnly || (!isFeedbackReadOnly && canSeeFeedbackTab);
+      const showEvaluatorSelector = (currentUser.role === 'ADMIN' || currentUser.role === 'EXECUTIVE') && targetIsHead && !currentCycle?.isLocked;
 
       return (
         <div className="space-y-5 pb-28">
-          <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3.5 flex-wrap">
                 <button
                   type="button"
@@ -5123,51 +5077,83 @@
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <div className="w-32">
-                  <SearchableCycleSelect
-                    cycles={cycles}
-                    value={selectedYear}
-                    onChange={(yr) => setSelectedYear(yr)}
-                    align="right"
-                  />
-                </div>
+              {!showEvaluatorSelector && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="w-32">
+                    <SearchableCycleSelect
+                      cycles={cycles}
+                      value={selectedYear}
+                      onChange={(yr) => setSelectedYear(yr)}
+                      align="right"
+                    />
+                  </div>
 
-                {!isScoreReadOnly && (
-                  <button
-                    type="button"
-                    disabled={!prevRecord}
-                    onClick={handleCopyFromPrevYear}
-                    title={prevRecord ? `คัดลอกข้อมูลจากปี ${prevYear}` : `ไม่พบข้อมูลในปี ${prevYear}`}
-                    className={`inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border text-xs sm:text-sm font-bold transition ${
-                      prevRecord
-                        ? 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-800 shadow-2xs'
-                        : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-                    }`}
-                  >
-                    <Icon name="download" className="w-4 h-4" />
-                    <span>ดึงข้อมูลจากปีก่อนหน้า ({prevYear})</span>
-                  </button>
-                )}
-              </div>
+                  {!isScoreReadOnly && (
+                    <button
+                      type="button"
+                      disabled={!prevRecord}
+                      onClick={handleCopyFromPrevYear}
+                      title={prevRecord ? `ดึงข้อมูลจากปี ${prevYear}` : `ไม่พบข้อมูลในปี ${prevYear}`}
+                      className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs sm:text-sm font-bold transition ${
+                        prevRecord
+                          ? 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-800 shadow-2xs'
+                          : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                      }`}
+                    >
+                      <Icon name="download" className="w-4 h-4" />
+                      <span>ดึงปีก่อนหน้า ({prevYear})</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
-            {(currentUser.role === 'ADMIN' || currentUser.role === 'EXECUTIVE') && targetIsHead && !currentCycle?.isLocked && (
-              <div className="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-indigo-950">
-                  <Icon name="shield" className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span>ผู้รับผิดชอบกรอกคะแนนหัวหน้าฝ่าย (ปี {selectedYear}):</span>
+            {showEvaluatorSelector && (
+              <div className="p-2.5 px-3.5 rounded-2xl bg-indigo-50/55 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-950 shrink-0">
+                    <Icon name="shield" className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>ผู้ประเมิน:</span>
+                  </div>
+                  <div className="w-60 sm:w-64">
+                    <CustomSelect
+                      value={draft.evaluatorEmail || ''}
+                      onChange={(val) => {
+                        setDraft((p) => ({ ...p, evaluatorEmail: val }));
+                        setIsDirty(true);
+                      }}
+                      options={evaluatorOptions}
+                      className="h-9 px-3 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-950"
+                    />
+                  </div>
                 </div>
-                <div className="w-full sm:w-80">
-                  <CustomSelect
-                    value={draft.evaluatorEmail || ''}
-                    onChange={(val) => {
-                      setDraft((p) => ({ ...p, evaluatorEmail: val }));
-                      setIsDirty(true);
-                    }}
-                    options={evaluatorOptions}
-                    className="px-3 py-1.5 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-950"
-                  />
+
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  <div className="w-28">
+                    <SearchableCycleSelect
+                      cycles={cycles}
+                      value={selectedYear}
+                      onChange={(yr) => setSelectedYear(yr)}
+                      align="right"
+                    />
+                  </div>
+
+                  {!isScoreReadOnly && (
+                    <button
+                      type="button"
+                      disabled={!prevRecord}
+                      onClick={handleCopyFromPrevYear}
+                      title={prevRecord ? `ดึงข้อมูลจากปี ${prevYear}` : `ไม่พบข้อมูลในปี ${prevYear}`}
+                      className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-bold transition ${
+                        prevRecord
+                          ? 'bg-white hover:bg-sky-50 border-sky-200 text-sky-800 shadow-2xs'
+                          : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                      }`}
+                    >
+                      <Icon name="download" className="w-4 h-4" />
+                      <span>ดึงปีก่อนหน้า ({prevYear})</span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -5219,13 +5205,6 @@
               >
                 <Icon name="clock" className="w-4 h-4" />
                 <span>สถิติการลา</span>
-                {activeStaffLeave && (
-                  <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold ${
-                    evalSubTab === 'LEAVE' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'
-                  }`}>
-                    ป่วย+กิจ {formatLeaveNumber(activeStaffLeave.sickPlusPersonalDays)} ว.
-                  </span>
-                )}
               </button>
             </div>
           </div>
