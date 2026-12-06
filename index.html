@@ -845,12 +845,22 @@
       menuClassName = '',
       align = 'left',
       placeholder = 'เลือกรายการ...',
+      searchable = false,
+      searchPlaceholder = 'พิมพ์ค้นหา...',
     }) {
       const [open, setOpen] = useState(false);
+      const [searchTerm, setSearchTerm] = useState('');
       const containerRef = useRef(null);
+      const searchInputRef = useRef(null);
 
       useEffect(() => {
-        if (!open) return;
+        if (!open) {
+          setSearchTerm('');
+          return;
+        }
+        if (searchable && searchInputRef.current) {
+          setTimeout(() => searchInputRef.current && searchInputRef.current.focus(), 10);
+        }
         const handleOutside = (e) => {
           if (containerRef.current && !containerRef.current.contains(e.target)) {
             setOpen(false);
@@ -858,9 +868,20 @@
         };
         document.addEventListener('mousedown', handleOutside);
         return () => document.removeEventListener('mousedown', handleOutside);
-      }, [open]);
+      }, [open, searchable]);
 
       const selectedOpt = options.find((opt) => String(opt.value) === String(value));
+
+      const filteredOptions = useMemo(() => {
+        if (!searchable || !searchTerm.trim()) return options;
+        const q = searchTerm.trim().toLowerCase();
+        return options.filter((opt) => {
+          const lbl = String(opt.label || '').toLowerCase();
+          const val = String(opt.value || '').toLowerCase();
+          const kw = String(opt.keywords || '').toLowerCase();
+          return lbl.includes(q) || val.includes(q) || kw.includes(q);
+        });
+      }, [options, searchable, searchTerm]);
 
       return (
         <div ref={containerRef} className="relative">
@@ -883,31 +904,63 @@
 
           {open && (
             <div
-              className={`absolute z-50 mt-1.5 min-w-full max-h-60 overflow-y-auto bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 font-sans ${
+              className={`absolute z-50 mt-1.5 min-w-full max-h-64 flex flex-col bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden font-sans ${
                 align === 'right' ? 'right-0' : 'left-0'
               } ${menuClassName}`}
             >
-              {options.map((opt) => {
-                const isSel = String(opt.value) === String(value);
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      onChange(opt.value);
-                      setOpen(false);
+              {searchable && (
+                <div className="p-2 border-b border-slate-100 bg-slate-50/80 shrink-0">
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (filteredOptions.length > 0) {
+                          onChange(filteredOptions[0].value);
+                          setOpen(false);
+                        }
+                      } else if (e.key === 'Escape') {
+                        setOpen(false);
+                      }
                     }}
-                    className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2.5 transition ${
-                      isSel
-                        ? 'bg-sky-50 text-sky-900 font-bold'
-                        : 'text-slate-700 hover:bg-slate-50 font-medium'
-                    }`}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    {isSel && <Icon name="check" className="w-4 h-4 text-sky-600 shrink-0" />}
-                  </button>
-                );
-              })}
+                    placeholder={searchPlaceholder}
+                    className="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:border-sky-500 outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="overflow-y-auto py-1">
+                {filteredOptions.length === 0 ? (
+                  <div className="px-3.5 py-3 text-center text-xs text-slate-400">
+                    ไม่พบรายการที่ค้นหา
+                  </div>
+                ) : (
+                  filteredOptions.map((opt) => {
+                    const isSel = String(opt.value) === String(value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          onChange(opt.value);
+                          setOpen(false);
+                        }}
+                        className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2.5 transition ${
+                          isSel
+                            ? 'bg-sky-50 text-sky-900 font-bold'
+                            : 'text-slate-700 hover:bg-slate-50 font-medium'
+                        }`}
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {isSel && <Icon name="check" className="w-4 h-4 text-sky-600 shrink-0" />}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -976,6 +1029,7 @@
         return THAI_SHORT_MONTHS.map((label, idx) => ({
           value: String(idx + 1),
           label,
+          keywords: `${THAI_FULL_MONTHS[idx]} ${idx + 1} ${String(idx + 1).padStart(2, '0')}`,
         }));
       }, []);
 
@@ -991,10 +1045,13 @@
 
       return (
         <div className="flex items-center gap-1.5">
-          <div className="w-[66px] shrink-0">
+          <div className="w-[74px] shrink-0">
             <CustomSelect
               value={selDay}
               placeholder="วัน"
+              searchable={true}
+              searchPlaceholder="พิมพ์วัน..."
+              menuClassName="min-w-[115px]"
               onChange={(val) => {
                 setSelDay(val);
                 commitDate(val, selMonth, selYearBE);
@@ -1003,10 +1060,13 @@
               className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900"
             />
           </div>
-          <div className="w-[82px] shrink-0">
+          <div className="w-[92px] shrink-0">
             <CustomSelect
               value={selMonth}
               placeholder="เดือน"
+              searchable={true}
+              searchPlaceholder="ชื่อ/เลขเดือน..."
+              menuClassName="min-w-[145px]"
               onChange={(val) => {
                 setSelMonth(val);
                 commitDate(selDay, val, selYearBE);
@@ -1015,10 +1075,13 @@
               className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900"
             />
           </div>
-          <div className="flex-1 min-w-[86px]">
+          <div className="flex-1 min-w-[100px]">
             <CustomSelect
               value={selYearBE}
               placeholder="พ.ศ."
+              searchable={true}
+              searchPlaceholder="พิมพ์ พ.ศ...."
+              menuClassName="min-w-[130px]"
               onChange={(val) => {
                 setSelYearBE(val);
                 commitDate(selDay, selMonth, val);
