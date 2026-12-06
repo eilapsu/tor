@@ -2930,9 +2930,9 @@
                     <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={sortConfig} onSort={toggleSort} />
                     <SortableTh label="ตำแหน่ง / ระดับ" sortKey="position" sortConfig={sortConfig} onSort={toggleSort} />
                     <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={sortConfig} onSort={toggleSort} />
-                    <SortableTh label="วันเริ่มงาน" sortKey="startDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
+                    <SortableTh label="วันที่บรรจุ" sortKey="startDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
                     <SortableTh label="อายุงาน" sortKey="tenure" sortConfig={sortConfig} onSort={toggleSort} align="center" />
-                    <SortableTh label="วันเกษียณ" sortKey="retireDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
+                    <SortableTh label="ปีเกษียณ" sortKey="retireDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
@@ -2975,13 +2975,14 @@
                           <td className="py-3 px-4 text-center font-mono text-xs">
                             {s.retireInfo ? (
                               <span
+                                title={s.retireInfo.retireDateLabel}
                                 className={`inline-block px-2.5 py-0.5 rounded-full font-bold ${
                                   isNearRetire
                                     ? 'bg-amber-100 text-amber-800 border border-amber-300'
                                     : 'text-slate-700'
                                 }`}
                               >
-                                {s.retireInfo.retireDateLabel}
+                                {s.retireInfo.retireYearBE}
                               </span>
                             ) : (
                               <span className="text-slate-400">-</span>
@@ -5780,8 +5781,8 @@
                         <SortableTh label="ชื่อเล่น" sortKey="nickname" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
                         <SortableTh label="ตำแหน่ง" sortKey="position" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
                         <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
-                        <SortableTh label="วันเริ่มงาน" sortKey="startDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
-                        <SortableTh label="วันเกษียณ" sortKey="retireDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
+                        <SortableTh label="วันที่บรรจุ" sortKey="startDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
+                        <SortableTh label="ปีเกษียณ" sortKey="retireDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
                         <SortableTh label="สถานะ" sortKey="status" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
                         <th className="py-3 px-4 text-center">จัดการ</th>
                       </tr>
@@ -5811,8 +5812,8 @@
                               <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">
                                 {formatIsoDateToThaiShort(s.startDate)}
                               </td>
-                              <td className="py-3 px-4 text-center font-mono text-xs text-slate-700">
-                                {eff.retireInfo ? eff.retireInfo.retireDateLabel : '-'}
+                              <td className="py-3 px-4 text-center font-mono text-xs font-bold text-slate-700" title={eff.retireInfo ? eff.retireInfo.retireDateLabel : ''}>
+                                {eff.retireInfo ? eff.retireInfo.retireYearBE : '-'}
                               </td>
                               <td className="py-3 px-4 text-center">
                                 <span className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold border ${eff.badgeClass}`}>
@@ -6027,7 +6028,7 @@
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่เริ่มเข้าทำงาน (พ.ศ.)</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่บรรจุ (พ.ศ.)</label>
                         <ThaiDatePicker
                           value={newStaffStartDate}
                           onChange={(val) => setNewStaffStartDate(val)}
@@ -6047,7 +6048,7 @@
                         />
                         {newStaffBirthDate && getRetirementInfo(newStaffBirthDate) && (
                           <div className="text-[11px] font-semibold text-amber-700 mt-1">
-                            เกษียณอายุ: {getRetirementInfo(newStaffBirthDate).retireDateLabel}
+                            เกษียณอายุ: ปี {getRetirementInfo(newStaffBirthDate).retireYearBE} ({getRetirementInfo(newStaffBirthDate).retireDateLabel})
                           </div>
                         )}
                       </div>
@@ -6176,7 +6177,7 @@
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่เริ่มเข้าทำงาน (พ.ศ.)</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่บรรจุ (พ.ศ.)</label>
                         <ThaiDatePicker
                           value={editingStaffModal.startDate}
                           onChange={(val) => setEditingStaffModal({ ...editingStaffModal, startDate: val })}
@@ -6196,7 +6197,7 @@
                         />
                         {editingStaffModal.birthDate && getRetirementInfo(editingStaffModal.birthDate) && (
                           <div className="text-[11px] font-semibold text-amber-700 mt-1">
-                            เกษียณอายุ: {getRetirementInfo(editingStaffModal.birthDate).retireDateLabel}
+                            เกษียณอายุ: ปี {getRetirementInfo(editingStaffModal.birthDate).retireYearBE} ({getRetirementInfo(editingStaffModal.birthDate).retireDateLabel})
                           </div>
                         )}
                       </div>
