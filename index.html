@@ -1635,7 +1635,9 @@
         const excellent = visibleStaffWithScores.filter((x) => x.scores && x.scores.totalNet100 >= 90).length;
         const veryGood = visibleStaffWithScores.filter((x) => x.scores && x.scores.totalNet100 >= 80 && x.scores.totalNet100 < 90).length;
         const good = visibleStaffWithScores.filter((x) => x.scores && x.scores.totalNet100 >= 70 && x.scores.totalNet100 < 80).length;
-        return { total, evaluated, unevaluated, pendingRetireCount, excellent, veryGood, good };
+        const fair = visibleStaffWithScores.filter((x) => x.scores && x.scores.totalNet100 >= 60 && x.scores.totalNet100 < 70).length;
+        const poor = visibleStaffWithScores.filter((x) => x.scores && x.scores.totalNet100 < 60).length;
+        return { total, evaluated, unevaluated, pendingRetireCount, excellent, veryGood, good, fair, poor };
       }, [visibleStaffWithScores]);
 
       const handleExportExcel = () => {
@@ -1688,6 +1690,13 @@
       const progressPct = stats.total > 0 ? Math.round((stats.evaluated / Math.max(1, stats.total - stats.pendingRetireCount)) * 100) : 0;
       const showDivisionCol = activeCompareYears.length === 0;
       const totalTableCols = (showDivisionCol ? 8 : 7) + activeCompareYears.length + (primaryDiffTargetYear ? 1 : 0);
+      const visibleKpiCardCount = 4 + (stats.fair > 0 ? 1 : 0) + (stats.poor > 0 ? 1 : 0);
+      const kpiGridColsClass =
+        visibleKpiCardCount === 6
+          ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6'
+          : visibleKpiCardCount === 5
+          ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 print:grid-cols-5'
+          : 'grid-cols-2 md:grid-cols-4 print:grid-cols-4';
 
       return (
         <div className="space-y-5 print-container">
@@ -1849,8 +1858,8 @@
             </div>
           </div>
 
-          {/* 4 KPI CARDS (1 ROW ON IPAD) */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 print:grid-cols-4 print:gap-2">
+          {/* KPI CARDS (แสดงการ์ด พอใช้ / ต้องปรับปรุง เพิ่มอัตโนมัติเมื่อมีจำนวน > 0) */}
+          <div className={`grid ${kpiGridColsClass} gap-3 sm:gap-4 print:gap-2`}>
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs font-bold text-slate-500">จำนวนบุคลากร</span>
@@ -1881,6 +1890,20 @@
               <div className="text-xs font-bold text-amber-800">ระดับดี (70–79.99)</div>
               <div className="text-2xl sm:text-3xl font-bold text-amber-800 mt-2">{stats.good} คน</div>
             </div>
+
+            {stats.fair > 0 && (
+              <div className="bg-orange-50/50 p-4 rounded-2xl border border-orange-200 shadow-xs flex flex-col justify-between">
+                <div className="text-xs font-bold text-orange-800">ระดับพอใช้ (60–69.99)</div>
+                <div className="text-2xl sm:text-3xl font-bold text-orange-700 mt-2">{stats.fair} คน</div>
+              </div>
+            )}
+
+            {stats.poor > 0 && (
+              <div className="bg-rose-50/50 p-4 rounded-2xl border border-rose-200 shadow-xs flex flex-col justify-between">
+                <div className="text-xs font-bold text-rose-800">ต้องปรับปรุง (&lt;60)</div>
+                <div className="text-2xl sm:text-3xl font-bold text-rose-700 mt-2">{stats.poor} คน</div>
+              </div>
+            )}
           </div>
 
           {/* SUMMARY TABLE (แบบ B: กลุ่มคะแนนปีหลักอยู่ติดกัน คั่นด้วยเส้นแบ่งแนวตั้ง แล้วตามด้วยปีเปรียบเทียบย้อนหลัง) */}
