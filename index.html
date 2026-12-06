@@ -458,10 +458,13 @@
       const retireInfo = getRetirementInfo(staff?.birthDate);
       const refYearAD = Number(cycleYearBE || 2569) - 543;
       const isRetiredInCycle = retireInfo && retireInfo.retireYearAD < refYearAD;
+      const isPendingRetirementInCycle = retireInfo && retireInfo.retireYearAD === refYearAD;
 
       if (isRetiredInCycle || staff?.status === 'RETIRED') {
         return {
           isActive: false,
+          isPendingRetirement: false,
+          isEligibleForEvaluation: false,
           label: 'เกษียณอายุ',
           badgeClass: 'bg-slate-100 text-slate-700 border-slate-300',
           retireInfo,
@@ -471,14 +474,29 @@
       if (staff?.isActive === false || staff?.status === 'RESIGNED') {
         return {
           isActive: false,
+          isPendingRetirement: false,
+          isEligibleForEvaluation: false,
           label: 'พ้นสภาพ (ลาออก)',
           badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
           retireInfo,
         };
       }
 
+      if (isPendingRetirementInCycle) {
+        return {
+          isActive: true,
+          isPendingRetirement: true,
+          isEligibleForEvaluation: false,
+          label: 'รอเกษียณ',
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-300',
+          retireInfo,
+        };
+      }
+
       return {
         isActive: true,
+        isPendingRetirement: false,
+        isEligibleForEvaluation: true,
         label: 'ปฏิบัติงานปัจจุบัน',
         badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         retireInfo,
@@ -1520,30 +1538,41 @@
                       </td>
                     </tr>
                   ) : (
-                    tableRows.map((s, idx) => (
-                      <tr key={s.id} className="hover:bg-slate-50/70 transition">
-                        <td className="py-3.5 px-4 text-center font-mono text-slate-400">{idx + 1}</td>
-                        <td className="py-3.5 px-4 font-bold text-slate-900">
-                          {s.name} {s.nickname && <span className="text-sky-600 font-semibold">({s.nickname})</span>}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="font-semibold text-slate-800">{s.parsed.positionTitle}</div>
-                          <div className="text-[11px] font-semibold text-sky-700">{s.parsed.positionLevel}</div>
-                        </td>
-                        {showDivCol && (
-                          <td className="py-3.5 px-4 text-slate-700">{s.divName}</td>
-                        )}
-                        <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-700">
-                          {formatThaiDateShort(s.startDate)}
-                        </td>
-                        <td className="py-3.5 px-4 text-center font-semibold text-teal-700">
-                          {s.ten ? s.ten.label : '-'}
-                        </td>
-                        <td className="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
-                          {s.ret ? s.ret.retireYearBE : '-'}
-                        </td>
-                      </tr>
-                    ))
+                    tableRows.map((s, idx) => {
+                      const eff = getEffectiveStaffStatus(s, currentCycleYear);
+                      return (
+                        <tr key={s.id} className="hover:bg-slate-50/70 transition">
+                          <td className="py-3.5 px-4 text-center font-mono text-slate-400">{idx + 1}</td>
+                          <td className="py-3.5 px-4 font-bold text-slate-900">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span>{s.name}</span>
+                              {s.nickname && <span className="text-sky-600 font-semibold">({s.nickname})</span>}
+                              {eff.isPendingRetirement && (
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${eff.badgeClass}`}>
+                                  {eff.label}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-semibold text-slate-800">{s.parsed.positionTitle}</div>
+                            <div className="text-[11px] font-semibold text-sky-700">{s.parsed.positionLevel}</div>
+                          </td>
+                          {showDivCol && (
+                            <td className="py-3.5 px-4 text-slate-700">{s.divName}</td>
+                          )}
+                          <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-700">
+                            {formatThaiDateShort(s.startDate)}
+                          </td>
+                          <td className="py-3.5 px-4 text-center font-semibold text-teal-700">
+                            {s.ten ? s.ten.label : '-'}
+                          </td>
+                          <td className="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
+                            {s.ret ? s.ret.retireYearBE : '-'}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -2327,7 +2356,7 @@
 
             if (!hasEval) {
               const eff = getEffectiveStaffStatus(s, selectedYear);
-              if (!eff.isActive) return false;
+              if (!eff.isEligibleForEvaluation) return false;
             }
 
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
@@ -2817,7 +2846,7 @@
 
             if (!hasEval) {
               const eff = getEffectiveStaffStatus(s, selectedYear);
-              if (!eff.isActive) return false;
+              if (!eff.isEligibleForEvaluation) return false;
             }
 
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
@@ -3109,7 +3138,7 @@
 
             if (!hasEval) {
               const eff = getEffectiveStaffStatus(s, selectedYear);
-              if (!eff.isActive) return false;
+              if (!eff.isEligibleForEvaluation) return false;
             }
 
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
