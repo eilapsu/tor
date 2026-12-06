@@ -1686,7 +1686,8 @@
           : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
 
       const progressPct = stats.total > 0 ? Math.round((stats.evaluated / Math.max(1, stats.total - stats.pendingRetireCount)) * 100) : 0;
-      const totalTableCols = 8 + activeCompareYears.length + (primaryDiffTargetYear ? 1 : 0);
+      const showDivisionCol = activeCompareYears.length === 0;
+      const totalTableCols = (showDivisionCol ? 8 : 7) + activeCompareYears.length + (primaryDiffTargetYear ? 1 : 0);
 
       return (
         <div className="space-y-5 print-container">
@@ -1890,7 +1891,9 @@
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
                     <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
                     <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={dashSortConfig} onSort={toggleDashSort} />
-                    <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
+                    {showDivisionCol && (
+                      <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
+                    )}
                     <SortableTh label="TOR (80)" sortKey="torNet80" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
                     <SortableTh label="COM (20)" sortKey="compNet20" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
                     <SortableTh
@@ -1949,7 +1952,9 @@
                             </div>
                             <div className="text-xs text-slate-500 print:hidden">{item.position}</div>
                           </td>
-                          <td className="py-3 px-4 text-slate-600 print:hidden">{item.divName}</td>
+                          {showDivisionCol && (
+                            <td className="py-3 px-4 text-slate-600 print:hidden">{item.divName}</td>
+                          )}
                           <td className="py-3 px-4 text-right font-mono font-semibold text-slate-800">
                             {item.scores ? item.scores.torNet80.toFixed(2) : '-'}
                           </td>
