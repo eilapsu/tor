@@ -108,7 +108,7 @@
     const { useState, useEffect, useMemo, useRef } = React;
 
     // URL ของ Google Apps Script Web App
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzma8evISuf7eg_vHNvzi_KTVFTzp8sP4gbDBBn_wdg0PUJsf6D7bl5ekm0uWreV55V/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwOMHexGRhsfpwweyy5l7cDwb5RagzzILTdMOXdunz8VLF59DKzewdG1xK4wwT66tzg/exec';
 
     const callGasApi = async (payload) => {
       if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('AKfycbz8Q5yR12o_S59c')) {
@@ -145,6 +145,15 @@
       if (n.includes('รับนักศึกษา')) return 'ศูนย์รับนักศึกษาฯ';
       return n.length > 18 ? n.slice(0, 16) + 'ฯ' : n;
     };
+
+    const ADMIN_SETTING_MODULES = [
+      { id: 'STAFF', label: 'บุคลากร (เพิ่ม/แก้ไขข้อมูลบุคลากร)' },
+      { id: 'EXECUTIVES', label: 'ผู้บริหาร (รายชื่อผู้บริหารสำนักฯ)' },
+      { id: 'DIVISIONS', label: 'ชื่อหน่วยงาน (ฝ่าย/ศูนย์)' },
+      { id: 'POSITIONS', label: 'ตำแหน่ง (ชื่อตำแหน่งและระดับ)' },
+      { id: 'CYCLES', label: 'รอบประเมิน (เปิด/ปิดรอบปี)' },
+      { id: 'HEADS_USERS', label: 'สิทธิ์ผู้ใช้ (กำหนดบทบาทและการดูแล)' },
+    ];
 
     const POSITION_LEVELS_BY_TYPE = {
       PROFESSIONAL: [
@@ -238,13 +247,13 @@
     ];
 
     const INITIAL_USERS = [
-      { id: 'u-admin', email: 'admin@eilapsu.ac.th', password: 'password123', name: 'สมชาย ใจดี', role: 'ADMIN', divisionId: null, canEditScore: true, supervisedDivisions: ['ALL'] },
-      { id: 'u-exec1', email: 'wandee.s@psu.ac.th', password: 'password123', name: 'รศ.ดร.วันดี สุทธรังษี', role: 'EXECUTIVE', divisionId: null, canEditScore: true, supervisedDivisions: ['ALL'] },
-      { id: 'u-exec2', email: 'kitsiri.c@psu.ac.th', password: 'password123', name: 'ผศ.ดร.กิตย์ศิริ ช่อเจี้ยง', role: 'EXECUTIVE', divisionId: null, canEditScore: true, supervisedDivisions: ['div-2', 'div-4'] },
-      { id: 'u-sarawut-adm', email: 'sarawut.le@psu.ac.th', password: 'password123', name: 'สราวุฒิ เลิศล้ำไตรภพ', role: 'ADMIN', divisionId: null, canEditScore: true, supervisedDivisions: ['ALL'] },
-      { id: 'u-sarawut-hd', email: 'sarawut.le@psu.ac.th', password: 'password123', name: 'สราวุฒิ เลิศล้ำไตรภพ', role: 'DIVISION_HEAD', divisionId: 'div-2', canEditScore: true, supervisedDivisions: [] },
-      { id: 'u-head4', email: 'dolnaporn.c@psu.ac.th', password: 'password123', name: 'ดลณพร ชาติพันธุ์', role: 'DIVISION_HEAD', divisionId: 'div-4', canEditScore: true, supervisedDivisions: [] },
-      { id: 'u-hr', email: 'nattharom.w@psu.ac.th', password: 'password123', name: 'ณัฏฐารมย์ วาสนาสัมพันธ์', role: 'HR', divisionId: null, canEditScore: false, supervisedDivisions: [] },
+      { id: 'u-admin', email: 'admin@eilapsu.ac.th', password: 'password123', name: 'สมชาย ใจดี', role: 'ADMIN', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['ALL'], adminPermissions: ['ALL'] },
+      { id: 'u-exec1', email: 'wandee.s@psu.ac.th', password: 'password123', name: 'รศ.ดร.วันดี สุทธรังษี', role: 'EXECUTIVE', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['ALL'], adminPermissions: [] },
+      { id: 'u-exec2', email: 'kitsiri.c@psu.ac.th', password: 'password123', name: 'ผศ.ดร.กิตย์ศิริ ช่อเจี้ยง', role: 'EXECUTIVE', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['div-2', 'div-4'], adminPermissions: [] },
+      { id: 'u-sarawut-adm', email: 'sarawut.le@psu.ac.th', password: 'password123', name: 'สราวุฒิ เลิศล้ำไตรภพ', role: 'ADMIN', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['ALL'], adminPermissions: ['ALL'] },
+      { id: 'u-sarawut-hd', email: 'sarawut.le@psu.ac.th', password: 'password123', name: 'สราวุฒิ เลิศล้ำไตรภพ', role: 'DIVISION_HEAD', divisionId: 'div-2', canEditScore: true, canEditFeedback: true, supervisedDivisions: [], adminPermissions: [] },
+      { id: 'u-head4', email: 'dolnaporn.c@psu.ac.th', password: 'password123', name: 'ดลณพร ชาติพันธุ์', role: 'DIVISION_HEAD', divisionId: 'div-4', canEditScore: true, canEditFeedback: true, supervisedDivisions: [], adminPermissions: [] },
+      { id: 'u-hr', email: 'nattharom.w@psu.ac.th', password: 'password123', name: 'ณัฏฐารมย์ วาสนาสัมพันธ์', role: 'HR', divisionId: null, canEditScore: false, canEditFeedback: false, supervisedDivisions: [], adminPermissions: ['STAFF'] },
     ];
 
     const INITIAL_CYCLES = [
@@ -608,7 +617,7 @@
     };
 
     // ============================================================================
-    // ACCESS CONTROL & DELEGATION HELPERS
+    // ACCESS CONTROL & GRANULAR PERMISSIONS HELPERS
     // ============================================================================
     const isStaffDivisionHead = (staff, usersList) => {
       if (!staff || !staff.email) return false;
@@ -618,16 +627,31 @@
       );
     };
 
+    const getUserAdminPermissions = (userObj) => {
+      if (!userObj) return [];
+      const rawPerms = userObj.adminPermissions || [];
+      if (rawPerms.includes('ALL')) {
+        return ADMIN_SETTING_MODULES.map((m) => m.id);
+      }
+      if (rawPerms.length > 0) {
+        return rawPerms;
+      }
+      if (userObj.role === 'ADMIN') return ADMIN_SETTING_MODULES.map((m) => m.id);
+      if (userObj.role === 'HR') return ['STAFF'];
+      return [];
+    };
+
     const getExecutiveSupervisedDivisions = (userObj, allDivisions) => {
       if (!userObj) return [];
       const sup = userObj.supervisedDivisions || [];
-      if (sup.includes('ALL') || sup.length === 0) {
+      if (sup.includes('ALL')) {
         return allDivisions.map((d) => d.id);
       }
-      return sup;
+      return sup.filter((id) => allDivisions.some((d) => d.id === id));
     };
 
-    const canUserAccessStaffScope = (userObj, staff, evalRecord, usersList, allDivisions) => {
+    // ตรวจสอบสิทธิ์การมองเห็นบุคลากรในแต่ละหน้า (includeHeadsForExec = true เฉพาะในแท็บ "หัวหน้าฝ่าย" ของหน้า TOR & Comp)
+    const canUserAccessStaffScope = (userObj, staff, evalRecord, usersList, allDivisions, includeHeadsForExec = false) => {
       if (!userObj || !staff) return false;
       const role = userObj.role;
       const userEmail = String(userObj.email || '').trim().toLowerCase();
@@ -640,7 +664,7 @@
       if (role === 'HR') return true;
 
       if (role === 'EXECUTIVE') {
-        if (targetIsDivHead) return true;
+        if (includeHeadsForExec && targetIsDivHead) return true;
         const supDivs = getExecutiveSupervisedDivisions(userObj, allDivisions);
         const targetDiv = evalRecord?.divisionId || staff.divisionId;
         return supDivs.includes(targetDiv);
@@ -661,7 +685,8 @@
       return false;
     };
 
-    const canUserEditStaffEvaluation = (userObj, staff, evalRecord, usersList, isCycleLocked) => {
+    // สิทธิ์แก้ไขคะแนน TOR & Comp
+    const canUserEditStaffEvaluation = (userObj, staff, evalRecord, usersList, allDivisions, isCycleLocked) => {
       if (!userObj || !staff || isCycleLocked || !userObj.canEditScore) return false;
       const role = userObj.role;
       const userEmail = String(userObj.email || '').trim().toLowerCase();
@@ -687,7 +712,45 @@
       }
 
       if (role === 'EXECUTIVE') {
-        return true;
+        const supDivs = getExecutiveSupervisedDivisions(userObj, allDivisions);
+        const targetDiv = evalRecord?.divisionId || staff.divisionId;
+        return supDivs.includes(targetDiv);
+      }
+
+      return false;
+    };
+
+    // สิทธิ์แก้ไขความเห็นการปฏิบัติงาน (หัวหน้าฝ่ายในฝ่ายตนเอง หรือ รอง ผอ. ที่กำกับดูแลฝ่ายนั้นและได้รับสิทธิ์แก้ไขความเห็น)
+    const canUserEditStaffFeedback = (userObj, staff, evalRecord, usersList, allDivisions, isCycleLocked) => {
+      if (!userObj || !staff || isCycleLocked) return false;
+      const role = userObj.role;
+      const userEmail = String(userObj.email || '').trim().toLowerCase();
+      const staffEmail = String(staff.email || '').trim().toLowerCase();
+      const isSelf = Boolean(userEmail && staffEmail && userEmail === staffEmail);
+      const targetIsDivHead = isStaffDivisionHead(staff, usersList);
+      const assignedEvaluatorEmail = String(evalRecord?.evaluatorEmail || '').trim().toLowerCase();
+      const hasFbPerm = userObj.canEditFeedback !== undefined ? Boolean(userObj.canEditFeedback) : Boolean(userObj.canEditScore);
+
+      if (role === 'ADMIN') return true;
+      if (isSelf || !hasFbPerm) return false;
+
+      if (assignedEvaluatorEmail) {
+        return assignedEvaluatorEmail === userEmail;
+      }
+
+      if (targetIsDivHead) {
+        return role === 'EXECUTIVE';
+      }
+
+      if (role === 'DIVISION_HEAD') {
+        const targetDiv = evalRecord?.divisionId || staff.divisionId;
+        return Boolean(userObj.divisionId && targetDiv === userObj.divisionId);
+      }
+
+      if (role === 'EXECUTIVE') {
+        const supDivs = getExecutiveSupervisedDivisions(userObj, allDivisions);
+        const targetDiv = evalRecord?.divisionId || staff.divisionId;
+        return supDivs.includes(targetDiv);
       }
 
       return false;
@@ -1521,6 +1584,8 @@
             u.divisionId || '',
             u.canEditScore,
             (u.supervisedDivisions || []).join(','),
+            (u.adminPermissions || []).join(','),
+            u.canEditFeedback !== undefined ? u.canEditFeedback : u.canEditScore,
           ])
         );
         showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
@@ -1542,9 +1607,9 @@
         return <LoginPage users={users} divisions={divisions} onLoginSuccess={handleLoginSuccess} />;
       }
 
-      const isAdmin = currentUser.role === 'ADMIN';
       const isHr = currentUser.role === 'HR';
-      const canAccessAdminSettings = isAdmin || isHr;
+      const allowedAdminModules = getUserAdminPermissions(currentUser);
+      const canAccessAdminSettings = allowedAdminModules.length > 0;
       const canAccessFeedbackHub = !isHr;
 
       const primaryNavItems = [
@@ -1554,12 +1619,12 @@
       ].filter((item) => item.visible);
 
       const settingsNavItems = [
-        { subTab: 'STAFF', icon: 'users', label: 'บุคลากร', visible: canAccessAdminSettings },
-        { subTab: 'EXECUTIVES', icon: 'badge', label: 'ผู้บริหาร', visible: isAdmin },
-        { subTab: 'DIVISIONS', icon: 'building', label: 'ชื่อหน่วยงาน', visible: isAdmin },
-        { subTab: 'POSITIONS', icon: 'briefcase', label: 'ตำแหน่ง', visible: isAdmin },
-        { subTab: 'CYCLES', icon: 'calendar', label: 'รอบประเมิน', visible: isAdmin },
-        { subTab: 'HEADS_USERS', icon: 'key', label: 'สิทธิ์ผู้ใช้', visible: isAdmin },
+        { subTab: 'STAFF', icon: 'users', label: 'บุคลากร', visible: allowedAdminModules.includes('STAFF') },
+        { subTab: 'EXECUTIVES', icon: 'badge', label: 'ผู้บริหาร', visible: allowedAdminModules.includes('EXECUTIVES') },
+        { subTab: 'DIVISIONS', icon: 'building', label: 'ชื่อหน่วยงาน', visible: allowedAdminModules.includes('DIVISIONS') },
+        { subTab: 'POSITIONS', icon: 'briefcase', label: 'ตำแหน่ง', visible: allowedAdminModules.includes('POSITIONS') },
+        { subTab: 'CYCLES', icon: 'calendar', label: 'รอบประเมิน', visible: allowedAdminModules.includes('CYCLES') },
+        { subTab: 'HEADS_USERS', icon: 'key', label: 'สิทธิ์ผู้ใช้', visible: allowedAdminModules.includes('HEADS_USERS') },
       ].filter((item) => item.visible);
 
       const handleSidebarSelectMain = (viewId) => {
@@ -1716,6 +1781,9 @@
       };
 
       const displayCleanName = stripParenthesesFromName(currentUser.name);
+      const effectiveAdminSubTab = allowedAdminModules.includes(adminSubTab)
+        ? adminSubTab
+        : (allowedAdminModules[0] || 'STAFF');
 
       return (
         <div className="min-h-screen bg-slate-50 print:bg-white text-slate-900 flex">
@@ -2043,7 +2111,7 @@
               {activeView === 'ADMIN_SETTINGS' && canAccessAdminSettings && (
                 <AdminSettingsView
                   currentUser={currentUser}
-                  activeTab={adminSubTab}
+                  activeTab={effectiveAdminSubTab}
                   setActiveTab={setAdminSubTab}
                   divisions={divisions}
                   setDivisions={setDivisions}
@@ -2240,6 +2308,7 @@
     // ============================================================================
     function StaffOverviewDashboard({ currentUser, divisions, positions, staffList, cycles }) {
       const isDivisionHeadOnly = currentUser.role === 'DIVISION_HEAD';
+      const isExecutiveOnly = currentUser.role === 'EXECUTIVE';
       const [selectedDivFilter, setSelectedDivFilter] = useState(
         isDivisionHeadOnly && currentUser.divisionId ? currentUser.divisionId : 'ALL'
       );
@@ -2248,30 +2317,43 @@
       const [pageSize, setPageSize] = useState(20);
       const [page, setPage] = useState(1);
 
+      const allowedDivisions = useMemo(() => {
+        if (isDivisionHeadOnly && currentUser.divisionId) {
+          return divisions.filter((d) => d.id === currentUser.divisionId);
+        }
+        if (isExecutiveOnly) {
+          const supIds = getExecutiveSupervisedDivisions(currentUser, divisions);
+          return divisions.filter((d) => supIds.includes(d.id));
+        }
+        return divisions;
+      }, [divisions, isDivisionHeadOnly, isExecutiveOnly, currentUser]);
+
       useEffect(() => {
         if (isDivisionHeadOnly && currentUser.divisionId) {
           setSelectedDivFilter(currentUser.divisionId);
+        } else if (selectedDivFilter !== 'ALL' && !allowedDivisions.some((d) => d.id === selectedDivFilter)) {
+          setSelectedDivFilter('ALL');
         }
-      }, [currentUser]);
+      }, [currentUser, allowedDivisions]);
 
       const latestCycleYear = useMemo(() => {
         if (!cycles || cycles.length === 0) return new Date().getFullYear() + 543;
         return Math.max(...cycles.map((c) => Number(c.yearBE)));
       }, [cycles]);
 
-      const allowedDivisions = useMemo(() => {
-        if (isDivisionHeadOnly && currentUser.divisionId) {
-          return divisions.filter((d) => d.id === currentUser.divisionId);
-        }
-        return divisions;
-      }, [divisions, isDivisionHeadOnly, currentUser]);
+      const allowedDivIdsSet = useMemo(() => new Set(allowedDivisions.map((d) => d.id)), [allowedDivisions]);
+
+      const activeStaffInAllowedScope = useMemo(() => {
+        return staffList.filter((s) => {
+          const eff = getEffectiveStaffStatus(s, latestCycleYear);
+          if (!eff.isActive) return false;
+          return allowedDivIdsSet.has(s.divisionId);
+        });
+      }, [staffList, latestCycleYear, allowedDivIdsSet]);
 
       const activeStaffEnriched = useMemo(() => {
-        return staffList
+        return activeStaffInAllowedScope
           .filter((s) => {
-            const eff = getEffectiveStaffStatus(s, latestCycleYear);
-            if (!eff.isActive) return false;
-            if (isDivisionHeadOnly && currentUser.divisionId && s.divisionId !== currentUser.divisionId) return false;
             if (selectedDivFilter !== 'ALL' && s.divisionId !== selectedDivFilter) return false;
             return true;
           })
@@ -2292,40 +2374,10 @@
               retireInfo,
             };
           });
-      }, [staffList, latestCycleYear, isDivisionHeadOnly, currentUser, selectedDivFilter, positions, divisions]);
+      }, [activeStaffInAllowedScope, selectedDivFilter, positions, divisions]);
 
       const analytics = useMemo(() => {
         const total = activeStaffEnriched.length;
-
-        const levelOrder = [
-          'ระดับปฏิบัติการ',
-          'ระดับชำนาญการ',
-          'ระดับชำนาญการพิเศษ',
-          'ระดับเชี่ยวชาญ',
-          'ระดับเชี่ยวชาญพิเศษ',
-          'ระดับปฏิบัติงาน',
-          'ระดับชำนาญงาน',
-          'ระดับชำนาญงานพิเศษ',
-        ];
-        const levelMap = new Map();
-        activeStaffEnriched.forEach((s) => {
-          levelMap.set(s.positionLevel, (levelMap.get(s.positionLevel) || 0) + 1);
-        });
-        const levelBreakdown = Array.from(levelMap.entries())
-          .map(([level, count]) => ({
-            level,
-            count,
-            pct: total > 0 ? Math.round((count / total) * 100) : 0,
-          }))
-          .sort((a, b) => {
-            const ia = levelOrder.indexOf(a.level);
-            const ib = levelOrder.indexOf(b.level);
-            if (ia !== -1 && ib !== -1) return ia - ib;
-            if (ia !== -1) return -1;
-            if (ib !== -1) return 1;
-            return b.count - a.count;
-          });
-
         const profLevelsOrder = POSITION_LEVELS_BY_TYPE.PROFESSIONAL;
         const genLevelsOrder = POSITION_LEVELS_BY_TYPE.GENERAL;
 
@@ -2342,7 +2394,6 @@
               level,
               count,
               pctOfTotal: total > 0 ? Math.round((count / total) * 100) : 0,
-              pctOfCat: subset.length > 0 ? Math.round((count / subset.length) * 100) : 0,
             }))
             .sort((a, b) => {
               const ia = orderArr.indexOf(a.level);
@@ -2436,7 +2487,6 @@
 
         return {
           total,
-          levelBreakdown,
           levelByCategory,
           titleBreakdown,
           divBreakdown,
@@ -2520,6 +2570,20 @@
       const retirementCardColSpanClass =
         showDivisionCard && showRetirementCard ? 'lg:col-span-8' : 'lg:col-span-12';
 
+      const divisionSelectOptions = useMemo(
+        () => [
+          {
+            value: 'ALL',
+            label: `ทุกฝ่าย (${activeStaffInAllowedScope.length} คน)`,
+          },
+          ...allowedDivisions.map((d) => {
+            const cnt = activeStaffInAllowedScope.filter((s) => s.divisionId === d.id).length;
+            return { value: d.id, label: `${d.name} (${cnt} คน)` };
+          }),
+        ],
+        [allowedDivisions, activeStaffInAllowedScope]
+      );
+
       return (
         <div className="space-y-5">
           {/* HEADER & FILTER */}
@@ -2546,20 +2610,7 @@
                     setSelectedDivFilter(val);
                     setPage(1);
                   }}
-                  options={[
-                    {
-                      value: 'ALL',
-                      label: `ทุกฝ่าย (${
-                        staffList.filter((s) => getEffectiveStaffStatus(s, latestCycleYear).isActive).length
-                      } คน)`,
-                    },
-                    ...allowedDivisions.map((d) => {
-                      const cnt = staffList.filter(
-                        (s) => getEffectiveStaffStatus(s, latestCycleYear).isActive && s.divisionId === d.id
-                      ).length;
-                      return { value: d.id, label: `${d.name} (${cnt} คน)` };
-                    }),
-                  ]}
+                  options={divisionSelectOptions}
                   className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
                 />
               </div>
@@ -2611,7 +2662,7 @@
 
           {/* ANALYTICS CHARTS GRID (ROW 1: 3 CARDS IN ONE ROW) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* CARD 1: แยกตามระดับตำแหน่ง (ซ่อนประเภทที่ไม่มีคนอัตโนมัติ) */}
+            {/* CARD 1: แยกตามระดับตำแหน่ง */}
             <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">แยกตามระดับตำแหน่ง</h2>
@@ -2622,7 +2673,6 @@
                 <div className="py-8 text-center text-xs text-slate-400">ไม่มีข้อมูลบุคลากร</div>
               ) : (
                 <div className="space-y-3.5">
-                  {/* หมวด 1: ประเภทวิชาชีพเฉพาะ (แสดงเมื่อมีคน > 0) */}
                   {analytics.levelByCategory.professional.count > 0 && (
                     <div className="p-3.5 rounded-2xl bg-sky-50/45 border border-sky-100 space-y-3">
                       <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-200/60">
@@ -2656,7 +2706,6 @@
                     </div>
                   )}
 
-                  {/* หมวด 2: ประเภททั่วไป (แสดงเมื่อมีคน > 0) */}
                   {analytics.levelByCategory.general.count > 0 && (
                     <div className="p-3.5 rounded-2xl bg-amber-50/45 border border-amber-100 space-y-3">
                       <div className="flex items-center justify-between gap-2 pb-2 border-b border-amber-200/60">
@@ -2760,7 +2809,6 @@
           {/* ANALYTICS CHARTS GRID (ROW 2: DIVISIONS & 5-YEAR SUCCESSION) */}
           {showBottomAnalyticsRow && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              {/* DIVISION BREAKDOWN (แสดงเฉพาะเมื่อมีมากกว่า 1 ฝ่าย) */}
               {showDivisionCard && (
                 <div className={`${divisionCardColSpanClass} bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5`}>
                   <div className="flex items-center justify-between">
@@ -2787,7 +2835,6 @@
                 </div>
               )}
 
-              {/* UPCOMING RETIREMENT WATCHLIST (แบ่งซ้าย 1-3 ปี / ขวา 4-5 ปี ในการ์ดเดียว) */}
               {showRetirementCard && (
                 <div className={`${retirementCardColSpanClass} bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5`}>
                   <div className="flex items-center justify-between gap-2">
@@ -2798,7 +2845,6 @@
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {/* ฝั่งซ้าย: 1 - 3 ปีข้างหน้า */}
                     <div className="p-3 rounded-2xl bg-amber-50/45 border border-amber-200/80 space-y-2 flex flex-col">
                       <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-200/70">
                         <div className="flex items-center gap-1.5">
@@ -2834,7 +2880,6 @@
                       </div>
                     </div>
 
-                    {/* ฝั่งขวา: 4 - 5 ปีข้างหน้า */}
                     <div className="p-3 rounded-2xl bg-sky-50/45 border border-sky-200/80 space-y-2 flex flex-col">
                       <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-sky-200/70">
                         <div className="flex items-center gap-1.5">
@@ -2892,20 +2937,7 @@
                         setSelectedDivFilter(val);
                         setPage(1);
                       }}
-                      options={[
-                        {
-                          value: 'ALL',
-                          label: `ทุกฝ่าย (${
-                            staffList.filter((s) => getEffectiveStaffStatus(s, latestCycleYear).isActive).length
-                          } คน)`,
-                        },
-                        ...allowedDivisions.map((d) => {
-                          const cnt = staffList.filter(
-                            (s) => getEffectiveStaffStatus(s, latestCycleYear).isActive && s.divisionId === d.id
-                          ).length;
-                          return { value: d.id, label: `${d.name} (${cnt} คน)` };
-                        }),
-                      ]}
+                      options={divisionSelectOptions}
                       className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
                     />
                   </div>
@@ -3091,7 +3123,7 @@
             const evalRec = evaluations[key];
             const hasEval = Boolean(evalRec);
 
-            if (!canUserAccessStaffScope(currentUser, s, evalRec, users, divisions)) {
+            if (!canUserAccessStaffScope(currentUser, s, evalRec, users, divisions, false)) {
               return false;
             }
 
@@ -3127,11 +3159,12 @@
       const existingRecord = recordKey ? evaluations[recordKey] : null;
       const prevRecord = prevRecordKey ? evaluations[prevRecordKey] : null;
 
-      const isReadOnly = !canUserEditStaffEvaluation(
+      const isReadOnly = !canUserEditStaffFeedback(
         currentUser,
         activeStaff,
         existingRecord,
         users,
+        divisions,
         Boolean(currentCycle?.isLocked)
       );
 
@@ -3204,7 +3237,6 @@
 
       return (
         <div className="space-y-5">
-          {/* SCREEN UI */}
           <div className="no-print space-y-5">
             <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -3501,12 +3533,16 @@
     }
 
     // ============================================================================
-    // DASHBOARD VIEW (TOR & COMP)
+    // DASHBOARD VIEW (TOR & COMP WITH STAFF / DIVISION HEAD SUB-TABS)
     // ============================================================================
     function DashboardView({
       currentUser, divisions, staffList, users, cycles, selectedYear, setSelectedYear, evaluations, onSelectStaff
     }) {
       const isDivisionHeadOnly = currentUser.role === 'DIVISION_HEAD';
+      const isExecutiveOnly = currentUser.role === 'EXECUTIVE';
+      const canViewHeadsTab = currentUser.role === 'ADMIN' || currentUser.role === 'EXECUTIVE' || currentUser.role === 'HR';
+
+      const [torCohortTab, setTorCohortTab] = useState('STAFF'); // 'STAFF' | 'HEADS'
       const [selectedDivFilter, setSelectedDivFilter] = useState(
         isDivisionHeadOnly && currentUser.divisionId ? currentUser.divisionId : 'ALL'
       );
@@ -3517,6 +3553,28 @@
       const [dashSortConfig, setDashSortConfig] = useState({ key: 'totalNet100', direction: 'desc' });
       const [dashPageSize, setDashPageSize] = useState(20);
       const [dashPage, setDashPage] = useState(1);
+
+      const allowedDivisions = useMemo(() => {
+        if (torCohortTab === 'HEADS') {
+          return divisions;
+        }
+        if (isDivisionHeadOnly && currentUser.divisionId) {
+          return divisions.filter((d) => d.id === currentUser.divisionId);
+        }
+        if (isExecutiveOnly) {
+          const supIds = getExecutiveSupervisedDivisions(currentUser, divisions);
+          return divisions.filter((d) => supIds.includes(d.id));
+        }
+        return divisions;
+      }, [divisions, isDivisionHeadOnly, isExecutiveOnly, currentUser, torCohortTab]);
+
+      useEffect(() => {
+        if (isDivisionHeadOnly && currentUser.divisionId) {
+          setSelectedDivFilter(currentUser.divisionId);
+        } else if (selectedDivFilter !== 'ALL' && !allowedDivisions.some((d) => d.id === selectedDivFilter)) {
+          setSelectedDivFilter('ALL');
+        }
+      }, [currentUser, allowedDivisions]);
 
       const toggleDashSort = (key) => {
         setDashSortConfig((prev) => ({
@@ -3535,12 +3593,6 @@
         document.addEventListener('mousedown', handleOutside);
         return () => document.removeEventListener('mousedown', handleOutside);
       }, [compareMenuOpen]);
-
-      useEffect(() => {
-        if (isDivisionHeadOnly && currentUser.divisionId) {
-          setSelectedDivFilter(currentUser.divisionId);
-        }
-      }, [currentUser]);
 
       const availableCompareYears = useMemo(() => {
         return [...cycles]
@@ -3567,7 +3619,7 @@
 
       useEffect(() => {
         setDashPage(1);
-      }, [selectedYear, selectedDivFilter, searchQuery, activeCompareYears.length]);
+      }, [selectedYear, selectedDivFilter, searchQuery, activeCompareYears.length, torCohortTab]);
 
       const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
 
@@ -3577,17 +3629,15 @@
             const key = `${selectedYear}_${s.id}`;
             const evalRec = evaluations[key];
             const hasEval = Boolean(evalRec);
+            const targetIsHead = isStaffDivisionHead(s, users);
 
-            if (isDivisionHeadOnly) {
-              const userEmail = String(currentUser.email || '').trim().toLowerCase();
-              const staffEmail = String(s.email || '').trim().toLowerCase();
-              if (userEmail && staffEmail && userEmail === staffEmail) return false;
-              const targetIsHead = isStaffDivisionHead(s, users);
-              const assignedEvaluator = String(evalRec?.evaluatorEmail || '').trim().toLowerCase();
-              if (targetIsHead && assignedEvaluator !== userEmail) return false;
-              if (!targetIsHead && (evalRec?.divisionId || s.divisionId) !== currentUser.divisionId && assignedEvaluator !== userEmail) {
-                return false;
-              }
+            if (canViewHeadsTab) {
+              if (torCohortTab === 'HEADS' && !targetIsHead) return false;
+              if (torCohortTab === 'STAFF' && targetIsHead) return false;
+            }
+
+            if (!canUserAccessStaffScope(currentUser, s, evalRec, users, divisions, torCohortTab === 'HEADS')) {
+              return false;
             }
 
             if (s.startYearBE && Number(selectedYear) < Number(s.startYearBE)) return false;
@@ -3604,7 +3654,7 @@
             }
 
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
-            if (!isDivisionHeadOnly && selectedDivFilter !== 'ALL' && effectiveDivId !== selectedDivFilter) return false;
+            if (selectedDivFilter !== 'ALL' && effectiveDivId !== selectedDivFilter) return false;
 
             if (searchQuery.trim()) {
               const q = searchQuery.trim().toLowerCase();
@@ -3627,6 +3677,7 @@
               s,
               evalRec,
               users,
+              divisions,
               Boolean(currentCycle?.isLocked)
             );
 
@@ -3696,7 +3747,7 @@
           if (!a.scores && b.scores) return 1;
           return a.code.localeCompare(b.code);
         });
-      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, divisions, currentCycle, dashSortConfig, activeCompareYears, primaryDiffTargetYear, currentUser, users, isDivisionHeadOnly]);
+      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, divisions, currentCycle, dashSortConfig, activeCompareYears, primaryDiffTargetYear, currentUser, users, canViewHeadsTab, torCohortTab]);
 
       const paginatedDashStaff = useMemo(() => {
         const start = (dashPage - 1) * dashPageSize;
@@ -3757,14 +3808,18 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `TOR_Summary_${selectedYear}.csv`;
+        a.download = `TOR_Summary_${torCohortTab === 'HEADS' ? 'DivisionHeads_' : ''}${selectedYear}.csv`;
         a.click();
         URL.revokeObjectURL(url);
       };
 
       const selectedDivLabel =
         selectedDivFilter === 'ALL'
-          ? 'ทุกหน่วยงาน'
+          ? torCohortTab === 'HEADS'
+            ? 'หัวหน้าฝ่ายทุกหน่วยงาน'
+            : isExecutiveOnly
+            ? 'ทุกฝ่ายที่กำกับดูแล'
+            : 'ทุกหน่วยงาน'
           : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
 
       const progressPct = stats.total > 0 ? Math.round((stats.evaluated / Math.max(1, stats.total - stats.pendingRetireCount)) * 100) : 0;
@@ -3781,123 +3836,156 @@
       return (
         <div className="space-y-5 print-container">
           {/* REPORT HEADER */}
-          <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 print:rounded-2xl print:p-4 print:border-slate-300 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-bold text-slate-900">
-                  ภาพรวมผลการคำนวณคะแนนประเมิน {selectedYear && <span className="print-only inline">(รอบปี {selectedYear})</span>}
-                </h1>
-                {currentCycle?.isCurrent && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    รอบปัจจุบัน
-                  </span>
-                )}
-                {currentCycle?.isLocked && (
-                  <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
-                    ปิดรอบแล้ว
-                  </span>
-                )}
-              </div>
-              <div className="text-xs sm:text-sm font-bold text-sky-700 mt-1">
-                หน่วยงาน: {selectedDivLabel}
-              </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                ช่วงเวลาการประเมิน: {getCyclePeriodText(currentCycle, selectedYear)}
-              </div>
-            </div>
-
-            <div className="no-print flex items-center gap-2 flex-wrap">
-              <div ref={compareMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setCompareMenuOpen((o) => !o)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition ${
-                    activeCompareYears.length > 0
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon name="chart" className="w-4 h-4" />
-                  <span>เทียบคะแนนย้อนหลัง</span>
-                  {activeCompareYears.length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-mono leading-none">
-                      {activeCompareYears.length}
+          <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 print:rounded-2xl print:p-4 print:border-slate-300 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+                    ภาพรวมผลการคำนวณคะแนนประเมิน {selectedYear && <span className="print-only inline">(รอบปี {selectedYear})</span>}
+                  </h1>
+                  {currentCycle?.isCurrent && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                      รอบปัจจุบัน
                     </span>
                   )}
-                  <Icon name={compareMenuOpen ? 'chevronUp' : 'chevronDown'} className="w-3.5 h-3.5 opacity-70" />
-                </button>
-
-                {compareMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-2.5 z-50 text-left">
-                    <div className="px-2 py-1 flex items-center justify-between border-b border-slate-100 pb-2 mb-1.5">
-                      <span className="text-xs font-bold text-slate-700">เลือกปีที่เทียบ SUM</span>
-                      {activeCompareYears.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setCompareYears([])}
-                          className="text-[11px] font-bold text-rose-600 hover:underline"
-                        >
-                          ล้างทั้งหมด
-                        </button>
-                      )}
-                    </div>
-                    {availableCompareYears.length === 0 ? (
-                      <div className="px-2 py-3 text-xs text-slate-400 text-center">
-                        ไม่มีข้อมูลปีย้อนหลัง
-                      </div>
-                    ) : (
-                      <div className="space-y-1 max-h-56 overflow-y-auto">
-                        {availableCompareYears.map((yr) => {
-                          const checked = activeCompareYears.includes(yr);
-                          return (
-                            <label
-                              key={yr}
-                              className={`flex items-center justify-between px-3 py-2 rounded-xl cursor-pointer text-xs font-bold transition ${
-                                checked ? 'bg-indigo-50 text-indigo-800' : 'hover:bg-slate-50 text-slate-700'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleCompareYear(yr)}
-                                  className="w-4 h-4 rounded text-indigo-600 border-slate-300"
-                                />
-                                <span>ปี {yr}</span>
-                              </div>
-                              <span className="font-mono text-[11px] text-slate-400">SUM {yr}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
+                  {currentCycle?.isLocked && (
+                    <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                      ปิดรอบแล้ว
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs sm:text-sm font-bold text-sky-700 mt-1">
+                  กลุ่มเป้าหมาย: {selectedDivLabel}
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  ช่วงเวลาการประเมิน: {getCyclePeriodText(currentCycle, selectedYear)}
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleExportExcel}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
-              >
-                <Icon name="download" className="w-4 h-4" />
-                <span>Export Excel</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
-              >
-                <Icon name="printer" className="w-4 h-4" />
-                <span>พิมพ์ / PDF</span>
-              </button>
+              <div className="no-print flex items-center gap-2 flex-wrap">
+                <div ref={compareMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setCompareMenuOpen((o) => !o)}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition ${
+                      activeCompareYears.length > 0
+                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon name="chart" className="w-4 h-4" />
+                    <span>เทียบคะแนนย้อนหลัง</span>
+                    {activeCompareYears.length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-mono leading-none">
+                        {activeCompareYears.length}
+                      </span>
+                    )}
+                    <Icon name={compareMenuOpen ? 'chevronUp' : 'chevronDown'} className="w-3.5 h-3.5 opacity-70" />
+                  </button>
+
+                  {compareMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-2.5 z-50 text-left">
+                      <div className="px-2 py-1 flex items-center justify-between border-b border-slate-100 pb-2 mb-1.5">
+                        <span className="text-xs font-bold text-slate-700">เลือกปีที่เทียบ SUM</span>
+                        {activeCompareYears.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setCompareYears([])}
+                            className="text-[11px] font-bold text-rose-600 hover:underline"
+                          >
+                            ล้างทั้งหมด
+                          </button>
+                        )}
+                      </div>
+                      {availableCompareYears.length === 0 ? (
+                        <div className="px-2 py-3 text-xs text-slate-400 text-center">
+                          ไม่มีข้อมูลปีย้อนหลัง
+                        </div>
+                      ) : (
+                        <div className="space-y-1 max-h-56 overflow-y-auto">
+                          {availableCompareYears.map((yr) => {
+                            const checked = activeCompareYears.includes(yr);
+                            return (
+                              <label
+                                key={yr}
+                                className={`flex items-center justify-between px-3 py-2 rounded-xl cursor-pointer text-xs font-bold transition ${
+                                  checked ? 'bg-indigo-50 text-indigo-800' : 'hover:bg-slate-50 text-slate-700'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleCompareYear(yr)}
+                                    className="w-4 h-4 rounded text-indigo-600 border-slate-300"
+                                  />
+                                  <span>ปี {yr}</span>
+                                </div>
+                                <span className="font-mono text-[11px] text-slate-400">SUM {yr}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+                >
+                  <Icon name="download" className="w-4 h-4" />
+                  <span>Export Excel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+                >
+                  <Icon name="printer" className="w-4 h-4" />
+                  <span>พิมพ์ / PDF</span>
+                </button>
+              </div>
+
+              <div className="print-only text-right text-[11px] text-slate-500">
+                <div>สำนักการศึกษาและนวัตกรรมการเรียนรู้</div>
+                <div>พิมพ์เมื่อ: {new Date().toLocaleDateString('th-TH')}</div>
+              </div>
             </div>
 
-            <div className="print-only text-right text-[11px] text-slate-500">
-              <div>สำนักการศึกษาและนวัตกรรมการเรียนรู้</div>
-              <div>พิมพ์เมื่อ: {new Date().toLocaleDateString('th-TH')}</div>
-            </div>
+            {/* SUB-TABS: บุคลากร vs หัวหน้าฝ่าย */}
+            {canViewHeadsTab && (
+              <div className="no-print pt-3 border-t border-slate-100 flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setTorCohortTab('STAFF')}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+                    torCohortTab === 'STAFF'
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  <Icon name="users" className="w-4 h-4" />
+                  <span>บุคลากรในฝ่าย</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTorCohortTab('HEADS')}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+                    torCohortTab === 'HEADS'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  <Icon name="badge" className="w-4 h-4" />
+                  <span>หัวหน้าฝ่าย (ประเมินโดยผู้บริหาร)</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* FILTERS */}
@@ -3912,14 +4000,16 @@
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">หน่วยงาน</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">ฝ่าย / หน่วยงาน</label>
               <CustomSelect
                 value={selectedDivFilter}
-                disabled={isDivisionHeadOnly}
+                disabled={isDivisionHeadOnly || allowedDivisions.length <= 1}
                 onChange={(val) => setSelectedDivFilter(val)}
                 options={[
-                  ...(!isDivisionHeadOnly ? [{ value: 'ALL', label: 'ดูทั้งหมด' }] : []),
-                  ...divisions.map((d) => ({ value: d.id, label: d.name })),
+                  ...(allowedDivisions.length > 1
+                    ? [{ value: 'ALL', label: torCohortTab === 'HEADS' ? 'ทุกฝ่าย' : isExecutiveOnly ? 'ดูทั้งหมดที่กำกับดูแล' : 'ดูทั้งหมด' }]
+                    : []),
+                  ...allowedDivisions.map((d) => ({ value: d.id, label: d.name })),
                 ]}
                 className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
               />
@@ -3941,7 +4031,9 @@
           <div className={`grid ${kpiGridColsClass} gap-3 sm:gap-4 print:gap-2`}>
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">จำนวนบุคลากร</span>
+                <span className="text-xs font-bold text-slate-500">
+                  {torCohortTab === 'HEADS' ? 'จำนวนหัวหน้าฝ่าย' : 'จำนวนบุคลากร'}
+                </span>
                 <span className="text-xl sm:text-2xl font-bold text-slate-900">{stats.total} คน</span>
               </div>
               <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden my-2">
@@ -4193,19 +4285,10 @@
 
       const accessibleStaff = useMemo(() => {
         return staffList.filter((s) => {
-          if (currentUser.role === 'DIVISION_HEAD') {
-            const userEmail = String(currentUser.email || '').trim().toLowerCase();
-            const staffEmail = String(s.email || '').trim().toLowerCase();
-            if (userEmail && staffEmail && userEmail === staffEmail) return false;
-            const evalRec = evaluations[`${selectedYear}_${s.id}`];
-            const targetIsHead = isStaffDivisionHead(s, users);
-            const assignedEval = String(evalRec?.evaluatorEmail || '').trim().toLowerCase();
-            if (targetIsHead) return assignedEval === userEmail;
-            return s.divisionId === currentUser.divisionId || assignedEval === userEmail;
-          }
-          return true;
+          const evalRec = evaluations[`${selectedYear}_${s.id}`];
+          return canUserAccessStaffScope(currentUser, s, evalRec, users, divisions, true);
         });
-      }, [staffList, currentUser, evaluations, selectedYear, users]);
+      }, [staffList, currentUser, evaluations, selectedYear, users, divisions]);
 
       const activeStaff = accessibleStaff.find((s) => s.id === selectedStaffId) || accessibleStaff[0];
       const activeDivName = divisions.find((d) => d.id === activeStaff?.divisionId)?.name || '';
@@ -4239,13 +4322,25 @@
         setIsDirty(false);
       }, [recordKey, evaluations]);
 
-      const isReadOnly = !canUserEditStaffEvaluation(
+      const isScoreReadOnly = !canUserEditStaffEvaluation(
         currentUser,
         activeStaff,
         draft,
         users,
+        divisions,
         Boolean(currentCycle?.isLocked)
       );
+
+      const isFeedbackReadOnly = !canUserEditStaffFeedback(
+        currentUser,
+        activeStaff,
+        draft,
+        users,
+        divisions,
+        Boolean(currentCycle?.isLocked)
+      );
+
+      const canSaveAnything = !isScoreReadOnly || !isFeedbackReadOnly;
 
       const canAssignEvaluator =
         !currentCycle?.isLocked &&
@@ -4287,7 +4382,7 @@
       const hasFeedbackSaved = hasAnyFeedbackContent(draft.feedback);
 
       const handleCopyFromPrevYear = () => {
-        if (isReadOnly || !prevRecord) return;
+        if (isScoreReadOnly || !prevRecord) return;
         const cloned = JSON.parse(JSON.stringify(prevRecord));
         setDraft((prev) => ({
           ...prev,
@@ -4313,7 +4408,7 @@
       };
 
       const updateTorCatItem = (catKey, itemId, field, value) => {
-        if (isReadOnly) return;
+        if (isScoreReadOnly) return;
         setDraft((prev) => ({
           ...prev,
           tor: {
@@ -4325,7 +4420,7 @@
       };
 
       const addTorCatItem = (catKey) => {
-        if (isReadOnly) return;
+        if (isScoreReadOnly) return;
         const labelPrefix = catKey === 'cat1' ? 'ผลงานประจำ ข้อ' : 'ผลงานเชิงพัฒนา ข้อ';
         const nextIdx = (draft.tor[catKey]?.length || 0) + 1;
         setDraft((prev) => ({
@@ -4342,7 +4437,7 @@
       };
 
       const removeTorCatItem = (catKey, itemId) => {
-        if (isReadOnly || draft.tor[catKey].length <= 1) return;
+        if (isScoreReadOnly || draft.tor[catKey].length <= 1) return;
         const defaultPattern = catKey === 'cat1' ? /^ผลงานประจำ( ข้อ)? \d+$/ : /^ผลงานเชิงพัฒนา( ข้อ)? \d+$/;
         const labelPrefix = catKey === 'cat1' ? 'ผลงานประจำ ข้อ' : 'ผลงานเชิงพัฒนา ข้อ';
         setDraft((prev) => {
@@ -4361,7 +4456,7 @@
       };
 
       const updateCompLevel = (key, rawVal) => {
-        if (isReadOnly) return;
+        if (isScoreReadOnly) return;
         let num = Number(rawVal);
         if (isNaN(num)) num = 0;
         if (num < 0) num = 0;
@@ -4377,7 +4472,7 @@
       };
 
       const handleResetCompToExpected = () => {
-        if (isReadOnly) return;
+        if (isScoreReadOnly) return;
         const nextComp = {};
         ALL_COMP_KEYS.forEach((k) => { nextComp[k] = 3; });
         setDraft((prev) => ({ ...prev, competency: nextComp }));
@@ -4385,7 +4480,7 @@
       };
 
       const handleSaveClick = async () => {
-        if (isReadOnly || !activeStaff) return;
+        if (!canSaveAnything || !activeStaff) return;
         await onSaveEvaluation(selectedYear, activeStaff.id, draft);
         setIsDirty(false);
       };
@@ -4435,7 +4530,7 @@
                   />
                 </div>
 
-                {!isReadOnly && (
+                {!isScoreReadOnly && (
                   <button
                     type="button"
                     disabled={!prevRecord}
@@ -4454,7 +4549,6 @@
               </div>
             </div>
 
-            {/* DELEGATED EVALUATOR SELECTOR FOR DIVISION HEAD */}
             {targetIsHead && (
               <div className="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-xs">
@@ -4479,7 +4573,6 @@
               </div>
             )}
 
-            {/* SUB-TABS SWITCHER */}
             <div className="pt-3 border-t border-slate-100 flex items-center gap-2 flex-wrap">
               <button
                 type="button"
@@ -4518,7 +4611,6 @@
             </div>
           </div>
 
-          {/* SUB-TAB 1: TOR + COMPETENCY */}
           {evalSubTab === 'SCORES' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-6 bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
@@ -4538,7 +4630,7 @@
                           รวม {scores.cat1Weight}%
                         </span>
                       </div>
-                      {!isReadOnly && (
+                      {!isScoreReadOnly && (
                         <button
                           type="button"
                           onClick={() => addTorCatItem('cat1')}
@@ -4559,14 +4651,14 @@
                     <div className="space-y-2">
                       {draft.tor.cat1.map((item, idx) => {
                         const earned = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
-                        const canDelete = !isReadOnly && draft.tor.cat1.length > 1;
+                        const canDelete = !isScoreReadOnly && draft.tor.cat1.length > 1;
                         return (
                           <div key={item.id} className="p-2 rounded-2xl border border-slate-200 bg-slate-50/50 grid grid-cols-12 items-center gap-1.5">
                             <div className="col-span-6 flex items-center gap-1.5">
                               <span className="text-xs font-mono font-bold text-slate-400 w-6 text-center shrink-0">1.{idx + 1}</span>
                               <ClearableInput
                                 type="text"
-                                disabled={isReadOnly}
+                                disabled={isScoreReadOnly}
                                 value={item.name}
                                 onChange={(e) => updateTorCatItem('cat1', item.id, 'name', e.target.value)}
                                 wrapperClassName="w-full"
@@ -4576,7 +4668,7 @@
                             <div className="col-span-2">
                               <input
                                 type="number"
-                                disabled={isReadOnly}
+                                disabled={isScoreReadOnly}
                                 value={item.weight}
                                 placeholder="-"
                                 onFocus={(e) => e.target.select()}
@@ -4587,7 +4679,7 @@
                             <div className="col-span-2">
                               <input
                                 type="number"
-                                disabled={isReadOnly}
+                                disabled={isScoreReadOnly}
                                 value={item.score}
                                 placeholder="-"
                                 onFocus={(e) => e.target.select()}
@@ -4623,7 +4715,7 @@
                           รวม {scores.cat2Weight}%
                         </span>
                       </div>
-                      {!isReadOnly && (
+                      {!isScoreReadOnly && (
                         <button
                           type="button"
                           onClick={() => addTorCatItem('cat2')}
@@ -4637,14 +4729,14 @@
                     <div className="space-y-2">
                       {draft.tor.cat2.map((item, idx) => {
                         const earned = ((Number(item.weight) || 0) * (Number(item.score) || 0)) / 100;
-                        const canDelete = !isReadOnly && draft.tor.cat2.length > 1;
+                        const canDelete = !isScoreReadOnly && draft.tor.cat2.length > 1;
                         return (
                           <div key={item.id} className="p-2 rounded-2xl border border-slate-200 bg-slate-50/50 grid grid-cols-12 items-center gap-1.5">
                             <div className="col-span-6 flex items-center gap-1.5">
                               <span className="text-xs font-mono font-bold text-slate-400 w-6 text-center shrink-0">2.{idx + 1}</span>
                               <ClearableInput
                                 type="text"
-                                disabled={isReadOnly}
+                                disabled={isScoreReadOnly}
                                 value={item.name}
                                 onChange={(e) => updateTorCatItem('cat2', item.id, 'name', e.target.value)}
                                 wrapperClassName="w-full"
@@ -4654,7 +4746,7 @@
                             <div className="col-span-2">
                               <input
                                 type="number"
-                                disabled={isReadOnly}
+                                disabled={isScoreReadOnly}
                                 value={item.weight}
                                 placeholder="-"
                                 onFocus={(e) => e.target.select()}
@@ -4665,7 +4757,7 @@
                             <div className="col-span-2">
                               <input
                                 type="number"
-                                disabled={isReadOnly}
+                                disabled={isScoreReadOnly}
                                 value={item.score}
                                 placeholder="-"
                                 onFocus={(e) => e.target.select()}
@@ -4709,7 +4801,7 @@
                         <div className="col-span-2">
                           <input
                             type="number"
-                            disabled={isReadOnly}
+                            disabled={isScoreReadOnly}
                             value={draft.tor.cat3_1_1_score}
                             placeholder="-"
                             onFocus={(e) => e.target.select()}
@@ -4738,7 +4830,7 @@
                         <div className="col-span-2">
                           <input
                             type="number"
-                            disabled={isReadOnly}
+                            disabled={isScoreReadOnly}
                             value={draft.tor.cat3_1_2_score}
                             placeholder="-"
                             onFocus={(e) => e.target.select()}
@@ -4768,7 +4860,7 @@
                       <div className="col-span-2">
                         <input
                           type="number"
-                          disabled={isReadOnly}
+                          disabled={isScoreReadOnly}
                           value={draft.tor.cat3_2_score}
                           placeholder="-"
                           onFocus={(e) => e.target.select()}
@@ -4800,7 +4892,7 @@
 
                 <div className="p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    {!isReadOnly ? (
+                    {!isScoreReadOnly ? (
                       <button
                         type="button"
                         onClick={handleResetCompToExpected}
@@ -4867,7 +4959,7 @@
                                         <button
                                           key={lvl}
                                           type="button"
-                                          disabled={isReadOnly}
+                                          disabled={isScoreReadOnly}
                                           onClick={() => updateCompLevel(item.key, lvl)}
                                           className={`w-9 h-9 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition ${
                                             isSelected
@@ -4895,7 +4987,7 @@
                                       step="0.01"
                                       min="0"
                                       max="5"
-                                      disabled={isReadOnly}
+                                      disabled={isScoreReadOnly}
                                       value={curLevel}
                                       onFocus={(e) => e.target.select()}
                                       onChange={(e) => updateCompLevel(item.key, e.target.value)}
@@ -4916,7 +5008,6 @@
             </div>
           )}
 
-          {/* SUB-TAB 2: FEEDBACK EDITOR */}
           {evalSubTab === 'FEEDBACK' && currentUser.role !== 'HR' && (
             <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
               <div className="px-5 py-4 bg-gradient-to-r from-teal-600 to-sky-700 text-white flex flex-wrap items-center justify-between gap-2">
@@ -4956,7 +5047,7 @@
                     setDraft((prev) => ({ ...prev, feedback: nextFb }));
                     setIsDirty(true);
                   }}
-                  isReadOnly={isReadOnly}
+                  isReadOnly={isFeedbackReadOnly}
                   onShowToast={onShowToast}
                 />
               </div>
@@ -5002,14 +5093,14 @@
                   </span>
                 )}
 
-                {isDirty && !isReadOnly && (
+                {isDirty && canSaveAnything && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
                     <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                     มีการแก้ไข ยังไม่ได้บันทึก
                   </span>
                 )}
 
-                {!isReadOnly && (
+                {canSaveAnything && (
                   <button
                     type="button"
                     onClick={handleSaveClick}
@@ -5033,7 +5124,9 @@
       currentUser, activeTab, setActiveTab, divisions, setDivisions, positions, setPositions, executives, setExecutives, staffList, setStaffList,
       users, setUsers, cycles, setCycles, evaluations, syncAdminTableToCloud, onShowToast
     }) {
-      const isHrOnly = currentUser?.role === 'HR';
+      const allowedAdminModules = getUserAdminPermissions(currentUser);
+      const isSingleModuleUser = allowedAdminModules.length === 1;
+
       const [staffStatusTab, setStaffStatusTab] = useState('CURRENT');
       const [staffFilterDiv, setStaffFilterDiv] = useState('ALL');
       const [staffSearch, setStaffSearch] = useState('');
@@ -5080,17 +5173,17 @@
       const [confirmStaffStatusModal, setConfirmStaffStatusModal] = useState(null);
       const [confirmDeleteStaffModal, setConfirmDeleteStaffModal] = useState(null);
 
+      // ฟอร์มเพิ่มสิทธิ์ผู้ใช้ใหม่ (ค่าเริ่มต้นว่าง ไม่ติ๊กเลือกบทบาทใดล่วงหน้า และตัดช่องอีเมล/รหัสผ่านออก)
       const [userDirectoryQuery, setUserDirectoryQuery] = useState('');
       const [selectedDirectoryPerson, setSelectedDirectoryPerson] = useState(null);
       const [showUserDirectoryDropdown, setShowUserDirectoryDropdown] = useState(false);
       const userDirectoryRef = useRef(null);
-      const [newUserRoles, setNewUserRoles] = useState(['DIVISION_HEAD']);
+      const [newUserRoles, setNewUserRoles] = useState([]);
       const [newUserDivId, setNewUserDivId] = useState(divisions[0]?.id || 'div-1');
       const [newUserSupervisedDivs, setNewUserSupervisedDivs] = useState(['ALL']);
-      const [newUserCanEdit, setNewUserCanEdit] = useState(true);
-      const [newUserEmail, setNewUserEmail] = useState('');
-      const [newUserPassword, setNewUserPassword] = useState('password123');
-      const [showNewUserPw, setShowNewUserPw] = useState(false);
+      const [newUserAdminPerms, setNewUserAdminPerms] = useState(['ALL']);
+      const [newUserExecCanEditScore, setNewUserExecCanEditScore] = useState(true);
+      const [newUserExecCanEditFeedback, setNewUserExecCanEditFeedback] = useState(true);
 
       const [openUserActionMenu, setOpenUserActionMenu] = useState(null);
       const [editingUserGroup, setEditingUserGroup] = useState(null);
@@ -5181,6 +5274,8 @@
           u.divisionId || '',
           u.canEditScore,
           (u.supervisedDivisions || []).join(','),
+          (u.adminPermissions || []).join(','),
+          u.canEditFeedback !== undefined ? u.canEditFeedback : u.canEditScore,
         ]);
 
       const staffGroupCounts = useMemo(() => {
@@ -5478,7 +5573,34 @@
       }, [executives, staffList, divisions, userDirectoryQuery]);
 
       const toggleNewRole = (r) => {
-        setNewUserRoles((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]));
+        setNewUserRoles((prev) => {
+          const exists = prev.includes(r);
+          const next = exists ? prev.filter((x) => x !== r) : [...prev, r];
+          if (!exists && r === 'HR' && !prev.includes('ADMIN')) {
+            setNewUserAdminPerms(['STAFF']);
+          } else if (!exists && r === 'ADMIN') {
+            setNewUserAdminPerms(['ALL']);
+          }
+          return next;
+        });
+      };
+
+      const toggleAdminModulePerm = (modId, currentList, setter) => {
+        if (modId === 'ALL') {
+          setter(['ALL']);
+          return;
+        }
+        const withoutAll = currentList.filter((x) => x !== 'ALL');
+        const next = withoutAll.includes(modId)
+          ? withoutAll.filter((x) => x !== modId)
+          : [...withoutAll, modId];
+        if (next.length === 0) {
+          setter(['STAFF']);
+        } else if (next.length === ADMIN_SETTING_MODULES.length) {
+          setter(['ALL']);
+        } else {
+          setter(next);
+        }
       };
 
       const handleAddUser = async (e) => {
@@ -5486,27 +5608,37 @@
         const targetName = stripParenthesesFromName(
           selectedDirectoryPerson ? selectedDirectoryPerson.name : userDirectoryQuery.trim()
         );
-        if (!targetName || !newUserEmail.trim() || newUserRoles.length === 0) {
-          onShowToast('กรุณากรอกข้อมูลและเลือกบทบาทให้ครบถ้วน', 'error');
+        if (!targetName || newUserRoles.length === 0) {
+          onShowToast('กรุณากรอกชื่อและเลือกบทบาทอย่างน้อย 1 บทบาท', 'error');
           return;
         }
+        const resolvedEmail = selectedDirectoryPerson?.email
+          ? selectedDirectoryPerson.email.trim()
+          : `user-${Date.now()}@psu.ac.th`;
+
         const newEntries = newUserRoles.map((r, idx) => ({
           id: `u-${Date.now()}-${idx}`,
-          email: newUserEmail.trim(),
-          password: newUserPassword || 'password123',
+          email: resolvedEmail,
+          password: 'password123',
           name: targetName,
           role: r,
           divisionId: r === 'DIVISION_HEAD' ? newUserDivId : null,
-          canEditScore: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : (r === 'HR' ? false : newUserCanEdit),
+          canEditScore: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : (r === 'EXECUTIVE' ? newUserExecCanEditScore : false),
+          canEditFeedback: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : (r === 'EXECUTIVE' ? newUserExecCanEditFeedback : false),
           supervisedDivisions: r === 'EXECUTIVE' ? newUserSupervisedDivs : (r === 'ADMIN' ? ['ALL'] : []),
+          adminPermissions: r === 'ADMIN' || r === 'HR' ? newUserAdminPerms : [],
         }));
         const updated = [...users, ...newEntries];
         setUsers(updated);
         setUserDirectoryQuery('');
         setSelectedDirectoryPerson(null);
-        setNewUserEmail('');
+        setNewUserRoles([]);
+        setNewUserSupervisedDivs(['ALL']);
+        setNewUserAdminPerms(['ALL']);
+        setNewUserExecCanEditScore(true);
+        setNewUserExecCanEditFeedback(true);
         await syncAdminTableToCloud('Users', serializeUsersForCloud(updated));
-        onShowToast('สร้างบัญชีผู้ใช้งานเรียบร้อยแล้ว');
+        onShowToast(`กำหนดสิทธิ์ให้ ${targetName} เรียบร้อยแล้ว`);
       };
 
       const groupedUsers = useMemo(() => {
@@ -5579,8 +5711,10 @@
           name: stripParenthesesFromName(editingUserGroup.name.trim()),
           role: r,
           divisionId: r === 'DIVISION_HEAD' ? editingUserGroup.divisionId : null,
-          canEditScore: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : (r === 'HR' ? false : editingUserGroup.canEditScore),
+          canEditScore: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : (r === 'EXECUTIVE' ? editingUserGroup.canEditScore : false),
+          canEditFeedback: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : (r === 'EXECUTIVE' ? editingUserGroup.canEditFeedback : false),
           supervisedDivisions: r === 'EXECUTIVE' ? (editingUserGroup.supervisedDivisions || ['ALL']) : (r === 'ADMIN' ? ['ALL'] : []),
+          adminPermissions: r === 'ADMIN' || r === 'HR' ? (editingUserGroup.adminPermissions || ['ALL']) : [],
         }));
         const updated = [...keptOthers, ...rebuilt];
         setUsers(updated);
@@ -5712,6 +5846,8 @@
         setter(next.length === 0 || next.length === divisions.length ? ['ALL'] : next);
       };
 
+      const showNewUserAdminModulePicker = newUserRoles.includes('ADMIN') || newUserRoles.includes('HR');
+
       return (
         <div className="space-y-5">
           {/* SECTION HEADER */}
@@ -5722,7 +5858,7 @@
               </div>
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900">
-                  {isHrOnly ? 'จัดการข้อมูลบุคลากร' : `ตั้งค่าระบบ • ${settingsHeaderTitle}`}
+                  {isSingleModuleUser && activeTab === 'STAFF' ? 'จัดการข้อมูลบุคลากร' : `ตั้งค่าระบบ • ${settingsHeaderTitle}`}
                 </h1>
                 <div className="text-xs text-slate-500">ข้อมูลจะถูกบันทึกไปยังฐานข้อมูล Google Sheets อัตโนมัติ</div>
               </div>
@@ -6323,7 +6459,7 @@
           )}
 
           {/* TAB: POSITIONS SETTING */}
-          {!isHrOnly && activeTab === 'POSITIONS' && (
+          {activeTab === 'POSITIONS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddPosition} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
                 <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มตำแหน่งใหม่</h3>
@@ -6429,7 +6565,7 @@
           )}
 
           {/* TAB 2: EXECUTIVES DIRECTORY */}
-          {!isHrOnly && activeTab === 'EXECUTIVES' && (
+          {activeTab === 'EXECUTIVES' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddExecutive} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
                 <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มรายชื่อผู้บริหารสำนักฯ</h3>
@@ -6560,7 +6696,7 @@
           )}
 
           {/* TAB 3: DIVISIONS */}
-          {!isHrOnly && activeTab === 'DIVISIONS' && (
+          {activeTab === 'DIVISIONS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddDivision} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
                 <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มหน่วยงานใหม่</h3>
@@ -6631,10 +6767,10 @@
           )}
 
           {/* TAB 4: USERS & PERMISSIONS */}
-          {!isHrOnly && activeTab === 'HEADS_USERS' && (
+          {activeTab === 'HEADS_USERS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddUser} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
-                <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มบัญชีผู้ใช้งานใหม่</h3>
+                <h3 className="font-bold text-slate-900 text-sm">+ กำหนดสิทธิ์ผู้ใช้งาน</h3>
 
                 <div ref={userDirectoryRef} className="relative">
                   <label className="block text-xs font-bold text-slate-700 mb-1">พิมพ์ค้นหารายชื่อผู้บริหาร หรือ บุคลากร *</label>
@@ -6659,15 +6795,13 @@
                           onClick={() => {
                             setSelectedDirectoryPerson(cand);
                             setUserDirectoryQuery(cand.name);
-                            if (cand.email) setNewUserEmail(cand.email);
-                            if (cand.defaultRole) setNewUserRoles([cand.defaultRole]);
                             if (cand.divisionId) setNewUserDivId(cand.divisionId);
                             setShowUserDirectoryDropdown(false);
                           }}
                           className="w-full px-3.5 py-2 text-left hover:bg-sky-50 border-b border-slate-50 last:border-none"
                         >
                           <div className="text-xs font-bold text-slate-900">{cand.name}</div>
-                          <div className="text-[11px] text-slate-500">{cand.sub} {cand.email ? `• ${cand.email}` : ''}</div>
+                          <div className="text-[11px] text-slate-500">{cand.sub}</div>
                         </button>
                       ))}
                     </div>
@@ -6681,7 +6815,7 @@
                   </div>
 
                   {[
-                    { id: 'ADMIN', label: 'Admin (ผู้ดูแลระบบสูงสุด)' },
+                    { id: 'ADMIN', label: 'Admin (ผู้ดูแลระบบ)' },
                     { id: 'DIVISION_HEAD', label: 'หัวหน้าฝ่าย' },
                     { id: 'EXECUTIVE', label: 'ผู้บริหารระดับสูง' },
                     { id: 'HR', label: 'ฝ่ายบุคคล (HR)' },
@@ -6717,33 +6851,57 @@
                         )}
 
                         {rOpt.id === 'EXECUTIVE' && checked && (
-                          <div className="mt-2.5 pt-2.5 border-t border-sky-200/60 space-y-1.5">
-                            <label className="block text-[11px] font-semibold text-slate-600">ฝ่ายที่กำกับดูแล (เลือกได้หลายฝ่าย):</label>
-                            <label className="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={newUserSupervisedDivs.includes('ALL')}
-                                onChange={() => toggleSupervisedDiv('ALL', newUserSupervisedDivs, setNewUserSupervisedDivs)}
-                                className="rounded text-sky-600"
-                              />
-                              <span>กำกับดูแลทุกฝ่าย (เช่น ผอ.)</span>
-                            </label>
-                            <div className="pl-2 space-y-1 pt-1">
-                              {divisions.map((d) => {
-                                const isAll = newUserSupervisedDivs.includes('ALL');
-                                const divChecked = isAll || newUserSupervisedDivs.includes(d.id);
-                                return (
-                                  <label key={d.id} className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
-                                    <input
-                                      type="checkbox"
-                                      checked={divChecked}
-                                      onChange={() => toggleSupervisedDiv(d.id, newUserSupervisedDivs, setNewUserSupervisedDivs)}
-                                      className="rounded text-sky-600"
-                                    />
-                                    <span className="truncate">{d.name}</span>
-                                  </label>
-                                );
-                              })}
+                          <div className="mt-2.5 pt-2.5 border-t border-sky-200/60 space-y-2">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ฝ่ายที่กำกับดูแล (เห็นเฉพาะฝ่ายที่เลือก):</label>
+                              <label className="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={newUserSupervisedDivs.includes('ALL')}
+                                  onChange={() => toggleSupervisedDiv('ALL', newUserSupervisedDivs, setNewUserSupervisedDivs)}
+                                  className="rounded text-sky-600"
+                                />
+                                <span>กำกับดูแลทุกฝ่าย (เช่น ผอ.)</span>
+                              </label>
+                              <div className="pl-2 space-y-1 pt-1">
+                                {divisions.map((d) => {
+                                  const isAll = newUserSupervisedDivs.includes('ALL');
+                                  const divChecked = isAll || newUserSupervisedDivs.includes(d.id);
+                                  return (
+                                    <label key={d.id} className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                                      <input
+                                        type="checkbox"
+                                        checked={divChecked}
+                                        onChange={() => toggleSupervisedDiv(d.id, newUserSupervisedDivs, setNewUserSupervisedDivs)}
+                                        className="rounded text-sky-600"
+                                      />
+                                      <span className="truncate">{d.name}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="pt-2 border-t border-sky-200/60 space-y-1.5">
+                              <div className="text-[11px] font-semibold text-slate-600">สิทธิ์ดำเนินการในฝ่ายที่กำกับดูแล:</div>
+                              <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-800 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={newUserExecCanEditScore}
+                                  onChange={(e) => setNewUserExecCanEditScore(e.target.checked)}
+                                  className="rounded text-sky-600"
+                                />
+                                <span>ประเมิน / แก้ไขคะแนน TOR &amp; Comp</span>
+                              </label>
+                              <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-800 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={newUserExecCanEditFeedback}
+                                  onChange={(e) => setNewUserExecCanEditFeedback(e.target.checked)}
+                                  className="rounded text-sky-600"
+                                />
+                                <span>เพิ่ม / แก้ไขความเห็นการปฏิบัติงาน</span>
+                              </label>
                             </div>
                           </div>
                         )}
@@ -6752,52 +6910,49 @@
                   })}
                 </div>
 
-                {newUserRoles.includes('EXECUTIVE') && (
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 px-1">
-                    <input
-                      type="checkbox"
-                      checked={newUserCanEdit}
-                      onChange={(e) => setNewUserCanEdit(e.target.checked)}
-                      className="rounded text-sky-600"
-                    />
-                    <span>อนุญาตให้กรอก/แก้ไขคะแนนและความเห็นได้</span>
-                  </label>
+                {/* เลือกสิทธิ์ย่อยระดับเมนูตั้งค่าระบบ สำหรับ ADMIN และ HR */}
+                {showNewUserAdminModulePicker && (
+                  <div className="p-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 space-y-1.5">
+                    <div className="text-xs font-bold text-indigo-950">เมนูตั้งค่าระบบที่อนุญาตให้จัดการ:</div>
+                    <label className="flex items-center gap-2 text-xs font-bold text-indigo-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newUserAdminPerms.includes('ALL')}
+                        onChange={() => toggleAdminModulePerm('ALL', newUserAdminPerms, setNewUserAdminPerms)}
+                        className="rounded text-indigo-600"
+                      />
+                      <span>เข้าถึงทุกเมนูตั้งค่าระบบ</span>
+                    </label>
+                    <div className="pl-2 space-y-1 pt-1">
+                      {ADMIN_SETTING_MODULES.map((m) => {
+                        const isAll = newUserAdminPerms.includes('ALL');
+                        const modChecked = isAll || newUserAdminPerms.includes(m.id);
+                        return (
+                          <label key={m.id} className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={modChecked}
+                              onChange={() => toggleAdminModulePerm(m.id, newUserAdminPerms, setNewUserAdminPerms)}
+                              className="rounded text-indigo-600"
+                            />
+                            <span>{m.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลสำหรับ Login *</label>
-                  <ClearableInput
-                    type="email"
-                    required
-                    value={newUserEmail}
-                    onChange={(e) => setNewUserEmail(e.target.value)}
-                    placeholder="@psu.ac.th"
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">รหัสผ่าน (Password) *</label>
-                  <ClearableInput
-                    type={showNewUserPw ? 'text' : 'password'}
-                    required
-                    value={newUserPassword}
-                    onChange={(e) => setNewUserPassword(e.target.value)}
-                    className="w-full pl-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-                    rightSlot={
-                      <button
-                        type="button"
-                        onClick={() => setShowNewUserPw((s) => !s)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                      >
-                        <Icon name={showNewUserPw ? 'eyeSlash' : 'eye'} className="w-4 h-4" />
-                      </button>
-                    }
-                  />
-                </div>
-
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs">
-                  + สร้างบัญชีผู้ใช้งาน
+                <button
+                  type="submit"
+                  disabled={newUserRoles.length === 0 || (!selectedDirectoryPerson && !userDirectoryQuery.trim())}
+                  className={`w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${
+                    newUserRoles.length > 0 && (selectedDirectoryPerson || userDirectoryQuery.trim())
+                      ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
+                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  + บันทึกกำหนดสิทธิ์
                 </button>
               </form>
 
@@ -6847,13 +7002,22 @@
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                       : 'bg-indigo-50 text-indigo-700 border-indigo-200';
                                   const supList = entry.supervisedDivisions || [];
-                                  const isAllDivs = supList.includes('ALL') || supList.length === 0;
+                                  const isAllDivs = supList.includes('ALL');
                                   const shortSupDivs = isAllDivs
                                     ? []
                                     : supList.map((id) => {
                                         const full = divisions.find((d) => d.id === id)?.name || '';
                                         return { id, full, short: getShortDivisionName(full) };
                                       }).filter((x) => x.full);
+
+                                  const admPerms = entry.adminPermissions || [];
+                                  const isAllAdminPerms = admPerms.includes('ALL');
+                                  const permLabels = isAllAdminPerms
+                                    ? ['ทุกเมนูตั้งค่า']
+                                    : admPerms.map((pid) => {
+                                        const found = ADMIN_SETTING_MODULES.find((m) => m.id === pid);
+                                        return found ? found.label.split(' ')[0] : pid;
+                                      });
 
                                   return (
                                     <div key={entry.id} className="space-y-1">
@@ -6865,16 +7029,33 @@
                                           <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${
                                             entry.canEditScore ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                                           }`}>
-                                            {entry.canEditScore ? 'Can Edit' : 'Read-Only'}
+                                            {entry.canEditScore ? 'ประเมินได้' : 'ดูอย่างเดียว'}
                                           </span>
                                         )}
                                       </div>
+
+                                      {(entry.role === 'ADMIN' || entry.role === 'HR') && permLabels.length > 0 && (
+                                        <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                                          {permLabels.map((lbl, idx) => (
+                                            <span
+                                              key={idx}
+                                              className="inline-block px-2 py-0.5 rounded-md bg-indigo-50/70 border border-indigo-200/70 text-[10px] font-semibold text-indigo-800"
+                                            >
+                                              {lbl}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
 
                                       {entry.role === 'EXECUTIVE' && (
                                         <div className="flex items-center gap-1 flex-wrap pt-0.5">
                                           {isAllDivs ? (
                                             <span className="inline-block px-2 py-0.5 rounded-md bg-amber-50/80 border border-amber-200/80 text-[11px] font-semibold text-amber-900">
                                               กำกับทุกฝ่าย
+                                            </span>
+                                          ) : shortSupDivs.length === 0 ? (
+                                            <span className="inline-block px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-700">
+                                              ยังไม่ระบุฝ่ายกำกับ
                                             </span>
                                           ) : (
                                             shortSupDivs.map((sd) => (
@@ -6956,14 +7137,17 @@
                   setOpenUserActionMenu(null);
                   const headEntry = grp.entries.find((x) => x.role === 'DIVISION_HEAD');
                   const execEntry = grp.entries.find((x) => x.role === 'EXECUTIVE');
+                  const admOrHrEntry = grp.entries.find((x) => x.role === 'ADMIN' || x.role === 'HR');
                   setEditingUserGroup({
                     originalEmail: grp.email,
                     email: grp.email,
                     name: grp.name,
                     roles: grp.entries.map((x) => x.role),
                     divisionId: headEntry?.divisionId || divisions[0]?.id || 'div-1',
-                    supervisedDivisions: execEntry?.supervisedDivisions?.length ? execEntry.supervisedDivisions : ['ALL'],
+                    supervisedDivisions: execEntry?.supervisedDivisions?.length ? execEntry.supervisedDivisions : [],
+                    adminPermissions: admOrHrEntry?.adminPermissions?.length ? admOrHrEntry.adminPermissions : ['ALL'],
                     canEditScore: grp.entries.some((x) => x.canEditScore),
+                    canEditFeedback: grp.entries.some((x) => x.canEditFeedback !== undefined ? x.canEditFeedback : x.canEditScore),
                     resetPassword: '',
                   });
                 }}
@@ -7015,20 +7199,10 @@
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">อีเมลสำหรับ Login *</label>
-                    <ClearableInput
-                      type="email"
-                      required
-                      value={editingUserGroup.email}
-                      onChange={(e) => setEditingUserGroup({ ...editingUserGroup, email: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-                    />
-                  </div>
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-slate-700">บทบาทสิทธิ์ *</label>
                     {[
-                      { id: 'ADMIN', label: 'Admin (ผู้ดูแลระบบสูงสุด)' },
+                      { id: 'ADMIN', label: 'Admin (ผู้ดูแลระบบ)' },
                       { id: 'DIVISION_HEAD', label: 'หัวหน้าฝ่าย' },
                       { id: 'EXECUTIVE', label: 'ผู้บริหารระดับสูง' },
                       { id: 'HR', label: 'ฝ่ายบุคคล (HR)' },
@@ -7061,41 +7235,65 @@
                             </div>
                           )}
                           {rOpt.id === 'EXECUTIVE' && checked && (
-                            <div className="mt-2 pt-2 border-t border-slate-100 space-y-1">
-                              <div className="text-[11px] font-semibold text-slate-500">ฝ่ายที่กำกับดูแล:</div>
-                              <label className="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={(editingUserGroup.supervisedDivisions || []).includes('ALL')}
-                                  onChange={() =>
-                                    toggleSupervisedDiv('ALL', editingUserGroup.supervisedDivisions || [], (next) =>
-                                      setEditingUserGroup({ ...editingUserGroup, supervisedDivisions: next })
-                                    )
-                                  }
-                                  className="rounded text-sky-600"
-                                />
-                                <span>กำกับดูแลทุกฝ่าย</span>
-                              </label>
-                              <div className="pl-2 space-y-1">
-                                {divisions.map((d) => {
-                                  const curList = editingUserGroup.supervisedDivisions || [];
-                                  const divChecked = curList.includes('ALL') || curList.includes(d.id);
-                                  return (
-                                    <label key={d.id} className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
-                                      <input
-                                        type="checkbox"
-                                        checked={divChecked}
-                                        onChange={() =>
-                                          toggleSupervisedDiv(d.id, curList, (next) =>
-                                            setEditingUserGroup({ ...editingUserGroup, supervisedDivisions: next })
-                                          )
-                                        }
-                                        className="rounded text-sky-600"
-                                      />
-                                      <span className="truncate">{d.name}</span>
-                                    </label>
-                                  );
-                                })}
+                            <div className="mt-2 pt-2 border-t border-slate-100 space-y-2">
+                              <div className="space-y-1">
+                                <div className="text-[11px] font-semibold text-slate-500">ฝ่ายที่กำกับดูแล:</div>
+                                <label className="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={(editingUserGroup.supervisedDivisions || []).includes('ALL')}
+                                    onChange={() =>
+                                      toggleSupervisedDiv('ALL', editingUserGroup.supervisedDivisions || [], (next) =>
+                                        setEditingUserGroup({ ...editingUserGroup, supervisedDivisions: next })
+                                      )
+                                    }
+                                    className="rounded text-sky-600"
+                                  />
+                                  <span>กำกับดูแลทุกฝ่าย</span>
+                                </label>
+                                <div className="pl-2 space-y-1">
+                                  {divisions.map((d) => {
+                                    const curList = editingUserGroup.supervisedDivisions || [];
+                                    const divChecked = curList.includes('ALL') || curList.includes(d.id);
+                                    return (
+                                      <label key={d.id} className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={divChecked}
+                                          onChange={() =>
+                                            toggleSupervisedDiv(d.id, curList, (next) =>
+                                              setEditingUserGroup({ ...editingUserGroup, supervisedDivisions: next })
+                                            )
+                                          }
+                                          className="rounded text-sky-600"
+                                        />
+                                        <span className="truncate">{d.name}</span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              <div className="pt-2 border-t border-slate-100 space-y-1">
+                                <div className="text-[11px] font-semibold text-slate-500">สิทธิ์ดำเนินการในฝ่ายที่กำกับดูแล:</div>
+                                <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-800 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={editingUserGroup.canEditScore}
+                                    onChange={(e) => setEditingUserGroup({ ...editingUserGroup, canEditScore: e.target.checked })}
+                                    className="rounded text-sky-600"
+                                  />
+                                  <span>ประเมิน / แก้ไขคะแนน TOR &amp; Comp</span>
+                                </label>
+                                <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-800 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={editingUserGroup.canEditFeedback}
+                                    onChange={(e) => setEditingUserGroup({ ...editingUserGroup, canEditFeedback: e.target.checked })}
+                                    className="rounded text-sky-600"
+                                  />
+                                  <span>เพิ่ม / แก้ไขความเห็นการปฏิบัติงาน</span>
+                                </label>
                               </div>
                             </div>
                           )}
@@ -7104,16 +7302,45 @@
                     })}
                   </div>
 
-                  {editingUserGroup.roles.includes('EXECUTIVE') && (
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={editingUserGroup.canEditScore}
-                        onChange={(e) => setEditingUserGroup({ ...editingUserGroup, canEditScore: e.target.checked })}
-                        className="rounded text-sky-600"
-                      />
-                      <span>อนุญาตให้กรอก/แก้ไขคะแนนและความเห็นได้</span>
-                    </label>
+                  {(editingUserGroup.roles.includes('ADMIN') || editingUserGroup.roles.includes('HR')) && (
+                    <div className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-1.5">
+                      <div className="text-xs font-bold text-indigo-950">เมนูตั้งค่าระบบที่อนุญาตให้จัดการ:</div>
+                      <label className="flex items-center gap-2 text-xs font-bold text-indigo-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={(editingUserGroup.adminPermissions || []).includes('ALL')}
+                          onChange={() =>
+                            toggleAdminModulePerm('ALL', editingUserGroup.adminPermissions || [], (next) =>
+                              setEditingUserGroup({ ...editingUserGroup, adminPermissions: next })
+                            )
+                          }
+                          className="rounded text-indigo-600"
+                        />
+                        <span>เข้าถึงทุกเมนูตั้งค่าระบบ</span>
+                      </label>
+                      <div className="pl-2 space-y-1 pt-1">
+                        {ADMIN_SETTING_MODULES.map((m) => {
+                          const curPerms = editingUserGroup.adminPermissions || [];
+                          const isAll = curPerms.includes('ALL');
+                          const modChecked = isAll || curPerms.includes(m.id);
+                          return (
+                            <label key={m.id} className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={modChecked}
+                                onChange={() =>
+                                  toggleAdminModulePerm(m.id, curPerms, (next) =>
+                                    setEditingUserGroup({ ...editingUserGroup, adminPermissions: next })
+                                  )
+                                }
+                                className="rounded text-indigo-600"
+                              />
+                              <span>{m.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
 
                   <div>
@@ -7176,7 +7403,7 @@
           )}
 
           {/* TAB 5: EVALUATION CYCLES */}
-          {!isHrOnly && activeTab === 'CYCLES' && (
+          {activeTab === 'CYCLES' && (
             <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
               <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="font-bold text-slate-900 text-base">รายการรอบปีการประเมิน (1 มิ.ย. – 31 พ.ค.)</h3>
