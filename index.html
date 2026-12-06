@@ -108,7 +108,7 @@
     const { useState, useEffect, useMemo, useRef } = React;
 
     // URL ของ Google Apps Script Web App
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwOMHexGRhsfpwweyy5l7cDwb5RagzzILTdMOXdunz8VLF59DKzewdG1xK4wwT66tzg/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx0r37jbn4NQQYrGa5KAa7VGsT0SibrEYBV_ydiWFdLVMnfGRi_1mcbUme3WJRKU4ym/exec';
 
     const callGasApi = async (payload) => {
       if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('AKfycbz8Q5yR12o_S59c')) {
@@ -254,7 +254,7 @@
     ];
 
     const INITIAL_USERS = [
-      { id: 'u-admin', email: 'admin@eilapsu.ac.th', password: 'password123', name: 'สมชาย ใจดี', role: 'ADMIN', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['ALL'], adminPermissions: ['ALL'] },
+      { id: 'u-admin', email: 'admin@eilapsu.ac.th', password: 'password123', name: 'Super Admin', role: 'ADMIN', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['ALL'], adminPermissions: ['ALL'] },
       { id: 'u-exec1', email: 'wandee.s@psu.ac.th', password: 'password123', name: 'รศ.ดร.วันดี สุทธรังษี', role: 'EXECUTIVE', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['ALL'], adminPermissions: [] },
       { id: 'u-exec2', email: 'kitsiri.c@psu.ac.th', password: 'password123', name: 'ผศ.ดร.กิตย์ศิริ ช่อเจี้ยง', role: 'EXECUTIVE', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['div-2', 'div-4'], adminPermissions: [] },
       { id: 'u-sarawut-adm', email: 'sarawut.le@psu.ac.th', password: 'password123', name: 'สราวุฒิ เลิศล้ำไตรภพ', role: 'ADMIN', divisionId: null, canEditScore: true, canEditFeedback: true, supervisedDivisions: ['ALL'], adminPermissions: ['ALL'] },
@@ -1454,7 +1454,14 @@
             if (cur) setSelectedYear(Number(cur.yearBE));
           }
           if (res.evaluations) setEvaluations(res.evaluations);
-          if (res.usersList && res.usersList.length > 0) setUsers(res.usersList);
+          if (res.usersList && res.usersList.length > 0) {
+            const normalizedUsers = res.usersList.map((u) =>
+              String(u.email || '').trim().toLowerCase() === 'admin@eilapsu.ac.th' && u.name === 'สมชาย ใจดี'
+                ? { ...u, name: 'Super Admin' }
+                : u
+            );
+            setUsers(normalizedUsers);
+          }
         }
       };
 
