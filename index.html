@@ -1638,30 +1638,32 @@
       const isReadOnly = !currentUser.canEditScore || Boolean(currentCycle?.isLocked);
 
       const accessibleStaffList = useMemo(() => {
-        return staffList.filter((s) => {
-          const key = `${selectedYear}_${s.id}`;
-          const evalRec = evaluations[key];
-          const hasEval = Boolean(evalRec);
+        return staffList
+          .filter((s) => {
+            const key = `${selectedYear}_${s.id}`;
+            const evalRec = evaluations[key];
+            const hasEval = Boolean(evalRec);
 
-          if (s.startYearBE && Number(selectedYear) < Number(s.startYearBE)) return false;
-          if (s.endYearBE && Number(selectedYear) > Number(s.endYearBE) && !hasEval) return false;
+            if (s.startYearBE && Number(selectedYear) < Number(s.startYearBE)) return false;
+            if (s.endYearBE && Number(selectedYear) > Number(s.endYearBE) && !hasEval) return false;
 
-          if (!hasEval) {
-            const eff = getEffectiveStaffStatus(s, selectedYear);
-            if (!eff.isActive) return false;
-          }
-
-          const effectiveDivId = evalRec?.divisionId || s.divisionId;
-          if (selectedDivFilter !== 'ALL' && effectiveDivId !== selectedDivFilter) return false;
-
-          if (searchQuery.trim()) {
-            const q = searchQuery.trim().toLowerCase();
-            if (!s.name.toLowerCase().includes(q) && !(s.nickname || '').toLowerCase().includes(q)) {
-              return false;
+            if (!hasEval) {
+              const eff = getEffectiveStaffStatus(s, selectedYear);
+              if (!eff.isActive) return false;
             }
-          }
-          return true;
-        });
+
+            const effectiveDivId = evalRec?.divisionId || s.divisionId;
+            if (selectedDivFilter !== 'ALL' && effectiveDivId !== selectedDivFilter) return false;
+
+            if (searchQuery.trim()) {
+              const q = searchQuery.trim().toLowerCase();
+              if (!s.name.toLowerCase().includes(q) && !(s.nickname || '').toLowerCase().includes(q)) {
+                return false;
+              }
+            }
+            return true;
+          })
+          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'th'));
       }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery]);
 
       const activeStaff =
