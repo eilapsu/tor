@@ -108,7 +108,7 @@
     const { useState, useEffect, useMemo, useRef } = React;
 
     // URL ของ Google Apps Script Web App
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx0r37jbn4NQQYrGa5KAa7VGsT0SibrEYBV_ydiWFdLVMnfGRi_1mcbUme3WJRKU4ym/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGl8X3zU110x0zbDHVuCqJIeeivQ0Lqq8SMUCYUQyrUvnWopY1ld8CAQmSv2Efnf4r/exec';
 
     const callGasApi = async (payload) => {
       if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('AKfycbz8Q5yR12o_S59c')) {
@@ -1461,6 +1461,16 @@
                 : u
             );
             setUsers(normalizedUsers);
+            setCurrentUser((prev) => {
+              if (!prev) return prev;
+              const matchedCur = normalizedUsers.find(
+                (u) => u.id === prev.id || String(u.email || '').trim().toLowerCase() === String(prev.email || '').trim().toLowerCase()
+              );
+              if (matchedCur && matchedCur.name !== prev.name) {
+                return { ...prev, name: matchedCur.name };
+              }
+              return prev;
+            });
           }
         }
       };
@@ -1474,12 +1484,19 @@
       }, [activeView, selectedStaffId, adminSubTab, torCohortTab]);
 
       const handleLoginSuccess = async (primaryAccount, rolesList) => {
-        setCurrentUser(primaryAccount);
-        setAvailableRoles(rolesList || [primaryAccount]);
+        const normalizeAccountName = (acc) =>
+          acc && String(acc.email || '').trim().toLowerCase() === 'admin@eilapsu.ac.th' && acc.name === 'สมชาย ใจดี'
+            ? { ...acc, name: 'Super Admin' }
+            : acc;
+        const cleanPrimary = normalizeAccountName(primaryAccount);
+        const cleanRoles = (rolesList || [primaryAccount]).map(normalizeAccountName);
+
+        setCurrentUser(cleanPrimary);
+        setAvailableRoles(cleanRoles);
         setActiveView('STAFF_OVERVIEW');
         setTorCohortTab('STAFF');
         await loadCloudData();
-        showToast(`เข้าสู่ระบบสำเร็จ: ${primaryAccount.name}`);
+        showToast(`เข้าสู่ระบบสำเร็จ: ${cleanPrimary.name}`);
       };
 
       const handleSwitchRole = (targetRoleObj) => {
