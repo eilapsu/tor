@@ -448,6 +448,10 @@
     };
 
     const THAI_SHORT_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const THAI_FULL_MONTHS = [
+      'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+      'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+    ];
     const formatCycleDateThai = (rawStr, fallback) => {
       if (!rawStr) return fallback || '';
       const str = String(rawStr).trim();
@@ -905,6 +909,134 @@
                 );
               })}
             </div>
+          )}
+        </div>
+      );
+    }
+
+    function ThaiDatePicker({ value, onChange, minYearBE = 2490, maxYearBE = new Date().getFullYear() + 544 }) {
+      const parsed = useMemo(() => {
+        if (!value) return { day: '', month: '', yearBE: '' };
+        const clean = String(value).trim().slice(0, 10);
+        const parts = clean.split('-');
+        if (parts.length !== 3) return { day: '', month: '', yearBE: '' };
+        let y = Number(parts[0]);
+        const m = Number(parts[1]);
+        const d = Number(parts[2]);
+        if (!y || !m || !d) return { day: '', month: '', yearBE: '' };
+        if (y < 2400) y += 543;
+        return { day: String(d), month: String(m), yearBE: String(y) };
+      }, [value]);
+
+      const [selDay, setSelDay] = useState(parsed.day);
+      const [selMonth, setSelMonth] = useState(parsed.month);
+      const [selYearBE, setSelYearBE] = useState(parsed.yearBE);
+
+      useEffect(() => {
+        setSelDay(parsed.day);
+        setSelMonth(parsed.month);
+        setSelYearBE(parsed.yearBE);
+      }, [parsed.day, parsed.month, parsed.yearBE]);
+
+      const daysInSelectedMonth = useMemo(() => {
+        const m = Number(selMonth) || 1;
+        const yBE = Number(selYearBE) || (new Date().getFullYear() + 543);
+        const yAD = yBE - 543;
+        return new Date(yAD, m, 0).getDate();
+      }, [selMonth, selYearBE]);
+
+      const commitDate = (nextD, nextM, nextYBE) => {
+        if (!nextD || !nextM || !nextYBE) return;
+        const yAD = Number(nextYBE) - 543;
+        const maxD = new Date(yAD, Number(nextM), 0).getDate();
+        const clampedD = Math.min(Number(nextD), maxD);
+        if (String(clampedD) !== String(nextD)) {
+          setSelDay(String(clampedD));
+        }
+        const iso = `${String(yAD).padStart(4, '0')}-${String(nextM).padStart(2, '0')}-${String(clampedD).padStart(2, '0')}`;
+        onChange(iso);
+      };
+
+      const handleClear = () => {
+        setSelDay('');
+        setSelMonth('');
+        setSelYearBE('');
+        onChange('');
+      };
+
+      const dayOptions = useMemo(() => {
+        const arr = [];
+        for (let d = 1; d <= daysInSelectedMonth; d++) {
+          arr.push({ value: String(d), label: String(d) });
+        }
+        return arr;
+      }, [daysInSelectedMonth]);
+
+      const monthOptions = useMemo(() => {
+        return THAI_SHORT_MONTHS.map((label, idx) => ({
+          value: String(idx + 1),
+          label,
+        }));
+      }, []);
+
+      const yearOptions = useMemo(() => {
+        const arr = [];
+        for (let y = maxYearBE; y >= minYearBE; y--) {
+          arr.push({ value: String(y), label: `${y}` });
+        }
+        return arr;
+      }, [minYearBE, maxYearBE]);
+
+      const hasAnyValue = Boolean(selDay || selMonth || selYearBE);
+
+      return (
+        <div className="flex items-center gap-1.5">
+          <div className="w-[66px] shrink-0">
+            <CustomSelect
+              value={selDay}
+              placeholder="วัน"
+              onChange={(val) => {
+                setSelDay(val);
+                commitDate(val, selMonth, selYearBE);
+              }}
+              options={dayOptions}
+              className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900"
+            />
+          </div>
+          <div className="w-[82px] shrink-0">
+            <CustomSelect
+              value={selMonth}
+              placeholder="เดือน"
+              onChange={(val) => {
+                setSelMonth(val);
+                commitDate(selDay, val, selYearBE);
+              }}
+              options={monthOptions}
+              className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900"
+            />
+          </div>
+          <div className="flex-1 min-w-[86px]">
+            <CustomSelect
+              value={selYearBE}
+              placeholder="พ.ศ."
+              onChange={(val) => {
+                setSelYearBE(val);
+                commitDate(selDay, selMonth, val);
+              }}
+              options={yearOptions}
+              align="right"
+              className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono text-slate-900"
+            />
+          </div>
+          {hasAnyValue && (
+            <button
+              type="button"
+              onClick={handleClear}
+              title="ล้างวันที่"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+            >
+              <Icon name="xMark" className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
       );
@@ -1525,9 +1657,9 @@
 
       return (
         <div className="min-h-screen bg-slate-50 print:bg-white text-slate-900 flex">
-          {/* DESKTOP COLLAPSIBLE SIDEBAR */}
+          {/* DESKTOP LEFT SIDEBAR */}
           <aside
-            className={`no-print hidden lg:flex flex-col shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen z-30 transition-all duration-200 ${
+            className={`no-print hidden lg:flex flex-col shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen transition-all duration-200 z-30 ${
               sidebarCollapsed ? 'w-20' : 'w-64'
             }`}
           >
@@ -1538,40 +1670,39 @@
           {mobileMenuOpen && (
             <div className="no-print fixed inset-0 z-50 lg:hidden flex">
               <div
+                className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
                 onClick={() => setMobileMenuOpen(false)}
-                className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
               ></div>
-              <div className="relative w-72 max-w-[82vw] bg-white h-full shadow-2xl z-10">
+              <aside className="relative w-72 max-w-[82vw] bg-white h-full shadow-2xl z-10">
                 {renderSidebarContent(true)}
-              </div>
+              </aside>
             </div>
           )}
 
-          {/* RIGHT CONTENT SHELL */}
+          {/* RIGHT CONTENT COLUMN */}
           <div className="flex-1 min-w-0 flex flex-col">
+            {/* TOP HEADER BAR */}
             <header className="no-print sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(true)}
-                    className="lg:hidden p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
-                    title="เปิดเมนู"
+                    className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
                   >
                     <Icon name="bars3" className="w-5 h-5" />
                   </button>
-
                   <div className="min-w-0">
                     <div className="text-xs sm:text-sm font-bold text-slate-800 truncate">
                       {getCurrentPageBreadcrumb()}
                     </div>
-                    <div className="text-[11px] text-slate-400 hidden sm:block truncate">
+                    <div className="text-[11px] text-slate-400 hidden sm:block">
                       สำนักการศึกษาและนวัตกรรมการเรียนรู้
                     </div>
                   </div>
                 </div>
 
-                {/* ACCOUNT DROPDOWN (TOP RIGHT) */}
+                {/* ACCOUNT DROPDOWN */}
                 <div ref={accountMenuRef} className="relative shrink-0">
                   <button
                     type="button"
@@ -1579,10 +1710,10 @@
                     className="inline-flex items-center gap-2.5 pl-3.5 pr-3 py-1.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 transition text-left"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[145px] sm:max-w-[210px]">
+                      <div className="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[150px] sm:max-w-[220px]">
                         {stripParenthesesFromName(currentUser.name)}
                       </div>
-                      <div className="text-[11px] font-semibold text-sky-700 truncate max-w-[145px] sm:max-w-[210px]">
+                      <div className="text-[11px] font-semibold text-sky-700 truncate max-w-[150px] sm:max-w-[220px]">
                         {getRoleDisplayTitle(currentUser)}
                       </div>
                     </div>
@@ -1590,7 +1721,7 @@
                   </button>
 
                   {accountMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-max min-w-[240px] max-w-[330px] bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden z-50">
+                    <div className="absolute right-0 mt-2 w-max min-w-[230px] max-w-[330px] bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden z-50">
                       <div className="px-4 py-3.5 border-b border-slate-100 bg-slate-50/70">
                         <div className="text-sm font-bold text-slate-900">{stripParenthesesFromName(currentUser.name)}</div>
                         <div className="text-xs text-slate-500 font-mono mt-0.5">{currentUser.email}</div>
@@ -5675,14 +5806,14 @@
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่เริ่มเข้าทำงาน</label>
-                        <input
-                          type="date"
+                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่เริ่มเข้าทำงาน (พ.ศ.)</label>
+                        <ThaiDatePicker
                           value={newStaffStartDate}
-                          onChange={(e) => setNewStaffStartDate(e.target.value)}
-                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+                          onChange={(val) => setNewStaffStartDate(val)}
+                          minYearBE={2510}
+                          maxYearBE={2575}
                         />
                         {newStaffStartDate && calculateTenure(newStaffStartDate) && (
                           <div className="text-[11px] font-semibold text-teal-700 mt-1">
@@ -5691,12 +5822,12 @@
                         )}
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">วันเดือนปีเกิด</label>
-                        <input
-                          type="date"
+                        <label className="block text-xs font-bold text-slate-700 mb-1">วันเดือนปีเกิด (พ.ศ.)</label>
+                        <ThaiDatePicker
                           value={newStaffBirthDate}
-                          onChange={(e) => setNewStaffBirthDate(e.target.value)}
-                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+                          onChange={(val) => setNewStaffBirthDate(val)}
+                          minYearBE={2490}
+                          maxYearBE={2555}
                         />
                         {newStaffBirthDate && getRetirementInfo(newStaffBirthDate) && (
                           <div className="text-[11px] font-semibold text-amber-700 mt-1">
@@ -5827,14 +5958,14 @@
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่เริ่มเข้าทำงาน</label>
-                        <input
-                          type="date"
+                        <label className="block text-xs font-bold text-slate-700 mb-1">วันที่เริ่มเข้าทำงาน (พ.ศ.)</label>
+                        <ThaiDatePicker
                           value={editingStaffModal.startDate}
-                          onChange={(e) => setEditingStaffModal({ ...editingStaffModal, startDate: e.target.value })}
-                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+                          onChange={(val) => setEditingStaffModal({ ...editingStaffModal, startDate: val })}
+                          minYearBE={2510}
+                          maxYearBE={2575}
                         />
                         {editingStaffModal.startDate && calculateTenure(editingStaffModal.startDate) && (
                           <div className="text-[11px] font-semibold text-teal-700 mt-1">
@@ -5843,12 +5974,12 @@
                         )}
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">วันเดือนปีเกิด</label>
-                        <input
-                          type="date"
+                        <label className="block text-xs font-bold text-slate-700 mb-1">วันเดือนปีเกิด (พ.ศ.)</label>
+                        <ThaiDatePicker
                           value={editingStaffModal.birthDate}
-                          onChange={(e) => setEditingStaffModal({ ...editingStaffModal, birthDate: e.target.value })}
-                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+                          onChange={(val) => setEditingStaffModal({ ...editingStaffModal, birthDate: val })}
+                          minYearBE={2490}
+                          maxYearBE={2555}
                         />
                         {editingStaffModal.birthDate && getRetirementInfo(editingStaffModal.birthDate) && (
                           <div className="text-[11px] font-semibold text-amber-700 mt-1">
@@ -5867,33 +5998,6 @@
                         placeholder="@psu.ac.th"
                         className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:border-sky-500 outline-none"
                       />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">ปี พ.ศ. ที่เริ่มประเมิน</label>
-                        <ClearableInput
-                          type="number"
-                          min="2500"
-                          max="2700"
-                          value={editingStaffModal.startYearBE}
-                          onChange={(e) => setEditingStaffModal({ ...editingStaffModal, startYearBE: e.target.value })}
-                          placeholder="ว่าง = ทุกปี"
-                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:border-sky-500 outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">ปี พ.ศ. สุดท้ายที่ปฏิบัติงาน</label>
-                        <ClearableInput
-                          type="number"
-                          min="2500"
-                          max="2700"
-                          value={editingStaffModal.endYearBE}
-                          onChange={(e) => setEditingStaffModal({ ...editingStaffModal, endYearBE: e.target.value })}
-                          placeholder="ว่าง = ยังปฏิบัติงาน"
-                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:border-sky-500 outline-none"
-                        />
-                      </div>
                     </div>
 
                     <div className="pt-2 flex items-center justify-end gap-2">
