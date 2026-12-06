@@ -983,6 +983,11 @@
         loadCloudData();
       }, []);
 
+      // เลื่อนหน้าต่างกลับขึ้นบนสุดอัตโนมัติทุกครั้งที่เปลี่ยนหน้าหรือเปลี่ยนบุคคลที่เลือก
+      useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }, [activeView, selectedStaffId]);
+
       const handleLoginSuccess = async (primaryAccount, rolesList) => {
         setCurrentUser(primaryAccount);
         setAvailableRoles(rolesList || [primaryAccount]);
