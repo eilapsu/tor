@@ -7166,9 +7166,9 @@
                     max="2700"
                     value={newCycleYear}
                     onChange={(e) => setNewCycleYear(e.target.value)}
-                    placeholder="ปี พ.ศ. เช่น 2571"
-                    className={`w-44 px-3.5 py-2 rounded-xl border text-sm font-mono font-bold text-center outline-none ${
-                      isDuplicateCycleYear ? 'border-rose-400 text-rose-700 bg-rose-50/30' : 'border-slate-300 focus:border-sky-500'
+                    placeholder="ปี พ.ศ."
+                    className={`w-36 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-sans font-semibold text-center placeholder:font-normal placeholder:text-slate-400 outline-none ${
+                      isDuplicateCycleYear ? 'border-rose-400 text-rose-700 bg-rose-50/30' : 'border-slate-300 text-slate-900 focus:border-sky-500'
                     }`}
                   />
                   <button
