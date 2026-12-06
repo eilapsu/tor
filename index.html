@@ -613,131 +613,114 @@
       return String(nameStr || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
     };
 
+    const getShortDivisionName = (divName) => {
+      const raw = String(divName || '').trim();
+      if (!raw) return '';
+      if (raw.includes('เทคโนโลยี')) return 'ฝ่ายเทคโนฯ';
+      if (raw.includes('บริหารและการจัดการ')) return 'ฝ่ายบริหารฯ';
+      if (raw.includes('พัฒนาการจัดการศึกษา')) return 'ฝ่ายพัฒนาฯ';
+      if (raw.includes('ทะเบียนและประมวลผล')) return 'ฝ่ายทะเบียนฯ';
+      if (raw.includes('รับนักศึกษาและการทดสอบ')) return 'ศูนย์รับนักศึกษาฯ';
+      return raw.length > 14 ? `${raw.slice(0, 13)}ฯ` : raw;
+    };
+
     // ============================================================================
     // ACCESS CONTROL & DELEGATION HELPERS
     // ============================================================================
     const isStaffDivisionHead = (staff, usersList) => {
-      if (!staff || !staff.email) return false;
-      const em = String(staff.email).trim().toLowerCase();
-      return (usersList || []).some(
-        (u) => u.role === 'DIVISION_HEAD' && String(u.email || '').trim().toLowerCase() === em
-      );
+      if (!staff) return false;
+      const stEmail = String(staff.email || '').trim().toLowerCase();
+      const stCleanName = stripParenthesesFromName(staff.name);
+      return (usersList || []).some((u) => {
+        if (u.role !== 'DIVISION_HEAD') return false;
+        const uEmail = String(u.email || '').trim().toLowerCase();
+        if (stEmail && uEmail && stEmail === uEmail) return true;
+        return stripParenthesesFromName(u.name) === stCleanName;
+      });
     };
 
-    const getExecutiveSupervisedDivs = (user, allDivisions) => {
-      if (!user) return [];
-      const sup = user.supervisedDivisions || [];
-      if (sup.includes('ALL')) return allDivisions.map((d) => d.id);
-      return sup;
+    const isSamePerson = (userObj, staffObj) => {
+      if (!userObj || !staffObj) return false;
+      const uEmail = String(userObj.email || '').trim().toLowerCase();
+      const sEmail = String(staffObj.email || '').trim().toLowerCase();
+      if (uEmail && sEmail && uEmail === sEmail) return true;
+      return stripParenthesesFromName(userObj.name) === stripParenthesesFromName(staffObj.name);
     };
 
-    const getScoreAccessForStaff = ({ currentUser, staff, evalRecord, usersList, divisions }) => {
-      if (!currentUser || !staff) return { canView: false, canEdit: false, reason: '' };
-      const curEmail = String(currentUser.email || '').trim().toLowerCase();
-      const targetEmail = String(staff.email || '').trim().toLowerCase();
-      const isSelf = Boolean(curEmail && targetEmail && curEmail === targetEmail);
-      const targetIsDivHead = isStaffDivisionHead(staff, usersList);
-      const customEvaluator = String(evalRecord?.evaluatorEmail || '').trim().toLowerCase();
+    const getAllowedDivisionsForUser = (userObj, divisionsList) => {
+      if (!userObj) return [];
+      if (userObj.role === 'ADMIN' || userObj.role === 'HR') {
+        return divisionsList.map((d) => d.id);
+      }
+      if (userObj.role === 'DIVISION_HEAD') {
+        return userObj.divisionId ? [userObj.divisionId] : [];
+      }
+      if (userObj.role === 'EXECUTIVE') {
+        const sup = userObj.supervisedDivisions || [];
+        if (sup.includes('ALL') || sup.length === 0) {
+          return divisionsList.map((d) => d.id);
+        }
+        return sup;
+      }
+      return [];
+    };
 
+    const canUserAccessEvaluation = (currentUser, staff, evalRecord, usersList, mode = 'SCORE') => {
+      if (!currentUser || !staff) return { canView: false, canEdit: false, isHeadTarget: false };
       if (currentUser.role === 'ADMIN') {
-        return { canView: true, canEdit: true, isTargetDivHead: targetIsDivHead, reason: 'ผู้ดูแลระบบ' };
+        return { canView: true, canEdit: true, isHeadTarget: isStaffDivisionHead(staff, usersList) };
       }
 
-      if (isSelf) {
-        return { canView: false, canEdit: false, isTargetDivHead: targetIsDivHead, reason: 'ข้อมูลส่วนบุคคล' };
+      const isHeadTarget = isStaffDivisionHead(staff, usersList);
+      const userEmail = String(currentUser.email || '').trim().toLowerCase();
+      const customEvaluatorEmail = String(evalRecord?.evaluatorEmail || '').trim().toLowerCase();
+
+      if (mode === 'FEEDBACK' && currentUser.role === 'HR') {
+        return { canView: false, canEdit: false, isHeadTarget };
       }
 
-      if (customEvaluator && customEvaluator === curEmail) {
-        return {
-          canView: true,
-          canEdit: Boolean(currentUser.canEditScore),
-          isTargetDivHead: targetIsDivHead,
-          reason: 'ผู้ประเมินที่ได้รับมอบหมาย',
-        };
+      if (isSamePerson(currentUser, staff)) {
+        return { canView: false, canEdit: false, isHeadTarget };
       }
 
-      if (currentUser.role === 'EXECUTIVE') {
-        if (targetIsDivHead) {
-          const lockedToOtherEvaluator = Boolean(customEvaluator && customEvaluator !== curEmail);
-          return {
-            canView: true,
-            canEdit: Boolean(currentUser.canEditScore) && !lockedToOtherEvaluator,
-            isTargetDivHead: true,
-            reason: lockedToOtherEvaluator ? `ประธานผู้ประเมิน: ${customEvaluator}` : 'ผู้บริหารประเมินหัวหน้าฝ่าย',
-          };
+      if (customEvaluatorEmail) {
+        if (customEvaluatorEmail === userEmail) {
+          return { canView: true, canEdit: Boolean(currentUser.canEditScore), isHeadTarget };
         }
-        const supDivs = getExecutiveSupervisedDivs(currentUser, divisions);
-        const isAllDivs = (currentUser.supervisedDivisions || []).includes('ALL');
-        const effectiveDivId = evalRecord?.divisionId || staff.divisionId;
-        if (isAllDivs || supDivs.includes(effectiveDivId)) {
-          return {
-            canView: true,
-            canEdit: Boolean(currentUser.canEditScore),
-            isTargetDivHead: false,
-            reason: 'ผู้บริหารกำกับดูแลฝ่าย',
-          };
+        if (mode === 'FEEDBACK' && currentUser.role === 'EXECUTIVE') {
+          const sup = currentUser.supervisedDivisions || [];
+          const effDiv = evalRecord?.divisionId || staff.divisionId;
+          if (sup.includes('ALL') || sup.includes(effDiv)) {
+            return { canView: true, canEdit: Boolean(currentUser.canEditScore), isHeadTarget };
+          }
         }
-        return { canView: true, canEdit: false, isTargetDivHead: false, reason: 'ดูภาพรวมระดับสำนักฯ' };
+        return { canView: false, canEdit: false, isHeadTarget };
       }
 
+      if (isHeadTarget) {
+        if (currentUser.role === 'EXECUTIVE') {
+          return { canView: true, canEdit: Boolean(currentUser.canEditScore), isHeadTarget: true };
+        }
+        if (mode === 'SCORE' && currentUser.role === 'HR') {
+          return { canView: true, canEdit: Boolean(currentUser.canEditScore), isHeadTarget: true };
+        }
+        return { canView: false, canEdit: false, isHeadTarget: true };
+      }
+
+      const effDiv = evalRecord?.divisionId || staff.divisionId;
       if (currentUser.role === 'DIVISION_HEAD') {
-        const effectiveDivId = evalRecord?.divisionId || staff.divisionId;
-        if (currentUser.divisionId && effectiveDivId === currentUser.divisionId && !targetIsDivHead) {
-          return {
-            canView: true,
-            canEdit: Boolean(currentUser.canEditScore),
-            isTargetDivHead: false,
-            reason: 'หัวหน้าฝ่ายประเมินบุคลากรในสังกัด',
-          };
-        }
-        return { canView: false, canEdit: false, isTargetDivHead: targetIsDivHead, reason: 'อยู่นอกขอบเขตฝ่ายที่ดูแล' };
+        const matchDiv = currentUser.divisionId === effDiv;
+        return { canView: matchDiv, canEdit: matchDiv && Boolean(currentUser.canEditScore), isHeadTarget: false };
       }
-
-      if (currentUser.role === 'HR') {
-        return {
-          canView: true,
-          canEdit: Boolean(currentUser.canEditScore),
-          isTargetDivHead: targetIsDivHead,
-          reason: 'ฝ่ายบุคคล',
-        };
-      }
-
-      return { canView: false, canEdit: false, isTargetDivHead: targetIsDivHead, reason: '' };
-    };
-
-    const getFeedbackAccessForStaff = ({ currentUser, staff, evalRecord, usersList, divisions }) => {
-      if (!currentUser || !staff) return { canView: false, canEdit: false };
-      if (currentUser.role === 'HR') return { canView: false, canEdit: false };
-
-      const curEmail = String(currentUser.email || '').trim().toLowerCase();
-      const targetEmail = String(staff.email || '').trim().toLowerCase();
-      const isSelf = Boolean(curEmail && targetEmail && curEmail === targetEmail);
-      const targetIsDivHead = isStaffDivisionHead(staff, usersList);
-      const customEvaluator = String(evalRecord?.evaluatorEmail || '').trim().toLowerCase();
-
-      if (currentUser.role === 'ADMIN') return { canView: true, canEdit: true };
-      if (isSelf) return { canView: false, canEdit: false };
-      if (customEvaluator && customEvaluator === curEmail) {
-        return { canView: true, canEdit: Boolean(currentUser.canEditScore) };
-      }
-
-      const effectiveDivId = evalRecord?.divisionId || staff.divisionId;
-
-      if (currentUser.role === 'DIVISION_HEAD') {
-        const inMyDiv = Boolean(currentUser.divisionId && effectiveDivId === currentUser.divisionId && !targetIsDivHead);
-        return { canView: inMyDiv, canEdit: inMyDiv && Boolean(currentUser.canEditScore) };
-      }
-
       if (currentUser.role === 'EXECUTIVE') {
-        if (targetIsDivHead) {
-          return { canView: true, canEdit: Boolean(currentUser.canEditScore) };
-        }
-        const supDivs = getExecutiveSupervisedDivs(currentUser, divisions);
-        const inSupervisedDiv = supDivs.includes(effectiveDivId);
-        return { canView: inSupervisedDiv, canEdit: inSupervisedDiv && Boolean(currentUser.canEditScore) };
+        const sup = currentUser.supervisedDivisions || [];
+        const matchDiv = sup.includes('ALL') || sup.length === 0 || sup.includes(effDiv);
+        return { canView: matchDiv, canEdit: matchDiv && Boolean(currentUser.canEditScore), isHeadTarget: false };
       }
-
-      return { canView: false, canEdit: false };
+      if (mode === 'SCORE' && currentUser.role === 'HR') {
+        return { canView: true, canEdit: Boolean(currentUser.canEditScore), isHeadTarget: false };
+      }
+      return { canView: false, canEdit: false, isHeadTarget: false };
     };
 
     function Icon({ name, className = 'w-4 h-4' }) {
@@ -1181,19 +1164,19 @@
     }
 
     // ============================================================================
-    // MAIN APP (WITH COLLAPSIBLE LEFT SIDEBAR)
+    // MAIN APP WITH COLLAPSIBLE SIDEBAR
     // ============================================================================
     function App() {
       const [currentUser, setCurrentUser] = useState(null);
       const [availableRoles, setAvailableRoles] = useState([]);
       const [activeView, setActiveView] = useState('STAFF_OVERVIEW');
-      const [adminSubTab, setAdminSubTab] = useState('STAFF');
-      const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-      const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-
+      const [settingsTab, setSettingsTab] = useState('STAFF');
       const [selectedStaffId, setSelectedStaffId] = useState(null);
       const [selectedYear, setSelectedYear] = useState(2569);
       const [isCloudConnected, setIsCloudConnected] = useState(false);
+
+      const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
       const [divisions, setDivisions] = useState(INITIAL_DIVISIONS);
       const [positions, setPositions] = useState(INITIAL_POSITIONS);
@@ -1251,14 +1234,14 @@
 
       useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'instant' });
-      }, [activeView, adminSubTab, selectedStaffId]);
+      }, [activeView, settingsTab, selectedStaffId]);
 
       const handleLoginSuccess = async (primaryAccount, rolesList) => {
         setCurrentUser(primaryAccount);
         setAvailableRoles(rolesList || [primaryAccount]);
         setActiveView('STAFF_OVERVIEW');
         await loadCloudData();
-        showToast(`เข้าสู่ระบบสำเร็จ: ${primaryAccount.name}`);
+        showToast(`เข้าสู่ระบบสำเร็จ: ${stripParenthesesFromName(primaryAccount.name)}`);
       };
 
       const handleSwitchRole = (targetRoleObj) => {
@@ -1350,7 +1333,7 @@
             u.role,
             u.divisionId || '',
             u.canEditScore,
-            Array.isArray(u.supervisedDivisions) ? u.supervisedDivisions.join(',') : '',
+            (u.supervisedDivisions || []).join(','),
           ])
         );
         showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
@@ -1372,165 +1355,167 @@
         return <LoginPage users={users} divisions={divisions} onLoginSuccess={handleLoginSuccess} />;
       }
 
-      const isAdmin = currentUser.role === 'ADMIN';
-      const isHr = currentUser.role === 'HR';
-      const showSettingsSection = isAdmin || isHr;
+      const isAdminUser = currentUser.role === 'ADMIN';
+      const isHrUser = currentUser.role === 'HR';
+      const canSeeFeedbackHub = !isHrUser;
 
-      const primaryNavItems = [
+      const mainNavItems = [
         { id: 'STAFF_OVERVIEW', label: 'ข้อมูลบุคลากร', icon: 'users', activeMatch: ['STAFF_OVERVIEW'] },
-        { id: 'TOR_COMP', label: 'TOR & Comp', icon: 'chart', activeMatch: ['TOR_COMP', 'EVALUATE'] },
-        ...(!isHr
+        { id: 'DASHBOARD', label: 'TOR & Comp', icon: 'chart', activeMatch: ['DASHBOARD', 'EVALUATE'] },
+        ...(canSeeFeedbackHub
           ? [{ id: 'FEEDBACK_HUB', label: 'ความเห็นการปฏิบัติงาน', icon: 'comment', activeMatch: ['FEEDBACK_HUB'] }]
           : []),
       ];
 
-      const settingsNavItems = [
-        { tab: 'STAFF', label: 'บุคลากร', icon: 'users' },
-        ...(isAdmin
-          ? [
-              { tab: 'EXECUTIVES', label: 'ผู้บริหาร', icon: 'badge' },
-              { tab: 'DIVISIONS', label: 'ชื่อหน่วยงาน', icon: 'building' },
-              { tab: 'POSITIONS', label: 'ตำแหน่ง', icon: 'briefcase' },
-              { tab: 'CYCLES', label: 'รอบประเมิน', icon: 'calendar' },
-              { tab: 'HEADS_USERS', label: 'สิทธิ์ผู้ใช้', icon: 'key' },
-            ]
-          : []),
-      ];
+      const settingsNavItems = isAdminUser
+        ? [
+            { tabId: 'STAFF', label: 'บุคลากร', icon: 'users' },
+            { tabId: 'EXECUTIVES', label: 'ผู้บริหาร', icon: 'badge' },
+            { tabId: 'DIVISIONS', label: 'ชื่อหน่วยงาน', icon: 'building' },
+            { tabId: 'POSITIONS', label: 'ตำแหน่ง', icon: 'briefcase' },
+            { tabId: 'CYCLES', label: 'รอบประเมิน', icon: 'calendar' },
+            { tabId: 'HEADS_USERS', label: 'สิทธิ์ผู้ใช้', icon: 'key' },
+          ]
+        : isHrUser
+        ? [{ tabId: 'STAFF', label: 'บุคลากร', icon: 'users' }]
+        : [];
 
-      const getPageBreadcrumbTitle = () => {
-        if (activeView === 'STAFF_OVERVIEW') return 'ข้อมูลบุคลากร & โครงสร้างกำลังคน';
-        if (activeView === 'TOR_COMP') return `TOR & Competency (รอบปี ${selectedYear})`;
-        if (activeView === 'EVALUATE') return `บันทึกผลประเมินรายบุคคล (รอบปี ${selectedYear})`;
-        if (activeView === 'FEEDBACK_HUB') return `ความเห็นการปฏิบัติงาน (รอบปี ${selectedYear})`;
+      const handleSelectMainNav = (viewId) => {
+        setActiveView(viewId);
+        setMobileMenuOpen(false);
+      };
+
+      const handleSelectSettingsNav = (tabId) => {
+        setSettingsTab(tabId);
+        setActiveView('ADMIN_SETTINGS');
+        setMobileMenuOpen(false);
+      };
+
+      const getCurrentPageBreadcrumb = () => {
+        if (activeView === 'STAFF_OVERVIEW') return 'ข้อมูลบุคลากร • ภาพรวมกำลังคน';
+        if (activeView === 'DASHBOARD') return 'TOR & Comp • ภาพรวมคะแนนประเมิน';
+        if (activeView === 'EVALUATE') return 'TOR & Comp • คำนวณคะแนนรายบุคคล';
+        if (activeView === 'FEEDBACK_HUB') return 'ความเห็นการปฏิบัติงาน';
         if (activeView === 'ADMIN_SETTINGS') {
-          const found = settingsNavItems.find((x) => x.tab === adminSubTab);
+          const found = settingsNavItems.find((x) => x.tabId === settingsTab);
           return `ตั้งค่าระบบ • ${found ? found.label : 'จัดการข้อมูล'}`;
         }
         return 'ระบบคำนวณ TOR';
       };
 
-      const renderSidebarContent = (isMobile = false) => {
-        const collapsed = !isMobile && isSidebarCollapsed;
+      const renderSidebarContent = (isMobileDrawer = false) => {
+        const isCompact = !isMobileDrawer && sidebarCollapsed;
         return (
-          <div className="flex flex-col h-full bg-white border-r border-slate-200 select-none">
-            <div className={`h-16 px-4 border-b border-slate-100 flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
-              <div
-                onClick={() => {
-                  setActiveView('STAFF_OVERVIEW');
-                  if (isMobile) setIsMobileSidebarOpen(false);
-                }}
-                className="flex items-center gap-3 cursor-pointer group min-w-0"
-              >
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-600 to-blue-700 text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
-                  TOR
-                </div>
-                {!collapsed && (
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-900 text-sm leading-tight truncate">ระบบคำนวณ TOR</div>
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mt-0.5">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${isCloudConnected ? 'bg-emerald-500' : 'bg-sky-500'}`}></span>
-                      <span className="truncate">{isCloudConnected ? 'เชื่อมต่อฐานข้อมูลแล้ว' : 'พร้อมใช้งาน'}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {isMobile && (
-                <button
-                  type="button"
-                  onClick={() => setIsMobileSidebarOpen(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+          <div className="flex flex-col h-full justify-between">
+            <div>
+              {/* SIDEBAR BRAND */}
+              <div className={`h-16 border-b border-slate-200 flex items-center ${isCompact ? 'justify-center px-2' : 'justify-between px-4'}`}>
+                <div
+                  onClick={() => handleSelectMainNav('STAFF_OVERVIEW')}
+                  className="flex items-center gap-3 cursor-pointer group min-w-0"
                 >
-                  <Icon name="xMark" className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-              <div className="space-y-1">
-                {!collapsed && (
-                  <div className="px-3 pb-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    เมนูหลัก
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-600 to-blue-700 text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">
+                    TOR
                   </div>
+                  {!isCompact && (
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 text-sm leading-tight truncate">ระบบคำนวณ TOR</div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mt-0.5">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${isCloudConnected ? 'bg-emerald-500' : 'bg-sky-500'}`}></span>
+                        <span className="truncate">{isCloudConnected ? 'เชื่อมต่อฐานข้อมูลแล้ว' : 'พร้อมใช้งาน'}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {isMobileDrawer && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                  >
+                    <Icon name="xMark" className="w-5 h-5" />
+                  </button>
                 )}
-                {primaryNavItems.map((item) => {
-                  const isActive = item.activeMatch.includes(activeView);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      title={collapsed ? item.label : undefined}
-                      onClick={() => {
-                        setActiveView(item.id);
-                        if (isMobile) setIsMobileSidebarOpen(false);
-                      }}
-                      className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'px-3.5'} py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition ${
-                        isActive
-                          ? 'bg-sky-50 text-sky-700 shadow-2xs ring-1 ring-sky-200/80'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <Icon
-                        name={item.icon}
-                        className={`w-5 h-5 shrink-0 ${isActive ? 'text-sky-600' : 'text-slate-400'}`}
-                      />
-                      {!collapsed && <span className="ml-3 truncate">{item.label}</span>}
-                    </button>
-                  );
-                })}
               </div>
 
-              {showSettingsSection && (
-                <div className="space-y-1 pt-4 border-t border-slate-100">
-                  {!collapsed ? (
-                    <div className="px-3 pb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                      <Icon name="cog" className="w-3.5 h-3.5" />
-                      <span>ตั้งค่าระบบ</span>
+              {/* MENU SECTIONS */}
+              <div className="p-3 space-y-5 overflow-y-auto">
+                <div className="space-y-1">
+                  {!isCompact && (
+                    <div className="px-3 pb-1 text-[11px] font-bold tracking-wider text-slate-400">
+                      เมนูหลัก
                     </div>
-                  ) : (
-                    <div className="text-center text-[10px] font-bold text-slate-400 pb-1">ตั้งค่า</div>
                   )}
-
-                  {settingsNavItems.map((item) => {
-                    const isActive = activeView === 'ADMIN_SETTINGS' && adminSubTab === item.tab;
+                  {mainNavItems.map((item) => {
+                    const isActive = item.activeMatch.includes(activeView);
                     return (
                       <button
-                        key={item.tab}
+                        key={item.id}
                         type="button"
-                        title={collapsed ? item.label : undefined}
-                        onClick={() => {
-                          setAdminSubTab(item.tab);
-                          setActiveView('ADMIN_SETTINGS');
-                          if (isMobile) setIsMobileSidebarOpen(false);
-                        }}
-                        className={`w-full flex items-center ${collapsed ? 'justify-center px-2' : 'px-3.5'} py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition ${
+                        onClick={() => handleSelectMainNav(item.id)}
+                        title={isCompact ? item.label : ''}
+                        className={`w-full flex items-center ${
+                          isCompact ? 'justify-center px-2 py-2.5' : 'gap-3 px-3.5 py-2.5'
+                        } rounded-2xl text-xs sm:text-sm font-bold transition ${
                           isActive
-                            ? 'bg-indigo-50 text-indigo-800 font-bold ring-1 ring-indigo-200/80'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                            ? 'bg-sky-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                         }`}
                       >
-                        <Icon
-                          name={item.icon}
-                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`}
-                        />
-                        {!collapsed && <span className="ml-3 truncate">{item.label}</span>}
+                        <Icon name={item.icon} className="w-5 h-5 shrink-0" />
+                        {!isCompact && <span className="truncate">{item.label}</span>}
                       </button>
                     );
                   })}
                 </div>
-              )}
+
+                {settingsNavItems.length > 0 && (
+                  <div className="pt-4 border-t border-slate-100 space-y-1">
+                    {!isCompact && (
+                      <div className="px-3 pb-1 text-[11px] font-bold tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <Icon name="cog" className="w-3.5 h-3.5" />
+                        <span>ตั้งค่าระบบ</span>
+                      </div>
+                    )}
+                    {settingsNavItems.map((sItem) => {
+                      const isActive = activeView === 'ADMIN_SETTINGS' && settingsTab === sItem.tabId;
+                      return (
+                        <button
+                          key={sItem.tabId}
+                          type="button"
+                          onClick={() => handleSelectSettingsNav(sItem.tabId)}
+                          title={isCompact ? sItem.label : ''}
+                          className={`w-full flex items-center ${
+                            isCompact ? 'justify-center px-2 py-2.5' : 'gap-3 px-3.5 py-2.5'
+                          } rounded-2xl text-xs sm:text-sm font-semibold transition ${
+                            isActive
+                              ? 'bg-indigo-50 text-indigo-800 font-bold border border-indigo-200/80'
+                              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                          }`}
+                        >
+                          <Icon name={sItem.icon} className="w-4 h-4 shrink-0" />
+                          {!isCompact && <span className="truncate">{sItem.label}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
-            {!isMobile && (
+            {!isMobileDrawer && (
               <div className="p-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setIsSidebarCollapsed((c) => !c)}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-xs font-bold flex items-center justify-center gap-2 transition"
-                  title={collapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
+                  onClick={() => setSidebarCollapsed((c) => !c)}
+                  className={`w-full flex items-center ${
+                    isCompact ? 'justify-center px-2 py-2.5' : 'justify-between px-3.5 py-2.5'
+                  } rounded-2xl bg-slate-100/80 hover:bg-slate-200/70 text-slate-600 text-xs font-bold transition`}
+                  title={isCompact ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู'}
                 >
-                  <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} className="w-4 h-4 shrink-0" />
-                  {!collapsed && <span>ย่อแถบเมนู</span>}
+                  {!isCompact && <span>ย่อแถบเมนู</span>}
+                  <Icon name={isCompact ? 'chevronRight' : 'chevronLeft'} className="w-4 h-4 shrink-0" />
                 </button>
               </div>
             )}
@@ -1540,47 +1525,53 @@
 
       return (
         <div className="min-h-screen bg-slate-50 print:bg-white text-slate-900 flex">
+          {/* DESKTOP COLLAPSIBLE SIDEBAR */}
           <aside
-            className={`no-print hidden lg:block shrink-0 transition-all duration-200 sticky top-0 h-screen z-30 ${
-              isSidebarCollapsed ? 'w-20' : 'w-64'
+            className={`no-print hidden lg:flex flex-col shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen z-30 transition-all duration-200 ${
+              sidebarCollapsed ? 'w-20' : 'w-64'
             }`}
           >
             {renderSidebarContent(false)}
           </aside>
 
-          {isMobileSidebarOpen && (
+          {/* MOBILE DRAWER OVERLAY */}
+          {mobileMenuOpen && (
             <div className="no-print fixed inset-0 z-50 lg:hidden flex">
               <div
-                onClick={() => setIsMobileSidebarOpen(false)}
-                className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+                onClick={() => setMobileMenuOpen(false)}
+                className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
               ></div>
-              <div className="relative w-72 max-w-[85vw] h-full z-10 shadow-2xl">
+              <div className="relative w-72 max-w-[82vw] bg-white h-full shadow-2xl z-10">
                 {renderSidebarContent(true)}
               </div>
             </div>
           )}
 
+          {/* RIGHT CONTENT SHELL */}
           <div className="flex-1 min-w-0 flex flex-col">
             <header className="no-print sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
-                    onClick={() => setIsMobileSidebarOpen(true)}
-                    className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+                    onClick={() => setMobileMenuOpen(true)}
+                    className="lg:hidden p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                    title="เปิดเมนู"
                   >
                     <Icon name="bars3" className="w-5 h-5" />
                   </button>
+
                   <div className="min-w-0">
-                    <div className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                      {getPageBreadcrumbTitle()}
+                    <div className="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                      {getCurrentPageBreadcrumb()}
                     </div>
-                    <div className="text-[11px] text-slate-500 hidden sm:block">
+                    <div className="text-[11px] text-slate-400 hidden sm:block truncate">
                       สำนักการศึกษาและนวัตกรรมการเรียนรู้
                     </div>
                   </div>
                 </div>
 
+                {/* ACCOUNT DROPDOWN (TOP RIGHT) */}
                 <div ref={accountMenuRef} className="relative shrink-0">
                   <button
                     type="button"
@@ -1588,10 +1579,10 @@
                     className="inline-flex items-center gap-2.5 pl-3.5 pr-3 py-1.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 transition text-left"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[140px] sm:max-w-[200px]">
+                      <div className="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[145px] sm:max-w-[210px]">
                         {stripParenthesesFromName(currentUser.name)}
                       </div>
-                      <div className="text-[11px] font-semibold text-sky-700 truncate max-w-[140px] sm:max-w-[200px]">
+                      <div className="text-[11px] font-semibold text-sky-700 truncate max-w-[145px] sm:max-w-[210px]">
                         {getRoleDisplayTitle(currentUser)}
                       </div>
                     </div>
@@ -1670,6 +1661,7 @@
               </div>
             </header>
 
+            {/* CHANGE PASSWORD MODAL */}
             {isChangePasswordOpen && (
               <div className="no-print fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
                 <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
@@ -1771,6 +1763,7 @@
               </div>
             )}
 
+            {/* MINIMAL TOAST NOTIFICATION */}
             {toast && (
               <div className="no-print fixed top-20 right-5 z-50 transition-all">
                 <div
@@ -1790,6 +1783,7 @@
               </div>
             )}
 
+            {/* MAIN CONTENT */}
             <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 print:p-0 print:max-w-full">
               {activeView === 'STAFF_OVERVIEW' && (
                 <StaffOverviewDashboard
@@ -1798,19 +1792,19 @@
                   positions={positions}
                   staffList={staffList}
                   cycles={cycles}
-                  onOpenStaffManage={() => {
-                    setAdminSubTab('STAFF');
+                  onManageStaff={() => {
+                    setSettingsTab('STAFF');
                     setActiveView('ADMIN_SETTINGS');
                   }}
                 />
               )}
 
-              {activeView === 'TOR_COMP' && (
+              {activeView === 'DASHBOARD' && (
                 <DashboardView
                   currentUser={currentUser}
+                  users={users}
                   divisions={divisions}
                   staffList={staffList}
-                  users={users}
                   cycles={cycles}
                   selectedYear={selectedYear}
                   setSelectedYear={setSelectedYear}
@@ -1822,12 +1816,12 @@
                 />
               )}
 
-              {activeView === 'FEEDBACK_HUB' && !isHr && (
+              {activeView === 'FEEDBACK_HUB' && canSeeFeedbackHub && (
                 <FeedbackHubView
                   currentUser={currentUser}
+                  users={users}
                   divisions={divisions}
                   staffList={staffList}
-                  users={users}
                   cycles={cycles}
                   selectedYear={selectedYear}
                   setSelectedYear={setSelectedYear}
@@ -1842,25 +1836,25 @@
               {activeView === 'EVALUATE' && (
                 <EvaluationWorkspace
                   currentUser={currentUser}
-                  divisions={divisions}
-                  executives={executives}
-                  staffList={staffList}
                   users={users}
+                  divisions={divisions}
+                  staffList={staffList}
                   cycles={cycles}
                   selectedYear={selectedYear}
                   setSelectedYear={setSelectedYear}
                   selectedStaffId={selectedStaffId}
                   evaluations={evaluations}
                   onSaveEvaluation={handleSaveEvaluation}
-                  onBack={() => setActiveView('TOR_COMP')}
+                  onBack={() => setActiveView('DASHBOARD')}
                   onShowToast={showToast}
                 />
               )}
 
-              {activeView === 'ADMIN_SETTINGS' && showSettingsSection && (
+              {activeView === 'ADMIN_SETTINGS' && (isAdminUser || isHrUser) && (
                 <AdminSettingsView
                   currentUser={currentUser}
-                  activeTab={adminSubTab}
+                  activeTab={settingsTab}
+                  setActiveTab={setSettingsTab}
                   divisions={divisions}
                   setDivisions={setDivisions}
                   positions={positions}
@@ -1885,647 +1879,6 @@
     }
 
     // ============================================================================
-    // STAFF OVERVIEW DASHBOARD (หน้าแรก: ภาพรวมข้อมูลบุคลากรเชิงบริหาร)
-    // ============================================================================
-    function StaffOverviewDashboard({ currentUser, divisions, positions, staffList, cycles, onOpenStaffManage }) {
-      const isDivisionHeadOnly = currentUser.role === 'DIVISION_HEAD';
-      const [selectedDivFilter, setSelectedDivFilter] = useState(
-        isDivisionHeadOnly && currentUser.divisionId ? currentUser.divisionId : 'ALL'
-      );
-      const [searchQuery, setSearchQuery] = useState('');
-      const [sortConfig, setSortConfig] = useState({ key: 'name', direction: 'asc' });
-      const [pageSize, setPageSize] = useState(15);
-      const [page, setPage] = useState(1);
-
-      useEffect(() => {
-        if (isDivisionHeadOnly && currentUser.divisionId) {
-          setSelectedDivFilter(currentUser.divisionId);
-        }
-      }, [currentUser]);
-
-      const latestCycleYear = useMemo(() => {
-        if (!cycles || cycles.length === 0) return 2569;
-        return Math.max(...cycles.map((c) => Number(c.yearBE)));
-      }, [cycles]);
-
-      const activeStaffEnriched = useMemo(() => {
-        return staffList
-          .map((s) => {
-            const eff = getEffectiveStaffStatus(s, latestCycleYear);
-            const parsedPos = parsePositionAndLevel(s.position, positions);
-            const tenure = calculateTenure(s.startDate);
-            const divName = divisions.find((d) => d.id === s.divisionId)?.name || '-';
-            return {
-              ...s,
-              eff,
-              parsedPos,
-              tenure,
-              divName,
-            };
-          })
-          .filter((item) => {
-            if (!item.eff.isActive) return false;
-            if (selectedDivFilter !== 'ALL' && item.divisionId !== selectedDivFilter) return false;
-            return true;
-          });
-      }, [staffList, latestCycleYear, positions, divisions, selectedDivFilter]);
-
-      const analytics = useMemo(() => {
-        const total = activeStaffEnriched.length;
-
-        const profOrder = [
-          'ระดับปฏิบัติการ',
-          'ระดับชำนาญการ',
-          'ระดับชำนาญการพิเศษ',
-          'ระดับเชี่ยวชาญ',
-          'ระดับเชี่ยวชาญพิเศษ',
-        ];
-        const genOrder = [
-          'ระดับปฏิบัติงาน',
-          'ระดับชำนาญงาน',
-          'ระดับชำนาญงานพิเศษ',
-        ];
-
-        const profMap = new Map();
-        const genMap = new Map();
-        let profTotal = 0;
-        let genTotal = 0;
-
-        activeStaffEnriched.forEach((item) => {
-          const cat = item.parsedPos.category || 'PROFESSIONAL';
-          const lvl = item.parsedPos.positionLevel || 'ไม่ระบุระดับ';
-          if (cat === 'GENERAL') {
-            genMap.set(lvl, (genMap.get(lvl) || 0) + 1);
-            genTotal += 1;
-          } else {
-            profMap.set(lvl, (profMap.get(lvl) || 0) + 1);
-            profTotal += 1;
-          }
-        });
-
-        const byProfLevel = Array.from(profMap.entries())
-          .map(([level, count]) => ({
-            level,
-            count,
-            pct: total > 0 ? Math.round((count / total) * 100) : 0,
-          }))
-          .sort((a, b) => {
-            const idxA = profOrder.indexOf(a.level);
-            const idxB = profOrder.indexOf(b.level);
-            if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-            return b.count - a.count;
-          });
-
-        const byGenLevel = Array.from(genMap.entries())
-          .map(([level, count]) => ({
-            level,
-            count,
-            pct: total > 0 ? Math.round((count / total) * 100) : 0,
-          }))
-          .sort((a, b) => {
-            const idxA = genOrder.indexOf(a.level);
-            const idxB = genOrder.indexOf(b.level);
-            if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-            return b.count - a.count;
-          });
-
-        const posMap = new Map();
-        activeStaffEnriched.forEach((item) => {
-          const title = item.parsedPos.positionTitle || 'ไม่ระบุตำแหน่ง';
-          posMap.set(title, (posMap.get(title) || 0) + 1);
-        });
-        const byPosition = Array.from(posMap.entries())
-          .map(([title, count]) => ({
-            title,
-            count,
-            pct: total > 0 ? Math.round((count / total) * 100) : 0,
-          }))
-          .sort((a, b) => b.count - a.count);
-
-        const divStats = divisions.map((d) => {
-          const count = staffList.filter(
-            (s) => getEffectiveStaffStatus(s, latestCycleYear).isActive && s.divisionId === d.id
-          ).length;
-          return { id: d.id, name: d.name, count };
-        });
-        const totalAllDivs = divStats.reduce((acc, x) => acc + x.count, 0);
-
-        const buckets = [
-          { label: 'น้อยกว่า 3 ปี', count: 0, color: 'bg-sky-400' },
-          { label: '3 – 5 ปี', count: 0, color: 'bg-teal-500' },
-          { label: '6 – 10 ปี', count: 0, color: 'bg-indigo-500' },
-          { label: '11 – 20 ปี', count: 0, color: 'bg-violet-500' },
-          { label: 'มากกว่า 20 ปี', count: 0, color: 'bg-amber-500' },
-        ];
-        let tenureSum = 0;
-        let tenureCount = 0;
-        activeStaffEnriched.forEach((item) => {
-          if (item.tenure) {
-            const y = item.tenure.totalYearsFloat;
-            tenureSum += y;
-            tenureCount += 1;
-            if (y < 3) buckets[0].count++;
-            else if (y < 6) buckets[1].count++;
-            else if (y < 11) buckets[2].count++;
-            else if (y <= 20) buckets[3].count++;
-            else buckets[4].count++;
-          }
-        });
-        const avgTenureYears = tenureCount > 0 ? (tenureSum / tenureCount).toFixed(1) : '-';
-
-        const upcomingRetirees = activeStaffEnriched
-          .filter((item) => item.eff.retireInfo && item.eff.retireInfo.yearsRemaining <= 3)
-          .sort((a, b) => a.eff.retireInfo.retireYearAD - b.eff.retireInfo.retireYearAD);
-
-        const seniorSpecialistCount = activeStaffEnriched.filter((item) =>
-          ['ระดับชำนาญการพิเศษ', 'ระดับเชี่ยวชาญ', 'ระดับเชี่ยวชาญพิเศษ'].includes(item.parsedPos.positionLevel)
-        ).length;
-
-        return {
-          total,
-          byProfLevel,
-          byGenLevel,
-          profTotal,
-          genTotal,
-          byPosition,
-          divStats,
-          totalAllDivs,
-          buckets,
-          tenureCount,
-          avgTenureYears,
-          upcomingRetirees,
-          seniorSpecialistCount,
-        };
-      }, [activeStaffEnriched, divisions, staffList, latestCycleYear]);
-
-      const tableRows = useMemo(() => {
-        const filtered = activeStaffEnriched.filter((item) => {
-          if (!searchQuery.trim()) return true;
-          const q = searchQuery.trim().toLowerCase();
-          return (
-            item.name.toLowerCase().includes(q) ||
-            (item.nickname || '').toLowerCase().includes(q) ||
-            (item.position || '').toLowerCase().includes(q)
-          );
-        });
-
-        const dir = sortConfig.direction === 'asc' ? 1 : -1;
-        return [...filtered].sort((a, b) => {
-          const k = sortConfig.key;
-          if (k === 'name') return a.name.localeCompare(b.name, 'th') * dir;
-          if (k === 'position') return (a.position || '').localeCompare(b.position || '', 'th') * dir;
-          if (k === 'division') return a.divName.localeCompare(b.divName, 'th') * dir;
-          if (k === 'tenure') {
-            const tA = a.tenure ? a.tenure.totalYearsFloat : -1;
-            const tB = b.tenure ? b.tenure.totalYearsFloat : -1;
-            return (tA - tB) * dir;
-          }
-          if (k === 'retireDate') {
-            const rA = a.eff.retireInfo ? a.eff.retireInfo.retireYearAD : 99999;
-            const rB = b.eff.retireInfo ? b.eff.retireInfo.retireYearAD : 99999;
-            return (rA - rB) * dir;
-          }
-          return 0;
-        });
-      }, [activeStaffEnriched, searchQuery, sortConfig]);
-
-      const paginatedRows = useMemo(() => {
-        const start = (page - 1) * pageSize;
-        return tableRows.slice(start, start + pageSize);
-      }, [tableRows, page, pageSize]);
-
-      const totalPages = Math.max(1, Math.ceil(tableRows.length / pageSize));
-      const startItem = tableRows.length === 0 ? 0 : (page - 1) * pageSize + 1;
-      const endItem = Math.min(tableRows.length, page * pageSize);
-
-      const toggleSort = (key) => {
-        setSortConfig((prev) => ({
-          key,
-          direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
-        }));
-      };
-
-      const selectedDivLabel =
-        selectedDivFilter === 'ALL'
-          ? 'ทุกฝ่าย / ทุกหน่วยงาน'
-          : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
-
-      const canManageStaff = currentUser.role === 'ADMIN' || currentUser.role === 'HR';
-
-      return (
-        <div className="space-y-5">
-          <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900">
-                ภาพรวมข้อมูลบุคลากรและโครงสร้างกำลังคน
-              </h1>
-              <div className="text-xs sm:text-sm font-bold text-sky-700 mt-1">
-                ขอบเขตข้อมูล: {selectedDivLabel}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="w-60">
-                <CustomSelect
-                  value={selectedDivFilter}
-                  disabled={isDivisionHeadOnly}
-                  onChange={(val) => {
-                    setSelectedDivFilter(val);
-                    setPage(1);
-                  }}
-                  options={[
-                    ...(!isDivisionHeadOnly ? [{ value: 'ALL', label: 'ทุกหน่วยงาน (ภาพรวมสำนักฯ)' }] : []),
-                    ...divisions.map((d) => ({ value: d.id, label: d.name })),
-                  ]}
-                  className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
-                />
-              </div>
-
-              {canManageStaff && (
-                <button
-                  type="button"
-                  onClick={onOpenStaffManage}
-                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
-                >
-                  <Icon name="cog" className="w-4 h-4" />
-                  <span>จัดการข้อมูลบุคลากร</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs">
-              <div className="text-xs font-bold text-slate-500">บุคลากรปฏิบัติงานปัจจุบัน</div>
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">
-                {analytics.total} <span className="text-sm font-semibold text-slate-500">คน</span>
-              </div>
-              <div className="text-[11px] text-emerald-700 font-semibold mt-1">
-                สังกัด {selectedDivFilter === 'ALL' ? `${divisions.length} หน่วยงาน` : selectedDivLabel}
-              </div>
-            </div>
-
-            <div className="bg-sky-50/40 p-4 sm:p-5 rounded-3xl border border-sky-200 shadow-xs">
-              <div className="text-xs font-bold text-sky-800">ระดับชำนาญการพิเศษขึ้นไป</div>
-              <div className="text-2xl sm:text-3xl font-bold text-sky-700 mt-2">
-                {analytics.seniorSpecialistCount} <span className="text-sm font-semibold text-sky-600">คน</span>
-              </div>
-              <div className="text-[11px] text-sky-700/80 font-semibold mt-1">
-                คิดเป็น {analytics.total > 0 ? Math.round((analytics.seniorSpecialistCount / analytics.total) * 100) : 0}% ของกำลังคน
-              </div>
-            </div>
-
-            <div className="bg-teal-50/40 p-4 sm:p-5 rounded-3xl border border-teal-200 shadow-xs">
-              <div className="text-xs font-bold text-teal-800">อายุงานเฉลี่ย</div>
-              <div className="text-2xl sm:text-3xl font-bold text-teal-700 mt-2">
-                {analytics.avgTenureYears} <span className="text-sm font-semibold text-teal-600">ปี</span>
-              </div>
-              <div className="text-[11px] text-teal-700/80 font-semibold mt-1">
-                คำนวณจากผู้ระบุวันเริ่มงาน {analytics.tenureCount} คน
-              </div>
-            </div>
-
-            <div className="bg-amber-50/40 p-4 sm:p-5 rounded-3xl border border-amber-200 shadow-xs">
-              <div className="text-xs font-bold text-amber-800">เกษียณอายุภายใน 3 ปี</div>
-              <div className="text-2xl sm:text-3xl font-bold text-amber-700 mt-2">
-                {analytics.upcomingRetirees.length} <span className="text-sm font-semibold text-amber-600">คน</span>
-              </div>
-              <div className="text-[11px] text-amber-800/80 font-semibold mt-1">
-                วางแผนสืบทอดตำแหน่ง (Succession)
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">โครงสร้างบุคลากรแยกตามระดับตำแหน่ง</h2>
-                <span className="text-xs font-semibold text-slate-400">สัดส่วน (%)</span>
-              </div>
-
-              {analytics.total === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">ไม่มีข้อมูลบุคลากร</div>
-              ) : (
-                <div className="space-y-4">
-                  {/* หมวด 1: ประเภทวิชาชีพเฉพาะ */}
-                  <div className="p-3.5 rounded-2xl bg-sky-50/40 border border-sky-200/80 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-sky-200/60">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
-                        <span className="text-xs sm:text-sm font-bold text-sky-950">ประเภทวิชาชีพเฉพาะ</span>
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-mono text-xs font-bold">
-                        {analytics.profTotal} คน ({analytics.total > 0 ? Math.round((analytics.profTotal / analytics.total) * 100) : 0}%)
-                      </span>
-                    </div>
-
-                    {analytics.byProfLevel.length === 0 ? (
-                      <div className="text-xs text-slate-400 py-1">ไม่มีบุคลากรในประเภทนี้</div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {analytics.byProfLevel.map((row, idx) => {
-                          const profBarColors = ['bg-sky-600', 'bg-indigo-600', 'bg-teal-600', 'bg-blue-700', 'bg-cyan-600'];
-                          const barColor = profBarColors[idx % profBarColors.length];
-                          return (
-                            <div key={row.level} className="space-y-1">
-                              <div className="flex items-center justify-between text-xs sm:text-sm">
-                                <span className="font-bold text-slate-800">{row.level}</span>
-                                <span className="font-mono font-bold text-slate-700">
-                                  {row.count} คน <span className="text-slate-400 font-normal">({row.pct}%)</span>
-                                </span>
-                              </div>
-                              <div className="w-full h-2 bg-white rounded-full overflow-hidden border border-sky-100">
-                                <div className={`h-full ${barColor} rounded-full transition-all`} style={{ width: `${Math.max(4, row.pct)}%` }}></div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* หมวด 2: ประเภททั่วไป */}
-                  <div className="p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/80 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-200/60">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                        <span className="text-xs sm:text-sm font-bold text-amber-950">ประเภททั่วไป</span>
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-xs font-bold">
-                        {analytics.genTotal} คน ({analytics.total > 0 ? Math.round((analytics.genTotal / analytics.total) * 100) : 0}%)
-                      </span>
-                    </div>
-
-                    {analytics.byGenLevel.length === 0 ? (
-                      <div className="text-xs text-slate-400 py-1">ไม่มีบุคลากรในประเภทนี้</div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {analytics.byGenLevel.map((row, idx) => {
-                          const genBarColors = ['bg-amber-500', 'bg-orange-500', 'bg-yellow-600'];
-                          const barColor = genBarColors[idx % genBarColors.length];
-                          return (
-                            <div key={row.level} className="space-y-1">
-                              <div className="flex items-center justify-between text-xs sm:text-sm">
-                                <span className="font-bold text-slate-800">{row.level}</span>
-                                <span className="font-mono font-bold text-slate-700">
-                                  {row.count} คน <span className="text-slate-400 font-normal">({row.pct}%)</span>
-                                </span>
-                              </div>
-                              <div className="w-full h-2 bg-white rounded-full overflow-hidden border border-amber-100">
-                                <div className={`h-full ${barColor} rounded-full transition-all`} style={{ width: `${Math.max(4, row.pct)}%` }}></div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="lg:col-span-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">จำนวนบุคลากรแยกตามตำแหน่งงาน</h2>
-                <span className="text-xs font-semibold text-slate-400">{analytics.byPosition.length} ตำแหน่ง</span>
-              </div>
-
-              {analytics.byPosition.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">ไม่มีข้อมูลบุคลากร</div>
-              ) : (
-                <div className="space-y-3">
-                  {analytics.byPosition.map((row) => (
-                    <div key={row.title} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs sm:text-sm">
-                        <span className="font-bold text-slate-800 truncate pr-2">{row.title}</span>
-                        <span className="font-mono font-bold text-indigo-700 shrink-0">
-                          {row.count} คน <span className="text-slate-400 font-normal">({row.pct}%)</span>
-                        </span>
-                      </div>
-                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.max(4, row.pct)}%` }}></div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">การกระจายช่วงอายุงาน</h2>
-              <div className="space-y-3">
-                {analytics.buckets.map((b) => {
-                  const pct = analytics.tenureCount > 0 ? Math.round((b.count / analytics.tenureCount) * 100) : 0;
-                  return (
-                    <div key={b.label} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-700">{b.label}</span>
-                        <span className="font-mono font-bold text-slate-800">{b.count} คน</span>
-                      </div>
-                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div className={`h-full ${b.color} rounded-full`} style={{ width: `${b.count > 0 ? Math.max(6, pct) : 0}%` }}></div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">สัดส่วนกำลังคนแยกตามฝ่าย</h2>
-              <div className="space-y-3">
-                {analytics.divStats.map((d) => {
-                  const pct = analytics.totalAllDivs > 0 ? Math.round((d.count / analytics.totalAllDivs) * 100) : 0;
-                  return (
-                    <div key={d.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs gap-2">
-                        <span className="font-bold text-slate-700 truncate">{d.name}</span>
-                        <span className="font-mono font-bold text-teal-700 shrink-0">{d.count} คน</span>
-                      </div>
-                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-teal-500 rounded-full" style={{ width: `${d.count > 0 ? Math.max(6, pct) : 0}%` }}></div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">ผู้ใกล้เกษียณ (ภายใน 3 ปี)</h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                  {analytics.upcomingRetirees.length} ท่าน
-                </span>
-              </div>
-
-              {analytics.upcomingRetirees.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400 font-semibold">
-                  ไม่มีบุคลากรเกษียณอายุใน 3 ปีข้างหน้า
-                </div>
-              ) : (
-                <div className="space-y-2.5 max-h-60 overflow-y-auto">
-                  {analytics.upcomingRetirees.map((item) => (
-                    <div key={item.id} className="p-3 rounded-2xl bg-amber-50/50 border border-amber-200/80 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {item.name} {item.nickname ? `(${item.nickname})` : ''}
-                        </div>
-                        <div className="text-[11px] text-slate-500 truncate">{item.divName}</div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-xs font-mono font-bold text-amber-800">
-                          {item.eff.retireInfo.retireDateLabel}
-                        </div>
-                        <div className="text-[10px] font-semibold text-amber-700">
-                          {item.eff.retireInfo.yearsRemaining === 0
-                            ? 'ปีงบประมาณนี้'
-                            : `อีก ${item.eff.retireInfo.yearsRemaining} ปี`}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
-            <div className="p-4 sm:p-5 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  รายชื่อบุคลากรปัจจุบัน ({tableRows.length} คน)
-                </h2>
-                <div className="text-xs text-slate-500">แสดงตำแหน่ง ระดับ อายุงาน และวันครบเกษียณอายุราชการ/งาน</div>
-              </div>
-              <ClearableInput
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="ค้นหาชื่อ / ชื่อเล่น / ตำแหน่ง..."
-                className="w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:border-sky-500 outline-none"
-              />
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-                    <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
-                    <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={sortConfig} onSort={toggleSort} />
-                    <SortableTh label="ตำแหน่ง / ระดับ" sortKey="position" sortConfig={sortConfig} onSort={toggleSort} />
-                    <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={sortConfig} onSort={toggleSort} />
-                    <SortableTh label="อายุงาน" sortKey="tenure" sortConfig={sortConfig} onSort={toggleSort} align="center" />
-                    <SortableTh label="วันเกษียณ" sortKey="retireDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
-                  {paginatedRows.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" className="py-10 text-center text-slate-400 font-semibold">
-                        ไม่พบรายชื่อบุคลากรในเงื่อนไขที่เลือก
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedRows.map((item, idx) => {
-                      const rowNum = (page - 1) * pageSize + idx + 1;
-                      return (
-                        <tr key={item.id} className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 text-center font-mono text-slate-400">{rowNum}</td>
-                          <td className="py-3 px-4">
-                            <span className="font-bold text-slate-900">{item.name}</span>{' '}
-                            {item.nickname && <span className="text-sky-600 font-semibold">({item.nickname})</span>}
-                          </td>
-                          <td className="py-3 px-4 text-slate-700 font-medium">{item.position || '-'}</td>
-                          <td className="py-3 px-4 text-slate-600">{item.divName}</td>
-                          <td className="py-3 px-4 text-center">
-                            {item.tenure ? (
-                              <div>
-                                <div className="font-bold text-teal-700">{item.tenure.label}</div>
-                                <div className="text-[11px] text-slate-400 font-mono">
-                                  เริ่ม {formatISODateThaiShort(item.startDate)}
-                                </div>
-                              </div>
-                            ) : (
-                              <span className="text-slate-400 text-xs">ยังไม่ระบุวันเริ่มงาน</span>
-                            )}
-                          </td>
-                          <td className="py-3 px-4 text-center font-mono text-xs">
-                            {item.eff.retireInfo ? (
-                              <span
-                                className={`inline-block px-2.5 py-0.5 rounded-full font-bold ${
-                                  item.eff.retireInfo.yearsRemaining <= 3
-                                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                    : 'text-slate-700'
-                                }`}
-                              >
-                                {item.eff.retireInfo.retireDateLabel}
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">-</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <span>แสดง</span>
-                <div className="w-20">
-                  <CustomSelect
-                    value={pageSize}
-                    onChange={(val) => {
-                      setPageSize(Number(val));
-                      setPage(1);
-                    }}
-                    options={[
-                      { value: 15, label: '15' },
-                      { value: 30, label: '30' },
-                      { value: 50, label: '50' },
-                      { value: 100, label: '100' },
-                    ]}
-                    className="px-2.5 py-1 rounded-lg border border-slate-300 font-bold text-xs text-slate-800"
-                  />
-                </div>
-                <span>รายการ (จากทั้งหมด {tableRows.length} รายการ)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="mr-2">แสดงรายการที่ {startItem}–{endItem}</span>
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-semibold hover:bg-slate-50"
-                >
-                  ← ก่อนหน้า
-                </button>
-                <span className="font-bold text-slate-800 px-1">หน้า {page} / {totalPages}</span>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-semibold hover:bg-slate-50"
-                >
-                  ถัดไป →
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    // ============================================================================
     // LOGIN PAGE
     // ============================================================================
     function LoginPage({ users, divisions, onLoginSuccess }) {
@@ -2537,8 +1890,8 @@
 
       const quickAccounts = [
         { email: 'admin@eilapsu.ac.th', badge: 'Admin' },
-        { email: 'wandee.s@psu.ac.th', badge: 'ผู้บริหาร' },
-        { email: 'kitsiri.c@psu.ac.th', badge: 'ผู้บริหาร' },
+        { email: 'wandee.s@psu.ac.th', badge: 'ผอ.สำนักฯ' },
+        { email: 'kitsiri.c@psu.ac.th', badge: 'รอง ผอ.เทคโนฯ' },
         { email: 'sarawut.le@psu.ac.th', badge: 'Admin / หน.ฝ่าย' },
         { email: 'dolnaporn.c@psu.ac.th', badge: 'หน.ฝ่าย' },
         { email: 'nattharom.w@psu.ac.th', badge: 'HR' },
@@ -2682,47 +2035,696 @@
     }
 
     // ============================================================================
-    // FEEDBACK HUB VIEW (จำกัดสิทธิ์ตามฝ่ายที่หัวหน้าฝ่าย / รอง ผอ. กำกับดูแล)
+    // STAFF OVERVIEW & EXECUTIVE HR DASHBOARD (หน้าแรกหลัง Login)
     // ============================================================================
-    function FeedbackHubView({
-      currentUser, divisions, staffList, users, cycles, selectedYear, setSelectedYear,
-      selectedStaffId, setSelectedStaffId, evaluations, onSaveEvaluation, onShowToast
-    }) {
+    function StaffOverviewDashboard({ currentUser, divisions, positions, staffList, cycles, onManageStaff }) {
+      const allowedDivIds = useMemo(() => getAllowedDivisionsForUser(currentUser, divisions), [currentUser, divisions]);
       const isDivisionHeadOnly = currentUser.role === 'DIVISION_HEAD';
-      const isExecOnly = currentUser.role === 'EXECUTIVE';
-      const execSupervisedDivIds = useMemo(
-        () => (isExecOnly ? getExecutiveSupervisedDivs(currentUser, divisions) : []),
-        [isExecOnly, currentUser, divisions]
+      const [selectedDivFilter, setSelectedDivFilter] = useState(
+        isDivisionHeadOnly && currentUser.divisionId ? currentUser.divisionId : 'ALL'
       );
-
-      const allowedDivisionsForFilter = useMemo(() => {
-        if (isDivisionHeadOnly && currentUser.divisionId) {
-          return divisions.filter((d) => d.id === currentUser.divisionId);
-        }
-        if (isExecOnly) {
-          return divisions.filter((d) => execSupervisedDivIds.includes(d.id));
-        }
-        return divisions;
-      }, [isDivisionHeadOnly, isExecOnly, currentUser, divisions, execSupervisedDivIds]);
-
-      const [selectedDivFilter, setSelectedDivFilter] = useState(() => {
-        if (isDivisionHeadOnly && currentUser.divisionId) return currentUser.divisionId;
-        if (isExecOnly && allowedDivisionsForFilter.length === 1) return allowedDivisionsForFilter[0].id;
-        return 'ALL';
-      });
       const [searchQuery, setSearchQuery] = useState('');
+      const [sortConfig, setSortConfig] = useState({ key: 'name', direction: 'asc' });
+      const [pageSize, setPageSize] = useState(20);
+      const [page, setPage] = useState(1);
 
       useEffect(() => {
         if (isDivisionHeadOnly && currentUser.divisionId) {
           setSelectedDivFilter(currentUser.divisionId);
-        } else if (isExecOnly) {
-          if (allowedDivisionsForFilter.length === 1) {
-            setSelectedDivFilter(allowedDivisionsForFilter[0].id);
-          } else {
-            setSelectedDivFilter('ALL');
-          }
+        } else {
+          setSelectedDivFilter('ALL');
         }
-      }, [currentUser, allowedDivisionsForFilter]);
+      }, [currentUser, isDivisionHeadOnly]);
+
+      const latestCycleYear = useMemo(() => {
+        if (!cycles || cycles.length === 0) return 2569;
+        return Math.max(...cycles.map((c) => Number(c.yearBE)));
+      }, [cycles]);
+
+      const activeStaffInScope = useMemo(() => {
+        return staffList.filter((s) => {
+          const eff = getEffectiveStaffStatus(s, latestCycleYear);
+          if (!eff.isActive) return false;
+          if (!allowedDivIds.includes(s.divisionId)) return false;
+          if (selectedDivFilter !== 'ALL' && s.divisionId !== selectedDivFilter) return false;
+          return true;
+        });
+      }, [staffList, latestCycleYear, allowedDivIds, selectedDivFilter]);
+
+      const analytics = useMemo(() => {
+        const total = activeStaffInScope.length;
+        const levelCountsMap = {};
+        const titleCountsMap = {};
+        const divCountsMap = {};
+        const tenureBuckets = [
+          { key: 'lt3', label: 'น้อยกว่า 3 ปี', count: 0, color: 'bg-sky-400' },
+          { key: '3to5', label: '3 – 5 ปี', count: 0, color: 'bg-teal-500' },
+          { key: '6to10', label: '6 – 10 ปี', count: 0, color: 'bg-indigo-500' },
+          { key: '11to20', label: '11 – 20 ปี', count: 0, color: 'bg-violet-600' },
+          { key: 'gt20', label: 'มากกว่า 20 ปี', count: 0, color: 'bg-amber-500' },
+        ];
+
+        let tenureSum = 0;
+        let tenureCount = 0;
+        const upcomingRetirees = [];
+        const currentYearBE = new Date().getFullYear() + 543;
+
+        activeStaffInScope.forEach((s) => {
+          const parsed = parsePositionAndLevel(s.position, positions);
+          const lvl = parsed.positionLevel || 'ไม่ระบุระดับ';
+          levelCountsMap[lvl] = (levelCountsMap[lvl] || 0) + 1;
+
+          const title = parsed.positionTitle || 'ไม่ระบุตำแหน่ง';
+          titleCountsMap[title] = (titleCountsMap[title] || 0) + 1;
+
+          const dName = divisions.find((d) => d.id === s.divisionId)?.name || 'ไม่ระบุฝ่าย';
+          divCountsMap[dName] = (divCountsMap[dName] || 0) + 1;
+
+          const tenure = calculateTenure(s.startDate);
+          if (tenure) {
+            tenureSum += tenure.totalYearsFloat;
+            tenureCount += 1;
+            const y = tenure.totalYearsFloat;
+            if (y < 3) tenureBuckets[0].count += 1;
+            else if (y < 6) tenureBuckets[1].count += 1;
+            else if (y < 11) tenureBuckets[2].count += 1;
+            else if (y <= 20) tenureBuckets[3].count += 1;
+            else tenureBuckets[4].count += 1;
+          }
+
+          const retire = getRetirementInfo(s.birthDate);
+          if (retire && !retire.isRetiredNow && retire.retireYearBE <= currentYearBE + 3) {
+            upcomingRetirees.push({
+              ...s,
+              divName: dName,
+              retireDateLabel: retire.retireDateLabel,
+              retireYearBE: retire.retireYearBE,
+            });
+          }
+        });
+
+        const levelOrder = [
+          'ระดับปฏิบัติการ',
+          'ระดับชำนาญการ',
+          'ระดับชำนาญการพิเศษ',
+          'ระดับเชี่ยวชาญ',
+          'ระดับเชี่ยวชาญพิเศษ',
+          'ระดับปฏิบัติงาน',
+          'ระดับชำนาญงาน',
+          'ระดับชำนาญงานพิเศษ',
+        ];
+        const levelBreakdown = Object.entries(levelCountsMap)
+          .map(([label, count]) => ({
+            label,
+            count,
+            pct: total > 0 ? Math.round((count / total) * 100) : 0,
+          }))
+          .sort((a, b) => {
+            const ia = levelOrder.indexOf(a.label);
+            const ib = levelOrder.indexOf(b.label);
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia !== -1) return -1;
+            if (ib !== -1) return 1;
+            return b.count - a.count;
+          });
+
+        const profLevelKeys = POSITION_LEVELS_BY_TYPE.PROFESSIONAL;
+        const genLevelKeys = POSITION_LEVELS_BY_TYPE.GENERAL;
+        const professionalLevels = levelBreakdown.filter((item) => profLevelKeys.includes(item.label));
+        const generalLevels = levelBreakdown.filter((item) => genLevelKeys.includes(item.label));
+        const otherLevels = levelBreakdown.filter(
+          (item) => !profLevelKeys.includes(item.label) && !genLevelKeys.includes(item.label)
+        );
+        const professionalTotal = professionalLevels.reduce((sum, x) => sum + x.count, 0);
+        const generalTotal = generalLevels.reduce((sum, x) => sum + x.count, 0);
+
+        const titleBreakdown = Object.entries(titleCountsMap)
+          .map(([title, count]) => ({
+            title,
+            count,
+            pct: total > 0 ? Math.round((count / total) * 100) : 0,
+          }))
+          .sort((a, b) => b.count - a.count);
+
+        const divBreakdown = Object.entries(divCountsMap)
+          .map(([name, count]) => ({
+            name,
+            count,
+            pct: total > 0 ? Math.round((count / total) * 100) : 0,
+          }))
+          .sort((a, b) => b.count - a.count);
+
+        upcomingRetirees.sort((a, b) => a.retireYearBE - b.retireYearBE);
+
+        const avgTenureYears = tenureCount > 0 ? (tenureSum / tenureCount).toFixed(1) : '-';
+        const specialistCount = (levelCountsMap['ระดับชำนาญการ'] || 0) + (levelCountsMap['ระดับชำนาญการพิเศษ'] || 0) + (levelCountsMap['ระดับเชี่ยวชาญ'] || 0) + (levelCountsMap['ระดับชำนาญงาน'] || 0);
+
+        return {
+          total,
+          levelBreakdown,
+          professionalLevels,
+          generalLevels,
+          otherLevels,
+          professionalTotal,
+          generalTotal,
+          titleBreakdown,
+          divBreakdown,
+          tenureBuckets,
+          avgTenureYears,
+          specialistCount,
+          upcomingRetirees,
+        };
+      }, [activeStaffInScope, positions, divisions]);
+
+      const filteredStaffRows = useMemo(() => {
+        const list = activeStaffInScope
+          .filter((s) => {
+            if (!searchQuery.trim()) return true;
+            const q = searchQuery.trim().toLowerCase();
+            return (
+              s.name.toLowerCase().includes(q) ||
+              (s.nickname || '').toLowerCase().includes(q) ||
+              (s.position || '').toLowerCase().includes(q)
+            );
+          })
+          .map((s) => {
+            const divName = divisions.find((d) => d.id === s.divisionId)?.name || '-';
+            const tenure = calculateTenure(s.startDate);
+            const retire = getRetirementInfo(s.birthDate);
+            const parsed = parsePositionAndLevel(s.position, positions);
+            return {
+              ...s,
+              divName,
+              tenure,
+              retire,
+              positionTitle: parsed.positionTitle,
+              positionLevel: parsed.positionLevel,
+            };
+          });
+
+        const dir = sortConfig.direction === 'asc' ? 1 : -1;
+        return [...list].sort((a, b) => {
+          const k = sortConfig.key;
+          if (k === 'name') return a.name.localeCompare(b.name, 'th') * dir;
+          if (k === 'position') return (a.position || '').localeCompare(b.position || '', 'th') * dir;
+          if (k === 'division') return a.divName.localeCompare(b.divName, 'th') * dir;
+          if (k === 'tenure') {
+            const tA = a.tenure ? a.tenure.totalYearsFloat : -1;
+            const tB = b.tenure ? b.tenure.totalYearsFloat : -1;
+            return (tA - tB) * dir;
+          }
+          if (k === 'retireDate') {
+            const rA = a.retire ? a.retire.retireYearAD : 99999;
+            const rB = b.retire ? b.retire.retireYearAD : 99999;
+            return (rA - rB) * dir;
+          }
+          return a.name.localeCompare(b.name, 'th');
+        });
+      }, [activeStaffInScope, searchQuery, sortConfig, divisions, positions]);
+
+      const paginatedRows = useMemo(() => {
+        const start = (page - 1) * pageSize;
+        return filteredStaffRows.slice(start, start + pageSize);
+      }, [filteredStaffRows, page, pageSize]);
+
+      const totalPages = Math.max(1, Math.ceil(filteredStaffRows.length / pageSize));
+      const startItem = filteredStaffRows.length === 0 ? 0 : (page - 1) * pageSize + 1;
+      const endItem = Math.min(filteredStaffRows.length, page * pageSize);
+
+      const toggleSort = (key) => {
+        setSortConfig((prev) => ({
+          key,
+          direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
+        }));
+      };
+
+      const visibleDivisionOptions = divisions.filter((d) => allowedDivIds.includes(d.id));
+      const canEditStaffDirectory = currentUser.role === 'ADMIN' || currentUser.role === 'HR';
+
+      const levelColors = [
+        'bg-sky-600',
+        'bg-indigo-600',
+        'bg-teal-600',
+        'bg-violet-600',
+        'bg-amber-500',
+        'bg-emerald-600',
+      ];
+
+      return (
+        <div className="space-y-5">
+          {/* HEADER CARD */}
+          <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="w-9 h-9 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                  <Icon name="users" className="w-5 h-5" />
+                </div>
+                <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+                  ภาพรวมข้อมูลบุคลากรและโครงสร้างกำลังคน
+                </h1>
+              </div>
+              <div className="text-xs text-slate-500 mt-1">
+                สำนักการศึกษาและนวัตกรรมการเรียนรู้ • ข้อมูลบุคลากรปฏิบัติงานปัจจุบัน ({analytics.total} คน)
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {visibleDivisionOptions.length > 1 && (
+                <div className="min-w-[230px]">
+                  <CustomSelect
+                    value={selectedDivFilter}
+                    disabled={isDivisionHeadOnly}
+                    onChange={(val) => {
+                      setSelectedDivFilter(val);
+                      setPage(1);
+                    }}
+                    options={[
+                      { value: 'ALL', label: `ทุกฝ่ายที่ดูแล (${visibleDivisionOptions.length} ฝ่าย)` },
+                      ...visibleDivisionOptions.map((d) => ({ value: d.id, label: d.name })),
+                    ]}
+                    className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
+                  />
+                </div>
+              )}
+
+              {canEditStaffDirectory && (
+                <button
+                  type="button"
+                  onClick={onManageStaff}
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+                >
+                  <Icon name="cog" className="w-4 h-4" />
+                  <span>จัดการทะเบียนบุคลากร</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* TOP 4 EXECUTIVE KPI CARDS */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between">
+              <div className="text-xs font-bold text-slate-500">บุคลากรปฏิบัติงานปัจจุบัน</div>
+              <div className="flex items-baseline justify-between mt-2">
+                <span className="text-2xl sm:text-3xl font-bold text-slate-900">{analytics.total}</span>
+                <span className="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full">คน</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between">
+              <div className="text-xs font-bold text-slate-500">ระดับชำนาญการขึ้นไป</div>
+              <div className="flex items-baseline justify-between mt-2">
+                <span className="text-2xl sm:text-3xl font-bold text-indigo-700">{analytics.specialistCount}</span>
+                <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                  {analytics.total > 0 ? Math.round((analytics.specialistCount / analytics.total) * 100) : 0}%
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between">
+              <div className="text-xs font-bold text-slate-500">อายุงานเฉลี่ยในองค์กร</div>
+              <div className="flex items-baseline justify-between mt-2">
+                <span className="text-2xl sm:text-3xl font-bold text-teal-700">{analytics.avgTenureYears}</span>
+                <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full">ปี</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between">
+              <div className="text-xs font-bold text-slate-500">เกษียณอายุใน 3 ปีข้างหน้า</div>
+              <div className="flex items-baseline justify-between mt-2">
+                <span className="text-2xl sm:text-3xl font-bold text-amber-700">{analytics.upcomingRetirees.length}</span>
+                <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full">คน</span>
+              </div>
+            </div>
+          </div>
+
+          {/* ANALYTICS CHARTS GRID (ROW 1: POSITION LEVELS & POSITION TITLES) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* CHART 1: POSITION LEVELS (แยกประเภทวิชาชีพเฉพาะ และ ประเภททั่วไป) */}
+            <div className="lg:col-span-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">โครงสร้างบุคลากรแยกตามระดับตำแหน่ง</h2>
+                <span className="text-xs font-semibold text-slate-400">สัดส่วน (%)</span>
+              </div>
+
+              {analytics.levelBreakdown.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">ไม่มีข้อมูลระดับตำแหน่ง</div>
+              ) : (
+                <div className="space-y-4">
+                  {/* หมวด 1: ประเภทวิชาชีพเฉพาะ */}
+                  {analytics.professionalLevels.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-sky-50/40 border border-sky-200/80 space-y-3">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-200/60">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+                          <span className="text-xs sm:text-sm font-bold text-sky-900">ประเภทวิชาชีพเฉพาะ</span>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-white border border-sky-200 font-mono text-xs font-bold text-sky-800">
+                          รวม {analytics.professionalTotal} คน ({analytics.total > 0 ? Math.round((analytics.professionalTotal / analytics.total) * 100) : 0}%)
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {analytics.professionalLevels.map((lvl, i) => (
+                          <div key={lvl.label} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs sm:text-sm">
+                              <span className="font-bold text-slate-800">{lvl.label}</span>
+                              <span className="font-mono font-bold text-slate-900">
+                                {lvl.count} คน <span className="text-slate-400 font-normal">({lvl.pct}%)</span>
+                              </span>
+                            </div>
+                            <div className="w-full h-2.5 bg-white rounded-full overflow-hidden border border-sky-100">
+                              <div
+                                className={`h-full rounded-full ${levelColors[i % levelColors.length]}`}
+                                style={{ width: `${Math.max(4, lvl.pct)}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* หมวด 2: ประเภททั่วไป */}
+                  {analytics.generalLevels.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/80 space-y-3">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-amber-200/60">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                          <span className="text-xs sm:text-sm font-bold text-amber-900">ประเภททั่วไป</span>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-white border border-amber-200 font-mono text-xs font-bold text-amber-800">
+                          รวม {analytics.generalTotal} คน ({analytics.total > 0 ? Math.round((analytics.generalTotal / analytics.total) * 100) : 0}%)
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {analytics.generalLevels.map((lvl) => (
+                          <div key={lvl.label} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs sm:text-sm">
+                              <span className="font-bold text-slate-800">{lvl.label}</span>
+                              <span className="font-mono font-bold text-slate-900">
+                                {lvl.count} คน <span className="text-slate-400 font-normal">({lvl.pct}%)</span>
+                              </span>
+                            </div>
+                            <div className="w-full h-2.5 bg-white rounded-full overflow-hidden border border-amber-100">
+                              <div
+                                className="h-full rounded-full bg-amber-500"
+                                style={{ width: `${Math.max(4, lvl.pct)}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* หมวดเพิ่มเติม (หากมีระดับอื่นนอกเหนือจาก 2 กลุ่มหลัก) */}
+                  {analytics.otherLevels.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                      {analytics.otherLevels.map((lvl) => (
+                        <div key={lvl.label} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs sm:text-sm">
+                            <span className="font-bold text-slate-800">{lvl.label}</span>
+                            <span className="font-mono font-bold text-slate-900">
+                              {lvl.count} คน <span className="text-slate-400 font-normal">({lvl.pct}%)</span>
+                            </span>
+                          </div>
+                          <div className="w-full h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-slate-500"
+                              style={{ width: `${Math.max(4, lvl.pct)}%` }}
+                            ></div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* CHART 2: POSITION TITLES */}
+            <div className="lg:col-span-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">จำนวนบุคลากรแยกตามตำแหน่งงาน</h2>
+                <span className="text-xs font-semibold text-slate-400">{analytics.titleBreakdown.length} ตำแหน่ง</span>
+              </div>
+
+              {analytics.titleBreakdown.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">ไม่มีข้อมูลตำแหน่ง</div>
+              ) : (
+                <div className="space-y-3">
+                  {analytics.titleBreakdown.map((t) => (
+                    <div key={t.title} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs sm:text-sm gap-2">
+                        <span className="font-bold text-slate-800 truncate">{t.title}</span>
+                        <span className="font-mono font-bold text-sky-800 shrink-0">
+                          {t.count} คน <span className="text-slate-400 font-normal">({t.pct}%)</span>
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-600"
+                          style={{ width: `${Math.max(4, t.pct)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ANALYTICS CHARTS GRID (ROW 2: TENURE, DIVISIONS, SUCCESSION) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* TENURE DISTRIBUTION */}
+            <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">การกระจายช่วงอายุงาน</h2>
+                <span className="text-xs font-semibold text-teal-700">เฉลี่ย {analytics.avgTenureYears} ปี</span>
+              </div>
+              <div className="space-y-3">
+                {analytics.tenureBuckets.map((b) => {
+                  const pct = analytics.total > 0 ? Math.round((b.count / analytics.total) * 100) : 0;
+                  return (
+                    <div key={b.key} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-slate-700">{b.label}</span>
+                        <span className="font-mono font-bold text-slate-900">{b.count} คน ({pct}%)</span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full ${b.color}`} style={{ width: `${pct > 0 ? Math.max(5, pct) : 0}%` }}></div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* DIVISION HEADCOUNT */}
+            <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">สัดส่วนบุคลากรตามฝ่าย</h2>
+                <span className="text-xs font-semibold text-slate-400">{analytics.divBreakdown.length} ฝ่าย</span>
+              </div>
+              <div className="space-y-3">
+                {analytics.divBreakdown.map((d) => (
+                  <div key={d.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <span className="font-bold text-slate-700 truncate">{d.name}</span>
+                      <span className="font-mono font-bold text-slate-900 shrink-0">{d.count} คน</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full rounded-full bg-teal-600" style={{ width: `${Math.max(5, d.pct)}%` }}></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* UPCOMING RETIREMENT WATCHLIST */}
+            <div className="lg:col-span-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">แผนการเกษียณอายุ (3 ปีข้างหน้า)</h2>
+                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                  {analytics.upcomingRetirees.length} คน
+                </span>
+              </div>
+
+              {analytics.upcomingRetirees.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400 font-semibold">
+                  ไม่มีบุคลากรครบเกษียณภายใน 3 ปีนี้
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-56 overflow-y-auto">
+                  {analytics.upcomingRetirees.map((r) => (
+                    <div key={r.id} className="p-2.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {r.name} {r.nickname ? `(${r.nickname})` : ''}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">{r.divName}</div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-xl bg-white border border-amber-200 font-mono text-[11px] font-bold text-amber-800 shrink-0">
+                        {r.retireDateLabel}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* STAFF DIRECTORY TABLE WITH TENURE & RETIREMENT */}
+          <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">รายชื่อบุคลากรและอายุงาน</h2>
+                <div className="text-xs text-slate-500">แสดงข้อมูลตำแหน่ง อายุงาน และวันครบเกษียณอายุราชการ/ปฏิบัติงาน</div>
+              </div>
+
+              <div className="w-full sm:w-72">
+                <ClearableInput
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="ค้นหาชื่อ / ชื่อเล่น / ตำแหน่ง..."
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:border-sky-500 outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
+                    <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableTh label="ตำแหน่ง / ระดับ" sortKey="position" sortConfig={sortConfig} onSort={toggleSort} />
+                    <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={sortConfig} onSort={toggleSort} />
+                    <th className="py-3 px-4 text-center">วันเริ่มงาน</th>
+                    <SortableTh label="อายุงาน" sortKey="tenure" sortConfig={sortConfig} onSort={toggleSort} align="center" />
+                    <SortableTh label="วันเกษียณ" sortKey="retireDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+                  {paginatedRows.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" className="py-10 text-center text-slate-400 font-semibold">
+                        ไม่พบรายชื่อบุคลากร
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedRows.map((s, idx) => {
+                      const rowNum = (page - 1) * pageSize + idx + 1;
+                      return (
+                        <tr key={s.id} className="hover:bg-slate-50/70 transition">
+                          <td className="py-3 px-4 text-center font-mono text-slate-400">{rowNum}</td>
+                          <td className="py-3 px-4">
+                            <div className="font-bold text-slate-900">
+                              {s.name}{' '}
+                              {s.nickname && <span className="text-sky-600 font-semibold">({s.nickname})</span>}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-slate-800">{s.positionTitle}</div>
+                            <div className="text-[11px] font-semibold text-indigo-700">{s.positionLevel}</div>
+                          </td>
+                          <td className="py-3 px-4 text-slate-700">{s.divName}</td>
+                          <td className="py-3 px-4 text-center font-mono text-xs text-slate-600">
+                            {formatISODateThaiShort(s.startDate)}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            {s.tenure ? (
+                              <span className="inline-block px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 font-mono text-xs font-bold">
+                                {s.tenure.label}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 text-xs">-</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-center font-mono text-xs text-slate-700">
+                            {s.retire ? s.retire.retireDateLabel : '-'}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <span>แสดง</span>
+                <div className="w-20">
+                  <CustomSelect
+                    value={pageSize}
+                    onChange={(val) => {
+                      setPageSize(Number(val));
+                      setPage(1);
+                    }}
+                    options={[
+                      { value: 20, label: '20' },
+                      { value: 50, label: '50' },
+                      { value: 100, label: '100' },
+                    ]}
+                    className="px-2.5 py-1 rounded-lg border border-slate-300 font-bold text-xs text-slate-800"
+                  />
+                </div>
+                <span>รายการ (จากทั้งหมด {filteredStaffRows.length} รายการ)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="mr-2">แสดงรายการที่ {startItem}–{endItem}</span>
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-semibold hover:bg-slate-50 transition"
+                >
+                  ← ก่อนหน้า
+                </button>
+                <span className="font-bold text-slate-800 px-1">หน้า {page} / {totalPages}</span>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-semibold hover:bg-slate-50 transition"
+                >
+                  ถัดไป →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // FEEDBACK HUB VIEW (เคารพสิทธิ์การกำกับดูแลของรอง ผอ. และซ่อนความเห็นหัวหน้าฝ่ายจากตัวเอง)
+    // ============================================================================
+    function FeedbackHubView({
+      currentUser, users, divisions, staffList, cycles, selectedYear, setSelectedYear,
+      selectedStaffId, setSelectedStaffId, evaluations, onSaveEvaluation, onShowToast
+    }) {
+      const allowedDivIds = useMemo(() => getAllowedDivisionsForUser(currentUser, divisions), [currentUser, divisions]);
+      const isSingleDivRestricted = allowedDivIds.length === 1 && currentUser.role === 'DIVISION_HEAD';
+
+      const [selectedDivFilter, setSelectedDivFilter] = useState(
+        isSingleDivRestricted ? allowedDivIds[0] : 'ALL'
+      );
+      const [searchQuery, setSearchQuery] = useState('');
+
+      useEffect(() => {
+        if (isSingleDivRestricted) {
+          setSelectedDivFilter(allowedDivIds[0]);
+        } else {
+          setSelectedDivFilter('ALL');
+        }
+      }, [currentUser, isSingleDivRestricted]);
 
       const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
 
@@ -2741,14 +2743,8 @@
               if (!eff.isActive) return false;
             }
 
-            const fbAccess = getFeedbackAccessForStaff({
-              currentUser,
-              staff: s,
-              evalRecord: evalRec,
-              usersList: users,
-              divisions,
-            });
-            if (!fbAccess.canView) return false;
+            const access = canUserAccessEvaluation(currentUser, s, evalRec, users, 'FEEDBACK');
+            if (!access.canView) return false;
 
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
             if (selectedDivFilter !== 'ALL' && effectiveDivId !== selectedDivFilter) return false;
@@ -2762,7 +2758,7 @@
             return true;
           })
           .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'th'));
-      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, currentUser, users, divisions]);
+      }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, currentUser, users]);
 
       const activeStaff =
         accessibleStaffList.find((s) => s.id === selectedStaffId) || accessibleStaffList[0] || null;
@@ -2774,21 +2770,11 @@
       const existingRecord = recordKey ? evaluations[recordKey] : null;
       const prevRecord = prevRecordKey ? evaluations[prevRecordKey] : null;
 
-      const activeStaffFbAccess = useMemo(
-        () =>
-          activeStaff
-            ? getFeedbackAccessForStaff({
-                currentUser,
-                staff: activeStaff,
-                evalRecord: existingRecord,
-                usersList: users,
-                divisions,
-              })
-            : { canView: false, canEdit: false },
-        [activeStaff, currentUser, existingRecord, users, divisions]
+      const activeAccess = useMemo(
+        () => canUserAccessEvaluation(currentUser, activeStaff, existingRecord, users, 'FEEDBACK'),
+        [currentUser, activeStaff, existingRecord, users]
       );
-
-      const isReadOnly = !activeStaffFbAccess.canEdit || Boolean(currentCycle?.isLocked);
+      const isReadOnly = !activeAccess.canEdit || Boolean(currentCycle?.isLocked);
 
       const [feedbackDraft, setFeedbackDraft] = useState(() =>
         existingRecord?.feedback ? { ...createDefaultFeedback(), ...existingRecord.feedback } : createDefaultFeedback()
@@ -2807,9 +2793,12 @@
       );
 
       const activeDivName = divisions.find((d) => d.id === (existingRecord?.divisionId || activeStaff?.divisionId))?.name || '';
+      const visibleDivisionOptions = divisions.filter((d) => allowedDivIds.includes(d.id));
       const selectedDivLabel =
         selectedDivFilter === 'ALL'
-          ? isExecOnly ? 'ทุกฝ่ายที่กำกับดูแล' : 'ทุกหน่วยงาน'
+          ? visibleDivisionOptions.length === divisions.length
+            ? 'ทุกฝ่าย'
+            : `ฝ่ายที่กำกับดูแล (${visibleDivisionOptions.length} ฝ่าย)`
           : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
 
       const filledCount = useMemo(() => {
@@ -2857,6 +2846,7 @@
 
       return (
         <div className="space-y-5">
+          {/* SCREEN UI (HIDE WHEN PRINTING) */}
           <div className="no-print space-y-5">
             <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -2886,6 +2876,7 @@
               </button>
             </div>
 
+            {/* FILTER BAR */}
             <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-3.5">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">รอบประเมิน</label>
@@ -2900,13 +2891,11 @@
                 <label className="block text-xs font-bold text-slate-600 mb-1">ฝ่าย / หน่วยงาน</label>
                 <CustomSelect
                   value={selectedDivFilter}
-                  disabled={isDivisionHeadOnly || allowedDivisionsForFilter.length <= 1}
+                  disabled={isSingleDivRestricted}
                   onChange={(val) => setSelectedDivFilter(val)}
                   options={[
-                    ...(allowedDivisionsForFilter.length > 1
-                      ? [{ value: 'ALL', label: isExecOnly ? 'ทุกฝ่ายที่กำกับดูแล' : 'ดูทั้งหมด' }]
-                      : []),
-                    ...allowedDivisionsForFilter.map((d) => ({ value: d.id, label: d.name })),
+                    ...(!isSingleDivRestricted ? [{ value: 'ALL', label: `ดูทั้งหมดในขอบเขต (${visibleDivisionOptions.length} ฝ่าย)` }] : []),
+                    ...visibleDivisionOptions.map((d) => ({ value: d.id, label: d.name })),
                   ]}
                   className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
                 />
@@ -2924,7 +2913,9 @@
               </div>
             </div>
 
+            {/* 2-COLUMN SPLIT WORKSPACE */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* LEFT SIDEBAR: STAFF LIST */}
               <div className="lg:col-span-4 bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="px-4 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                   <span className="text-xs sm:text-sm font-bold text-slate-800">รายชื่อบุคลากร ({accessibleStaffList.length} คน)</span>
@@ -2933,8 +2924,8 @@
 
                 <div className="max-h-[640px] overflow-y-auto divide-y divide-slate-100">
                   {accessibleStaffList.length === 0 ? (
-                    <div className="py-10 text-center text-xs text-slate-400 font-semibold px-4">
-                      ไม่พบรายชื่อบุคลากรในฝ่ายที่ท่านกำกับดูแล
+                    <div className="py-10 text-center text-xs text-slate-400 font-semibold">
+                      ไม่พบรายชื่อบุคลากรในเงื่อนไขที่เลือก
                     </div>
                   ) : (
                     accessibleStaffList.map((s, idx) => {
@@ -2942,6 +2933,7 @@
                       const sRec = evaluations[`${selectedYear}_${s.id}`];
                       const hasFb = hasAnyFeedbackContent(sRec?.feedback);
                       const divShort = divisions.find((d) => d.id === (sRec?.divisionId || s.divisionId))?.name || '';
+                      const isHead = isStaffDivisionHead(s, users);
 
                       return (
                         <button
@@ -2955,7 +2947,7 @@
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-xs font-mono text-slate-400">{idx + 1}.</span>
                               <span className={`text-xs sm:text-sm font-bold truncate ${isSel ? 'text-sky-900' : 'text-slate-900'}`}>
                                 {s.name}
@@ -2963,8 +2955,8 @@
                               {s.nickname && (
                                 <span className="text-xs font-semibold text-sky-600 shrink-0">({s.nickname})</span>
                               )}
-                              {isStaffDivisionHead(s, users) && (
-                                <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold shrink-0">
+                              {isHead && (
+                                <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold shrink-0">
                                   หัวหน้าฝ่าย
                                 </span>
                               )}
@@ -2992,6 +2984,7 @@
                 </div>
               </div>
 
+              {/* RIGHT EDITOR: 3 FEEDBACK TEXTBOXES */}
               <div className="lg:col-span-8">
                 {!activeStaff ? (
                   <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center text-slate-400 text-sm font-semibold">
@@ -3008,6 +3001,11 @@
                           <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-semibold">
                             {activeDivName}
                           </span>
+                          {activeAccess.isHeadTarget && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-200/40 text-amber-100 text-xs font-bold">
+                              หัวหน้าฝ่าย (ประเมินโดยผู้บริหาร)
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-teal-100 mt-0.5">{activeStaff.position}</div>
                       </div>
@@ -3029,6 +3027,7 @@
                     </div>
 
                     <div className="p-5 space-y-4">
+                      {/* TOOLBAR */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div className="flex items-center gap-2 flex-wrap">
                           {!isReadOnly && (
@@ -3093,6 +3092,7 @@
             </div>
           </div>
 
+          {/* PRINT-ONLY REPORT */}
           <div className="print-only space-y-4">
             <div className="border-b-2 border-slate-800 pb-2 flex items-end justify-between">
               <div>
@@ -3100,7 +3100,7 @@
                   สรุปความเห็นการปฏิบัติงาน ประจำรอบปีการประเมิน {selectedYear}
                 </div>
                 <div className="text-xs font-semibold text-slate-700">
-                  หน่วยงาน: {selectedDivLabel} ({getCyclePeriodText(currentCycle, selectedYear)})
+                  ขอบเขต: {selectedDivLabel} ({getCyclePeriodText(currentCycle, selectedYear)})
                 </div>
               </div>
               <div className="text-right text-[11px] text-slate-500">
@@ -3151,11 +3151,12 @@
     }
 
     // ============================================================================
-    // DASHBOARD VIEW (TOR & COMP)
+    // DASHBOARD VIEW (TOR & COMP SUMMARY)
     // ============================================================================
     function DashboardView({
-      currentUser, divisions, staffList, users, cycles, selectedYear, setSelectedYear, evaluations, onSelectStaff
+      currentUser, users, divisions, staffList, cycles, selectedYear, setSelectedYear, evaluations, onSelectStaff
     }) {
+      const allowedDivIds = useMemo(() => getAllowedDivisionsForUser(currentUser, divisions), [currentUser, divisions]);
       const isDivisionHeadOnly = currentUser.role === 'DIVISION_HEAD';
       const [selectedDivFilter, setSelectedDivFilter] = useState(
         isDivisionHeadOnly && currentUser.divisionId ? currentUser.divisionId : 'ALL'
@@ -3189,8 +3190,10 @@
       useEffect(() => {
         if (isDivisionHeadOnly && currentUser.divisionId) {
           setSelectedDivFilter(currentUser.divisionId);
+        } else {
+          setSelectedDivFilter('ALL');
         }
-      }, [currentUser]);
+      }, [currentUser, isDivisionHeadOnly]);
 
       const availableCompareYears = useMemo(() => {
         return [...cycles]
@@ -3241,22 +3244,11 @@
               if (!eff.isActive) return false;
             }
 
-            const access = getScoreAccessForStaff({
-              currentUser,
-              staff: s,
-              evalRecord: evalRec,
-              usersList: users,
-              divisions,
-            });
+            const access = canUserAccessEvaluation(currentUser, s, evalRec, users, 'SCORE');
             if (!access.canView) return false;
 
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
-            const isDelegatedEvaluator =
-              String(evalRec?.evaluatorEmail || '').trim().toLowerCase() ===
-              String(currentUser.email || '').trim().toLowerCase();
-            if (!isDelegatedEvaluator && selectedDivFilter !== 'ALL' && effectiveDivId !== selectedDivFilter) {
-              return false;
-            }
+            if (selectedDivFilter !== 'ALL' && effectiveDivId !== selectedDivFilter) return false;
 
             if (searchQuery.trim()) {
               const q = searchQuery.trim().toLowerCase();
@@ -3273,13 +3265,7 @@
             const effStatus = getEffectiveStaffStatus(s, selectedYear);
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
             const divName = divisions.find((d) => d.id === effectiveDivId)?.name || '-';
-            const access = getScoreAccessForStaff({
-              currentUser,
-              staff: s,
-              evalRecord: evalRec,
-              usersList: users,
-              divisions,
-            });
+            const access = canUserAccessEvaluation(currentUser, s, evalRec, users, 'SCORE');
 
             const compareScoresByYear = {};
             activeCompareYears.forEach((yr) => {
@@ -3376,7 +3362,7 @@
           'ชื่อ-นามสกุล',
           'ชื่อเล่น',
           'ตำแหน่ง',
-          'หน่วยงาน',
+          'ฝ่าย/หน่วยงาน',
           'TOR (80)',
           'COM (20)',
           `SUM ${selectedYear}`,
@@ -3412,9 +3398,12 @@
         URL.revokeObjectURL(url);
       };
 
+      const visibleDivisionOptions = divisions.filter((d) => allowedDivIds.includes(d.id));
       const selectedDivLabel =
         selectedDivFilter === 'ALL'
-          ? 'ทุกหน่วยงาน'
+          ? visibleDivisionOptions.length === divisions.length
+            ? 'ทุกฝ่าย / หน่วยงาน'
+            : `ฝ่ายที่กำกับดูแล (${visibleDivisionOptions.length} ฝ่าย)`
           : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
 
       const progressPct = stats.total > 0 ? Math.round((stats.evaluated / Math.max(1, stats.total - stats.pendingRetireCount)) * 100) : 0;
@@ -3430,6 +3419,7 @@
 
       return (
         <div className="space-y-5 print-container">
+          {/* REPORT HEADER */}
           <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 print:rounded-2xl print:p-4 print:border-slate-300 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
@@ -3449,7 +3439,7 @@
                 )}
               </div>
               <div className="text-xs sm:text-sm font-bold text-sky-700 mt-1">
-                หน่วยงาน: {selectedDivLabel}
+                ขอบเขต: {selectedDivLabel}
               </div>
               <div className="text-xs text-slate-500 mt-0.5">
                 ช่วงเวลาการประเมิน: {getCyclePeriodText(currentCycle, selectedYear)}
@@ -3549,6 +3539,7 @@
             </div>
           </div>
 
+          {/* FILTERS */}
           <div className="no-print bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">รอบประเมิน</label>
@@ -3560,14 +3551,14 @@
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">หน่วยงาน</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">ฝ่าย / หน่วยงาน</label>
               <CustomSelect
                 value={selectedDivFilter}
                 disabled={isDivisionHeadOnly}
                 onChange={(val) => setSelectedDivFilter(val)}
                 options={[
-                  ...(!isDivisionHeadOnly ? [{ value: 'ALL', label: 'ดูทั้งหมด' }] : []),
-                  ...divisions.map((d) => ({ value: d.id, label: d.name })),
+                  ...(!isDivisionHeadOnly ? [{ value: 'ALL', label: `ดูทั้งหมดในขอบเขต (${visibleDivisionOptions.length} ฝ่าย)` }] : []),
+                  ...visibleDivisionOptions.map((d) => ({ value: d.id, label: d.name })),
                 ]}
                 className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
               />
@@ -3585,6 +3576,7 @@
             </div>
           </div>
 
+          {/* KPI CARDS */}
           <div className={`grid ${kpiGridColsClass} gap-3 sm:gap-4 print:gap-2`}>
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div className="flex items-baseline justify-between gap-2">
@@ -3632,6 +3624,7 @@
             )}
           </div>
 
+          {/* SUMMARY TABLE */}
           <div className="bg-white rounded-3xl shadow-xs border border-slate-200 print:rounded-2xl print:border-slate-300 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -3640,7 +3633,7 @@
                     <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
                     <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={dashSortConfig} onSort={toggleDashSort} />
                     {showDivisionCol && (
-                      <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
+                      <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={dashSortConfig} onSort={toggleDashSort} className="print:hidden" />
                     )}
                     <SortableTh label="TOR (80)" sortKey="torNet80" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
                     <SortableTh label="COM (20)" sortKey="compNet20" sortConfig={dashSortConfig} onSort={toggleDashSort} align="right" className="font-mono" />
@@ -3690,17 +3683,15 @@
                     paginatedDashStaff.map((item, idx) => {
                       const isPendingRetire = item.effStatus.isPendingRetirement;
                       const rowNumber = (dashPage - 1) * dashPageSize + idx + 1;
-                      const canEditThisRow = item.access?.canEdit && !currentCycle?.isLocked;
+                      const canEditThisRow = item.access.canEdit && !currentCycle?.isLocked;
                       return (
                         <tr key={item.id} className="hover:bg-slate-50/70 transition">
                           <td className="py-3 px-4 text-center text-slate-500 font-mono">{rowNumber}</td>
                           <td className="py-3 px-4">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-bold text-slate-900">
-                                {item.name}{' '}
-                                {item.nickname && <span className="text-sky-600 font-semibold">({item.nickname})</span>}
-                              </span>
-                              {item.access?.isTargetDivHead && (
+                            <div className="flex items-center gap-1.5 flex-wrap font-bold text-slate-900">
+                              <span>{item.name}</span>
+                              {item.nickname && <span className="text-sky-600 font-semibold">({item.nickname})</span>}
+                              {item.access.isHeadTarget && (
                                 <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold">
                                   หัวหน้าฝ่าย
                                 </span>
@@ -3770,7 +3761,7 @@
                                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                                   : canEditThisRow
                                   ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
+                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                               }`}
                             >
                               {canEditThisRow ? 'คำนวณคะแนน' : 'ดูคะแนน'}
@@ -3831,27 +3822,20 @@
     }
 
     // ============================================================================
-    // EVALUATION WORKSPACE
+    // EVALUATION WORKSPACE (รองรับการมอบหมายผู้ประเมินหัวหน้าฝ่ายเฉพาะรายบุคคล)
     // ============================================================================
     function EvaluationWorkspace({
-      currentUser, divisions, executives, staffList, users, cycles, selectedYear, setSelectedYear,
+      currentUser, users, divisions, staffList, cycles, selectedYear, setSelectedYear,
       selectedStaffId, evaluations, onSaveEvaluation, onBack, onShowToast
     }) {
       const currentCycle = cycles.find((c) => Number(c.yearBE) === Number(selectedYear));
 
       const accessibleStaff = useMemo(() => {
         return staffList.filter((s) => {
-          const evalRec = evaluations[`${selectedYear}_${s.id}`];
-          const access = getScoreAccessForStaff({
-            currentUser,
-            staff: s,
-            evalRecord: evalRec,
-            usersList: users,
-            divisions,
-          });
-          return access.canView;
+          const ev = evaluations[`${selectedYear}_${s.id}`];
+          return canUserAccessEvaluation(currentUser, s, ev, users, 'SCORE').canView;
         });
-      }, [staffList, currentUser, selectedYear, evaluations, users, divisions]);
+      }, [staffList, currentUser, evaluations, selectedYear, users]);
 
       const activeStaff = accessibleStaff.find((s) => s.id === selectedStaffId) || accessibleStaff[0];
       const activeDivName = divisions.find((d) => d.id === activeStaff?.divisionId)?.name || '';
@@ -3859,40 +3843,6 @@
       const prevYear = Number(selectedYear) - 1;
       const recordKey = `${selectedYear}_${activeStaff?.id}`;
       const prevRecordKey = `${prevYear}_${activeStaff?.id}`;
-
-      const scoreAccess = useMemo(
-        () =>
-          activeStaff
-            ? getScoreAccessForStaff({
-                currentUser,
-                staff: activeStaff,
-                evalRecord: evaluations[recordKey],
-                usersList: users,
-                divisions,
-              })
-            : { canView: false, canEdit: false, isTargetDivHead: false },
-        [activeStaff, currentUser, evaluations, recordKey, users, divisions]
-      );
-
-      const fbAccess = useMemo(
-        () =>
-          activeStaff
-            ? getFeedbackAccessForStaff({
-                currentUser,
-                staff: activeStaff,
-                evalRecord: evaluations[recordKey],
-                usersList: users,
-                divisions,
-              })
-            : { canView: false, canEdit: false },
-        [activeStaff, currentUser, evaluations, recordKey, users, divisions]
-      );
-
-      const isReadOnly = !scoreAccess.canEdit || Boolean(currentCycle?.isLocked);
-      const isFeedbackReadOnly = !fbAccess.canEdit || Boolean(currentCycle?.isLocked);
-      const canAssignEvaluator =
-        !Boolean(currentCycle?.isLocked) &&
-        (currentUser.role === 'ADMIN' || (currentUser.role === 'EXECUTIVE' && scoreAccess.isTargetDivHead));
 
       const [evalSubTab, setEvalSubTab] = useState('SCORES');
       const [draft, setDraft] = useState(() => {
@@ -3905,12 +3855,6 @@
       const [isDirty, setIsDirty] = useState(false);
 
       useEffect(() => {
-        if (!fbAccess.canView && evalSubTab === 'FEEDBACK') {
-          setEvalSubTab('SCORES');
-        }
-      }, [fbAccess.canView, evalSubTab]);
-
-      useEffect(() => {
         const existing = evaluations[recordKey];
         if (existing) {
           const cloned = JSON.parse(JSON.stringify(existing));
@@ -3921,6 +3865,32 @@
         }
         setIsDirty(false);
       }, [recordKey, evaluations]);
+
+      const activeAccess = useMemo(
+        () => canUserAccessEvaluation(currentUser, activeStaff, draft, users, 'SCORE'),
+        [currentUser, activeStaff, draft, users]
+      );
+      const isReadOnly = !activeAccess.canEdit || Boolean(currentCycle?.isLocked);
+
+      const evaluatorCandidates = useMemo(() => {
+        const map = new Map();
+        users.forEach((u) => {
+          if (u.role === 'EXECUTIVE' || u.role === 'DIVISION_HEAD') {
+            const key = u.email.toLowerCase();
+            if (!map.has(key)) {
+              const roleTag = u.role === 'EXECUTIVE' ? 'ผู้บริหาร' : `หัวหน้า${divisions.find((d) => d.id === u.divisionId)?.name || 'ฝ่าย'}`;
+              map.set(key, {
+                value: u.email,
+                label: `${stripParenthesesFromName(u.name)} (${roleTag})`,
+              });
+            }
+          }
+        });
+        return [
+          { value: '', label: 'ค่าเริ่มต้น: ผู้บริหารระดับสูงทุกคน (EXECUTIVE)' },
+          ...Array.from(map.values()),
+        ];
+      }, [users, divisions]);
 
       const scores = useMemo(() => calculateScores(draft), [draft]);
       const prevRecord = evaluations[prevRecordKey];
@@ -4035,10 +4005,29 @@
         setIsDirty(false);
       };
 
-      if (!activeStaff) return null;
+      if (!activeStaff) {
+        return (
+          <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3">
+            <div className="text-sm font-bold text-slate-700">ไม่มีสิทธิ์เข้าถึงข้อมูลการประเมินรายการนี้</div>
+            <button
+              type="button"
+              onClick={onBack}
+              className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold"
+            >
+              กลับหน้าภาพรวม
+            </button>
+          </div>
+        );
+      }
+
+      const canAssignEvaluator =
+        activeAccess.isHeadTarget &&
+        !currentCycle?.isLocked &&
+        (currentUser.role === 'ADMIN' || currentUser.role === 'EXECUTIVE');
 
       return (
         <div className="space-y-5 pb-28">
+          {/* STAFF & CYCLE BAR + SUB-TABS */}
           <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5 flex-wrap">
@@ -4060,8 +4049,8 @@
                     <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-xs font-bold">
                       {activeDivName}
                     </span>
-                    {scoreAccess.isTargetDivHead && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">
+                    {activeAccess.isHeadTarget && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold">
                         หัวหน้าฝ่าย
                       </span>
                     )}
@@ -4099,48 +4088,30 @@
               </div>
             </div>
 
-            {scoreAccess.isTargetDivHead && (
-              <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-xs text-indigo-950">
-                  <span className="font-bold">ผู้รับผิดชอบประเมินหัวหน้าฝ่าย: </span>
-                  <span>
-                    {draft.evaluatorEmail
-                      ? `มอบหมายเฉพาะ (${
-                          users.find((u) => u.email.toLowerCase() === draft.evaluatorEmail.toLowerCase())?.name ||
-                          draft.evaluatorEmail
-                        } เป็นผู้กรอกคะแนน)`
-                      : 'ผู้บริหารระดับสูง (ค่าเริ่มต้น)'}
-                  </span>
-                </div>
-
-                {canAssignEvaluator && (
-                  <div className="w-full sm:w-72">
-                    <CustomSelect
-                      value={draft.evaluatorEmail || ''}
-                      onChange={(val) => {
-                        setDraft((prev) => ({ ...prev, evaluatorEmail: val }));
-                        setIsDirty(true);
-                      }}
-                      options={[
-                        { value: '', label: 'ผู้บริหารระดับสูงทุกคน (ค่าเริ่มต้น)' },
-                        ...Array.from(
-                          new Map(
-                            users
-                              .filter((u) => (u.role === 'EXECUTIVE' || u.role === 'DIVISION_HEAD') && u.email !== activeStaff.email)
-                              .map((u) => [u.email.toLowerCase(), u])
-                          ).values()
-                        ).map((u) => ({
-                          value: u.email,
-                          label: `มอบหมาย: ${stripParenthesesFromName(u.name)}`,
-                        })),
-                      ]}
-                      className="px-3 py-1.5 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-900"
-                    />
+            {canAssignEvaluator && (
+              <div className="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-indigo-950">ผู้รับผิดชอบประเมินและกรอกคะแนนหัวหน้าฝ่าย (ปี {selectedYear})</div>
+                  <div className="text-[11px] text-indigo-700">
+                    ค่าเริ่มต้นให้ผู้บริหารระดับสูงเป็นผู้ประเมิน หรือเลือกมอบหมายประธานกรอกคะแนนเฉพาะรายบุคคลได้
                   </div>
-                )}
+                </div>
+                <div className="w-full sm:w-80">
+                  <CustomSelect
+                    value={draft.evaluatorEmail || ''}
+                    onChange={(val) => {
+                      setDraft((p) => ({ ...p, evaluatorEmail: val }));
+                      setIsDirty(true);
+                    }}
+                    options={evaluatorCandidates}
+                    align="right"
+                    className="h-9 px-3 rounded-xl border border-indigo-300 text-xs font-bold text-slate-800"
+                  />
+                </div>
               </div>
             )}
 
+            {/* SUB-TABS SWITCHER */}
             <div className="pt-3 border-t border-slate-100 flex items-center gap-2 flex-wrap">
               <button
                 type="button"
@@ -4155,7 +4126,7 @@
                 <span>1. คะแนน TOR & Competency</span>
               </button>
 
-              {fbAccess.canView && (
+              {currentUser.role !== 'HR' && (
                 <button
                   type="button"
                   onClick={() => setEvalSubTab('FEEDBACK')}
@@ -4179,8 +4150,10 @@
             </div>
           </div>
 
+          {/* SUB-TAB 1: TOR + COMPETENCY (2 COLUMNS) */}
           {evalSubTab === 'SCORES' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* SECTION 1: TOR (LEFT COLUMN) */}
               <div className="lg:col-span-6 bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="px-5 py-4 bg-gradient-to-r from-sky-600 to-indigo-600 text-white flex items-center justify-between gap-2">
                   <h2 className="text-sm sm:text-base font-bold">ส่วนที่ 1: ผลสัมฤทธิ์ของงาน (TOR) — 80%</h2>
@@ -4190,6 +4163,7 @@
                 </div>
 
                 <div className="p-4 sm:p-5 space-y-5">
+                  {/* หมวด 1 */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-bold text-slate-800">
@@ -4275,6 +4249,7 @@
                     </div>
                   </div>
 
+                  {/* หมวด 2 */}
                   <div className="pt-4 border-t border-slate-100 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-bold text-slate-800">
@@ -4353,6 +4328,7 @@
                     </div>
                   </div>
 
+                  {/* หมวด 3 */}
                   <div className="pt-4 border-t border-slate-100 space-y-2.5">
                     <div className="text-xs sm:text-sm font-bold text-slate-800">หมวด 3: ภารกิจที่ส่วนงานกำหนด (20%)</div>
 
@@ -4450,6 +4426,7 @@
                 </div>
               </div>
 
+              {/* SECTION 2: COMPETENCY (RIGHT COLUMN) */}
               <div className="lg:col-span-6 bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="px-5 py-4 bg-gradient-to-r from-teal-600 to-sky-700 text-white flex items-center justify-between gap-2">
                   <h2 className="text-sm sm:text-base font-bold">ส่วนที่ 2: สมรรถนะ (Competency) — 20%</h2>
@@ -4576,7 +4553,8 @@
             </div>
           )}
 
-          {evalSubTab === 'FEEDBACK' && fbAccess.canView && (
+          {/* SUB-TAB 2: FEEDBACK EDITOR */}
+          {evalSubTab === 'FEEDBACK' && currentUser.role !== 'HR' && (
             <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
               <div className="px-5 py-4 bg-gradient-to-r from-teal-600 to-sky-700 text-white flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -4615,14 +4593,15 @@
                     setDraft((prev) => ({ ...prev, feedback: nextFb }));
                     setIsDirty(true);
                   }}
-                  isReadOnly={isFeedbackReadOnly}
+                  isReadOnly={isReadOnly}
                   onShowToast={onShowToast}
                 />
               </div>
             </div>
           )}
 
-          <div className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+          {/* STICKY BOTTOM SUMMARY & SAVE BAR */}
+          <div className="fixed bottom-0 inset-x-0 lg:left-64 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 sm:gap-5">
                 <div>
@@ -4660,14 +4639,14 @@
                   </span>
                 )}
 
-                {isDirty && (!isReadOnly || !isFeedbackReadOnly) && (
+                {isDirty && !isReadOnly && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
                     <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                     มีการแก้ไข ยังไม่ได้บันทึก
                   </span>
                 )}
 
-                {(!isReadOnly || !isFeedbackReadOnly) && (
+                {!isReadOnly && (
                   <button
                     type="button"
                     onClick={handleSaveClick}
@@ -4688,7 +4667,7 @@
     // ADMIN & HR SETTINGS VIEW
     // ============================================================================
     function AdminSettingsView({
-      currentUser, activeTab, divisions, setDivisions, positions, setPositions, executives, setExecutives, staffList, setStaffList,
+      currentUser, activeTab, setActiveTab, divisions, setDivisions, positions, setPositions, executives, setExecutives, staffList, setStaffList,
       users, setUsers, cycles, setCycles, evaluations, syncAdminTableToCloud, onShowToast
     }) {
       const isHrOnly = currentUser?.role === 'HR';
@@ -4745,7 +4724,7 @@
       const [showUserDirectoryDropdown, setShowUserDirectoryDropdown] = useState(false);
       const [newUserRoles, setNewUserRoles] = useState(['DIVISION_HEAD']);
       const [newUserDivId, setNewUserDivId] = useState(divisions[0]?.id || 'div-1');
-      const [newUserSupervisedDivs, setNewUserSupervisedDivs] = useState(['ALL']);
+      const [newUserSupervisedDivs, setNewUserSupervisedDivs] = useState([]);
       const [newUserCanEdit, setNewUserCanEdit] = useState(true);
       const [newUserEmail, setNewUserEmail] = useState('');
       const [newUserPassword, setNewUserPassword] = useState('password123');
@@ -4808,6 +4787,18 @@
           s.birthDate || '',
           s.status || (s.isActive ? 'ACTIVE' : 'RESIGNED'),
           s.startDate || '',
+        ]);
+
+      const serializeUsersForCloud = (list) =>
+        list.map((u) => [
+          u.id,
+          u.email,
+          u.password,
+          u.name,
+          u.role,
+          u.divisionId || '',
+          u.canEditScore,
+          (u.supervisedDivisions || []).join(','),
         ]);
 
       const staffGroupCounts = useMemo(() => {
@@ -5066,7 +5057,7 @@
         setDivisions(updated);
         setNewDivName('');
         await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
-        onShowToast('เพิ่มชื่อหน่วยงานเรียบร้อยแล้ว');
+        onShowToast('เพิ่มชื่อฝ่ายเรียบร้อยแล้ว');
       };
 
       const handleSaveEditDivision = async (id) => {
@@ -5075,18 +5066,18 @@
         setDivisions(updated);
         setEditingDivId(null);
         await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
-        onShowToast('แก้ไขชื่อหน่วยงานเรียบร้อยแล้ว');
+        onShowToast('แก้ไขชื่อฝ่ายเรียบร้อยแล้ว');
       };
 
       const handleDeleteDivision = async (id) => {
         if (staffList.some((s) => s.divisionId === id)) {
-          onShowToast('ไม่สามารถลบหน่วยงานที่ยังมีบุคลากรสังกัดอยู่ได้', 'error');
+          onShowToast('ไม่สามารถลบฝ่ายที่ยังมีบุคลากรสังกัดอยู่ได้', 'error');
           return;
         }
         const updated = divisions.filter((d) => d.id !== id);
         setDivisions(updated);
         await syncAdminTableToCloud('Divisions', updated.map((d) => [d.id, d.name]));
-        onShowToast('ลบหน่วยงานเรียบร้อยแล้ว');
+        onShowToast('ลบฝ่ายเรียบร้อยแล้ว');
       };
 
       const directoryCandidates = useMemo(() => {
@@ -5110,31 +5101,17 @@
         setNewUserRoles((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]));
       };
 
-      const toggleDivInList = (currentList, divId) => {
+      const toggleDivInList = (list, divId) => {
         if (divId === 'ALL') {
-          return currentList.includes('ALL') ? [] : ['ALL'];
+          return list.includes('ALL') ? [] : ['ALL'];
         }
-        const withoutAll = currentList.filter((x) => x !== 'ALL');
-        return withoutAll.includes(divId)
-          ? withoutAll.filter((x) => x !== divId)
-          : [...withoutAll, divId];
+        const cleaned = list.filter((x) => x !== 'ALL');
+        return cleaned.includes(divId) ? cleaned.filter((x) => x !== divId) : [...cleaned, divId];
       };
-
-      const serializeUsersForCloud = (list) =>
-        list.map((u) => [
-          u.id,
-          u.email,
-          u.password,
-          u.name,
-          u.role,
-          u.divisionId || '',
-          u.canEditScore,
-          Array.isArray(u.supervisedDivisions) ? u.supervisedDivisions.join(',') : '',
-        ]);
 
       const handleAddUser = async (e) => {
         e.preventDefault();
-        const targetName = selectedDirectoryPerson ? selectedDirectoryPerson.name : userDirectoryQuery.trim();
+        const targetName = selectedDirectoryPerson ? stripParenthesesFromName(selectedDirectoryPerson.name) : stripParenthesesFromName(userDirectoryQuery);
         if (!targetName || !newUserEmail.trim() || newUserRoles.length === 0) {
           onShowToast('กรุณากรอกข้อมูลและเลือกบทบาทให้ครบถ้วน', 'error');
           return;
@@ -5147,15 +5124,44 @@
           role: r,
           divisionId: r === 'DIVISION_HEAD' ? newUserDivId : null,
           canEditScore: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : newUserCanEdit,
-          supervisedDivisions: r === 'EXECUTIVE' ? newUserSupervisedDivs : [],
+          supervisedDivisions: r === 'EXECUTIVE' ? newUserSupervisedDivs : r === 'ADMIN' ? ['ALL'] : [],
         }));
         const updated = [...users, ...newEntries];
         setUsers(updated);
         setUserDirectoryQuery('');
         setSelectedDirectoryPerson(null);
         setNewUserEmail('');
+        setNewUserSupervisedDivs([]);
         await syncAdminTableToCloud('Users', serializeUsersForCloud(updated));
         onShowToast('สร้างบัญชีผู้ใช้งานเรียบร้อยแล้ว');
+      };
+
+      const getUserRoleSubtitle = (grp) => {
+        const emailLower = String(grp.email || '').trim().toLowerCase();
+        const cleanName = stripParenthesesFromName(grp.name);
+
+        const execMatch = executives.find(
+          (ex) =>
+            (ex.email && ex.email.trim().toLowerCase() === emailLower) ||
+            stripParenthesesFromName(ex.name) === cleanName
+        );
+        if (execMatch && execMatch.position) {
+          return execMatch.position;
+        }
+
+        const headEntry = grp.entries.find((e) => e.role === 'DIVISION_HEAD');
+        if (headEntry) {
+          const divName = divisions.find((d) => d.id === headEntry.divisionId)?.name;
+          return divName ? `หัวหน้า${divName}` : 'หัวหน้าฝ่าย';
+        }
+
+        if (grp.entries.some((e) => e.role === 'HR')) {
+          return 'ฝ่ายบุคคล (HR)';
+        }
+        if (grp.entries.some((e) => e.role === 'ADMIN')) {
+          return 'ผู้ดูแลระบบสูงสุด';
+        }
+        return '';
       };
 
       const groupedUsers = useMemo(() => {
@@ -5200,11 +5206,11 @@
           id: oldEntries[i]?.id || `u-${Date.now()}-${i}`,
           email: editingUserGroup.email.trim(),
           password: keepPassword,
-          name: editingUserGroup.name.trim(),
+          name: stripParenthesesFromName(editingUserGroup.name),
           role: r,
           divisionId: r === 'DIVISION_HEAD' ? editingUserGroup.divisionId : null,
           canEditScore: r === 'ADMIN' || r === 'DIVISION_HEAD' ? true : editingUserGroup.canEditScore,
-          supervisedDivisions: r === 'EXECUTIVE' ? (editingUserGroup.supervisedDivisions || []) : [],
+          supervisedDivisions: r === 'EXECUTIVE' ? (editingUserGroup.supervisedDivisions || []) : r === 'ADMIN' ? ['ALL'] : [],
         }));
         const updated = [...keptOthers, ...rebuilt];
         setUsers(updated);
@@ -5220,34 +5226,6 @@
         setConfirmDeleteUserGrp(null);
         await syncAdminTableToCloud('Users', serializeUsersForCloud(updated));
         onShowToast('ลบบัญชีผู้ใช้งานเรียบร้อยแล้ว');
-      };
-
-      const getUserRoleSubtitle = (grp) => {
-        const cleanName = stripParenthesesFromName(grp.name);
-        const execMatch = executives.find(
-          (ex) =>
-            (ex.email && ex.email.toLowerCase() === grp.email.toLowerCase()) ||
-            stripParenthesesFromName(ex.name) === cleanName
-        );
-        const parts = [];
-        if (execMatch && execMatch.position) {
-          parts.push(execMatch.position);
-        }
-        const headEntries = grp.entries.filter((e) => e.role === 'DIVISION_HEAD');
-        headEntries.forEach((he) => {
-          const dName = divisions.find((d) => d.id === he.divisionId)?.name;
-          if (dName) parts.push(`หัวหน้า${dName}`);
-        });
-        if (parts.length > 0) return parts.join(' • ');
-
-        const staffMatch = staffList.find(
-          (s) =>
-            (s.email && s.email.toLowerCase() === grp.email.toLowerCase()) ||
-            stripParenthesesFromName(s.name) === cleanName
-        );
-        if (staffMatch && staffMatch.position) return staffMatch.position;
-        if (grp.entries.some((e) => e.role === 'ADMIN')) return 'ผู้ดูแลระบบสารสนเทศ';
-        return '';
       };
 
       const parsedNewCycleYear = Number(newCycleYear);
@@ -5342,31 +5320,35 @@
         );
       };
 
-      const tabTitleMap = {
-        STAFF: 'ตั้งค่าระบบ • จัดการข้อมูลบุคลากร',
-        EXECUTIVES: 'ตั้งค่าระบบ • รายชื่อผู้บริหารสำนักฯ',
-        DIVISIONS: 'ตั้งค่าระบบ • ชื่อหน่วยงาน',
-        POSITIONS: 'ตั้งค่าระบบ • ตำแหน่งและสายงาน',
+      const settingsHeaderMap = {
+        STAFF: 'ตั้งค่าระบบ • ข้อมูลบุคลากร',
+        EXECUTIVES: 'ตั้งค่าระบบ • รายชื่อผู้บริหาร',
+        DIVISIONS: 'ตั้งค่าระบบ • ชื่อฝ่าย / หน่วยงาน',
+        POSITIONS: 'ตั้งค่าระบบ • ตำแหน่งงาน',
         CYCLES: 'ตั้งค่าระบบ • รอบปีการประเมิน',
         HEADS_USERS: 'ตั้งค่าระบบ • สิทธิ์ผู้ใช้งาน',
       };
 
       return (
         <div className="space-y-5">
-          <div className="bg-white p-5 rounded-3xl shadow-xs border border-slate-200 flex items-center justify-between gap-3">
+          {/* SECTION HEADER */}
+          <div className="bg-white p-5 rounded-3xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                 <Icon name="cog" className="w-5 h-5" />
               </div>
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900">
-                  {isHrOnly ? 'จัดการข้อมูลบุคลากร' : tabTitleMap[currentSettingsTab] || 'ตั้งค่าระบบ'}
+                  {isHrOnly ? 'จัดการข้อมูลบุคลากร (HR)' : settingsHeaderMap[currentSettingsTab] || 'ตั้งค่าระบบ'}
                 </h1>
-                <div className="text-xs text-slate-500">ข้อมูลจะถูกบันทึกลงฐานข้อมูล Google Sheets อัตโนมัติ</div>
+                <div className="text-xs text-slate-500">
+                  ข้อมูลจะถูกบันทึกไปยังฐานข้อมูล Google Sheets อัตโนมัติ
+                </div>
               </div>
             </div>
           </div>
 
+          {/* TAB 1: MANAGE STAFF */}
           {currentSettingsTab === 'STAFF' && (
             <div className="space-y-5">
               <div className="bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
@@ -5404,7 +5386,7 @@
                         options={[
                           {
                             value: 'ALL',
-                            label: `ทุกหน่วยงาน (${staffStatusTab === 'CURRENT' ? staffGroupCounts.current : staffGroupCounts.archived} คน)`,
+                            label: `ทุกฝ่าย (${staffStatusTab === 'CURRENT' ? staffGroupCounts.current : staffGroupCounts.archived} คน)`,
                           },
                           ...divisions.map((d) => {
                             const count = staffList.filter((s) => {
@@ -5444,7 +5426,7 @@
                         <SortableTh label="ชื่อ-นามสกุล" sortKey="name" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
                         <SortableTh label="ชื่อเล่น" sortKey="nickname" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
                         <SortableTh label="ตำแหน่ง" sortKey="position" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
-                        <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
+                        <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={staffSortConfig} onSort={toggleStaffSort} />
                         <SortableTh label="อายุงาน" sortKey="tenure" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
                         <SortableTh label="วันเกษียณ" sortKey="retireDate" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
                         <SortableTh label="สถานะ" sortKey="status" sortConfig={staffSortConfig} onSort={toggleStaffSort} align="center" />
@@ -5474,8 +5456,8 @@
                               <td className="py-3 px-4 font-semibold text-sky-600">{s.nickname || '-'}</td>
                               <td className="py-3 px-4 text-slate-700">{s.position || '-'}</td>
                               <td className="py-3 px-4 text-slate-700">{divName}</td>
-                              <td className="py-3 px-4 text-center text-xs font-semibold text-teal-700">
-                                {tenure ? tenure.label : <span className="text-slate-400 font-normal">-</span>}
+                              <td className="py-3 px-4 text-center font-mono text-xs text-teal-700 font-semibold">
+                                {tenure ? tenure.label : '-'}
                               </td>
                               <td className="py-3 px-4 text-center font-mono text-xs text-slate-700">
                                 {eff.retireInfo ? eff.retireInfo.retireDateLabel : '-'}
@@ -5530,6 +5512,7 @@
             </div>
           )}
 
+          {/* FLOATING DROPDOWN MENU: STAFF ACTION */}
           {openStaffActionMenu && (
             <div
               data-floating-action-menu="true"
@@ -5604,13 +5587,14 @@
             </div>
           )}
 
+          {/* MODAL: เพิ่มบุคลากรใหม่ */}
           {isAddStaffModalOpen && (() => {
             const selectedPosObj = positions.find((p) => p.title === newStaffPosTitle) || positions[0] || INITIAL_POSITIONS[0];
             const availableLevels = POSITION_LEVELS_BY_TYPE[selectedPosObj.category] || POSITION_LEVELS_BY_TYPE.PROFESSIONAL;
             return (
               <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-                <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
-                  <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60 sticky top-0 z-10">
+                <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+                  <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
                         <Icon name="plus" className="w-5 h-5" />
@@ -5682,7 +5666,7 @@
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">หน่วยงาน *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">ฝ่าย / หน่วยงาน *</label>
                       <CustomSelect
                         value={newStaffDiv}
                         onChange={(val) => setNewStaffDiv(val)}
@@ -5702,7 +5686,7 @@
                         />
                         {newStaffStartDate && calculateTenure(newStaffStartDate) && (
                           <div className="text-[11px] font-semibold text-teal-700 mt-1">
-                            อายุงานปัจจุบัน: {calculateTenure(newStaffStartDate).label}
+                            อายุงาน: {calculateTenure(newStaffStartDate).label}
                           </div>
                         )}
                       </div>
@@ -5754,13 +5738,14 @@
             );
           })()}
 
+          {/* MODAL: แก้ไขข้อมูลบุคลากร */}
           {editingStaffModal && (() => {
             const selectedPosObj = positions.find((p) => p.title === editingStaffModal.positionTitle) || positions[0] || INITIAL_POSITIONS[0];
             const availableLevels = POSITION_LEVELS_BY_TYPE[selectedPosObj.category] || POSITION_LEVELS_BY_TYPE.PROFESSIONAL;
             return (
               <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-                <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
-                  <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 sticky top-0 z-10">
+                <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+                  <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                         <Icon name="edit" className="w-5 h-5" />
@@ -5833,7 +5818,7 @@
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">หน่วยงาน *</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">ฝ่าย / หน่วยงาน *</label>
                       <CustomSelect
                         value={editingStaffModal.divisionId}
                         onChange={(val) => setEditingStaffModal({ ...editingStaffModal, divisionId: val })}
@@ -5853,7 +5838,7 @@
                         />
                         {editingStaffModal.startDate && calculateTenure(editingStaffModal.startDate) && (
                           <div className="text-[11px] font-semibold text-teal-700 mt-1">
-                            อายุงานปัจจุบัน: {calculateTenure(editingStaffModal.startDate).label}
+                            อายุงาน: {calculateTenure(editingStaffModal.startDate).label}
                           </div>
                         )}
                       </div>
@@ -5932,6 +5917,7 @@
             );
           })()}
 
+          {/* MODAL: ยืนยันเปลี่ยนสถานะบุคลากร */}
           {confirmStaffStatusModal && (
             <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4">
@@ -5963,6 +5949,7 @@
             </div>
           )}
 
+          {/* MODAL: ยืนยันลบบุคลากร */}
           {confirmDeleteStaffModal && (
             <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4">
@@ -5990,6 +5977,7 @@
             </div>
           )}
 
+          {/* TAB: POSITIONS SETTING */}
           {!isHrOnly && currentSettingsTab === 'POSITIONS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddPosition} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
@@ -6095,6 +6083,7 @@
             </div>
           )}
 
+          {/* TAB 2: EXECUTIVES DIRECTORY */}
           {!isHrOnly && currentSettingsTab === 'EXECUTIVES' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddExecutive} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
@@ -6225,12 +6214,13 @@
             </div>
           )}
 
+          {/* TAB 3: DIVISIONS */}
           {!isHrOnly && currentSettingsTab === 'DIVISIONS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddDivision} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
-                <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มหน่วยงานใหม่</h3>
+                <h3 className="font-bold text-slate-900 text-sm">+ เพิ่มฝ่าย / หน่วยงานใหม่</h3>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อหน่วยงาน *</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">ชื่อฝ่าย / หน่วยงาน *</label>
                   <ClearableInput
                     type="text"
                     required
@@ -6241,12 +6231,12 @@
                   />
                 </div>
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-xs">
-                  + บันทึกเพิ่มหน่วยงาน
+                  + บันทึกเพิ่มฝ่าย
                 </button>
               </form>
 
               <div className="lg:col-span-8 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-3">
-                <h3 className="font-bold text-slate-900 text-sm">รายชื่อหน่วยงานทั้งหมด ({divisions.length} หน่วยงาน)</h3>
+                <h3 className="font-bold text-slate-900 text-sm">รายชื่อฝ่าย / หน่วยงานทั้งหมด ({divisions.length} ฝ่าย)</h3>
                 <div className="space-y-2.5">
                   {divisions.map((div, idx) => (
                     <div key={div.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
@@ -6295,6 +6285,7 @@
             </div>
           )}
 
+          {/* TAB 4: USERS & PERMISSIONS */}
           {!isHrOnly && currentSettingsTab === 'HEADS_USERS' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <form onSubmit={handleAddUser} className="lg:col-span-4 bg-white p-5 rounded-3xl shadow-xs border border-slate-200 space-y-4">
@@ -6322,7 +6313,7 @@
                           type="button"
                           onClick={() => {
                             setSelectedDirectoryPerson(cand);
-                            setUserDirectoryQuery(cand.name);
+                            setUserDirectoryQuery(stripParenthesesFromName(cand.name));
                             if (cand.email) setNewUserEmail(cand.email);
                             if (cand.defaultRole) setNewUserRoles([cand.defaultRole]);
                             if (cand.divisionId) setNewUserDivId(cand.divisionId);
@@ -6330,8 +6321,8 @@
                           }}
                           className="w-full px-3.5 py-2 text-left hover:bg-sky-50 border-b border-slate-50 last:border-none"
                         >
-                          <div className="text-xs font-bold text-slate-900">{cand.name}</div>
-                          <div className="text-[11px] text-slate-500">{cand.sub} {cand.email ? `• ${cand.email}` : ''}</div>
+                          <div className="text-xs font-bold text-slate-900">{stripParenthesesFromName(cand.name)}</div>
+                          <div className="text-[11px] text-slate-500">{cand.sub}</div>
                         </button>
                       ))}
                     </div>
@@ -6370,7 +6361,7 @@
 
                         {rOpt.id === 'DIVISION_HEAD' && checked && (
                           <div className="mt-2.5 pt-2.5 border-t border-sky-200/60">
-                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">ฝ่ายที่รับผิดชอบ:</label>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">ฝ่ายที่ดูแล:</label>
                             <CustomSelect
                               value={newUserDivId}
                               onChange={(val) => setNewUserDivId(val)}
@@ -6382,24 +6373,24 @@
 
                         {rOpt.id === 'EXECUTIVE' && checked && (
                           <div className="mt-2.5 pt-2.5 border-t border-sky-200/60 space-y-1.5">
-                            <div className="text-[11px] font-semibold text-slate-600">ฝ่ายที่กำกับดูแล (ดู/แก้ไขความเห็น):</div>
-                            <label className="flex items-center gap-2 text-xs font-bold text-amber-800 cursor-pointer">
+                            <div className="text-[11px] font-semibold text-slate-600">ฝ่ายที่กำกับดูแล (เลือกได้มากกว่า 1 ฝ่าย):</div>
+                            <label className="flex items-center gap-2 text-xs font-bold text-amber-800 cursor-pointer py-0.5">
                               <input
                                 type="checkbox"
                                 checked={newUserSupervisedDivs.includes('ALL')}
-                                onChange={() => setNewUserSupervisedDivs(toggleDivInList(newUserSupervisedDivs, 'ALL'))}
+                                onChange={() => setNewUserSupervisedDivs((prev) => toggleDivInList(prev, 'ALL'))}
                                 className="rounded text-amber-600"
                               />
-                              <span>กำกับดูแลทุกฝ่าย (เช่น ผอ.สำนักฯ)</span>
+                              <span>กำกับดูแลทุกฝ่าย (ผอ.สำนักฯ)</span>
                             </label>
                             {!newUserSupervisedDivs.includes('ALL') && (
-                              <div className="space-y-1 pl-1 pt-1">
+                              <div className="space-y-1 pl-1">
                                 {divisions.map((d) => (
                                   <label key={d.id} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                                     <input
                                       type="checkbox"
                                       checked={newUserSupervisedDivs.includes(d.id)}
-                                      onChange={() => setNewUserSupervisedDivs(toggleDivInList(newUserSupervisedDivs, d.id))}
+                                      onChange={() => setNewUserSupervisedDivs((prev) => toggleDivInList(prev, d.id))}
                                       className="rounded text-sky-600"
                                     />
                                     <span className="truncate">{d.name}</span>
@@ -6422,7 +6413,7 @@
                       onChange={(e) => setNewUserCanEdit(e.target.checked)}
                       className="rounded text-sky-600"
                     />
-                    <span>อนุญาตให้แก้ไขคะแนนประเมินได้</span>
+                    <span>อนุญาตให้แก้ไขคะแนนและบันทึกความเห็นได้</span>
                   </label>
                 )}
 
@@ -6465,12 +6456,12 @@
 
               <div className="lg:col-span-8 bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
+                  <table className="w-full table-fixed text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-                        <SortableTh label="ชื่อ-นามสกุล / ตำแหน่งบริหาร" sortKey="name" sortConfig={userSortConfig} onSort={toggleUserSort} />
-                        <SortableTh label="สิทธิ์ & ขอบเขตการกำกับดูแล" sortKey="role" sortConfig={userSortConfig} onSort={toggleUserSort} />
-                        <th className="py-3 px-4 text-center w-28">จัดการ</th>
+                        <SortableTh label="ชื่อ-นามสกุล / ตำแหน่งบริหาร" sortKey="name" sortConfig={userSortConfig} onSort={toggleUserSort} className="w-[46%]" />
+                        <SortableTh label="สิทธิ์ & ขอบเขตการกำกับดูแล" sortKey="role" sortConfig={userSortConfig} onSort={toggleUserSort} className="w-[38%]" />
+                        <th className="py-3 px-4 text-center w-[16%]">จัดการ</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
@@ -6491,7 +6482,9 @@
                                 )}
                               </div>
                               {roleSubtitle && (
-                                <div className="text-xs font-medium text-slate-500 mt-0.5">{roleSubtitle}</div>
+                                <div className="text-xs font-medium text-slate-500 mt-0.5 truncate" title={roleSubtitle}>
+                                  {roleSubtitle}
+                                </div>
                               )}
                             </td>
                             <td className="py-3.5 px-4 align-top">
@@ -6506,35 +6499,43 @@
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                       : 'bg-indigo-50 text-indigo-700 border-indigo-200';
                                   const supList = entry.supervisedDivisions || [];
+                                  const resolvedSupDivs = supList
+                                    .map((id) => divisions.find((d) => d.id === id))
+                                    .filter(Boolean);
                                   return (
-                                    <div key={entry.id} className="space-y-1">
-                                      <span className={`inline-block px-2.5 py-0.5 rounded-lg border font-mono text-[11px] font-bold ${badgeStyle}`}>
-                                        {entry.role}
-                                      </span>
-                                      {entry.role === 'EXECUTIVE' && (
-                                        <div className="space-y-0.5">
+                                    <div key={entry.id} className="space-y-1.5 max-w-full">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className={`inline-block px-2.5 py-0.5 rounded-lg border font-mono text-[11px] font-bold ${badgeStyle}`}>
+                                          {entry.role}
+                                        </span>
+                                        {(entry.role === 'EXECUTIVE' || entry.role === 'HR') && (
                                           <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${
                                             entry.canEditScore ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                                           }`}>
                                             {entry.canEditScore ? 'Can Edit' : 'Read-Only'}
                                           </span>
+                                        )}
+                                      </div>
+                                      {entry.role === 'EXECUTIVE' && (
+                                        <>
                                           {supList.includes('ALL') ? (
-                                            <div className="text-[11px] text-amber-800 font-semibold">กำกับดูแลทุกฝ่าย</div>
-                                          ) : supList.length > 0 ? (
-                                            <div className="text-[11px] text-slate-600">
-                                              กำกับ: {supList.map((id) => divisions.find((d) => d.id === id)?.name).filter(Boolean).join(', ')}
+                                            <span className="inline-block px-2 py-0.5 rounded-md bg-amber-100/80 text-amber-900 text-[10px] font-bold">
+                                              กำกับดูแลทุกฝ่าย
+                                            </span>
+                                          ) : resolvedSupDivs.length > 0 ? (
+                                            <div className="flex flex-wrap items-center gap-1">
+                                              {resolvedSupDivs.map((d) => (
+                                                <span
+                                                  key={d.id}
+                                                  title={d.name}
+                                                  className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80 text-[10px] font-semibold"
+                                                >
+                                                  {getShortDivisionName(d.name)}
+                                                </span>
+                                              ))}
                                             </div>
                                           ) : null}
-                                        </div>
-                                      )}
-                                      {entry.role === 'HR' && (
-                                        <div>
-                                          <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                                            entry.canEditScore ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
-                                          }`}>
-                                            {entry.canEditScore ? 'Can Edit' : 'Read-Only'}
-                                          </span>
-                                        </div>
+                                        </>
                                       )}
                                     </div>
                                   );
