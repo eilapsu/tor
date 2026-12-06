@@ -2777,7 +2777,7 @@
               {showRetirementCard && (
                 <div className={`${retirementCardColSpanClass} bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5`}>
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm sm:text-base font-bold text-slate-900">แผนการเกษียณอายุ (5 ปีข้างหน้า)</h2>
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900">แผนการเกษียณอายุ</h2>
                     <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold shrink-0">
                       รวม {totalRetirees5Yr} คน
                     </span>
@@ -2811,8 +2811,8 @@
                                 </div>
                                 <div className="text-[10px] text-slate-500 truncate">{getShortDivisionName(r.divName)}</div>
                               </div>
-                              <span className="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold text-amber-800 shrink-0">
-                                {r.retireInfo?.retireDateLabel}
+                              <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-mono text-[11px] font-bold text-amber-800 shrink-0">
+                                {r.retireInfo?.retireYearBE}
                               </span>
                             </div>
                           ))
@@ -2847,8 +2847,8 @@
                                 </div>
                                 <div className="text-[10px] text-slate-500 truncate">{getShortDivisionName(r.divName)}</div>
                               </div>
-                              <span className="px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-mono text-[10px] font-bold text-sky-800 shrink-0">
-                                {r.retireInfo?.retireDateLabel}
+                              <span className="px-2.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 font-mono text-[11px] font-bold text-sky-800 shrink-0">
+                                {r.retireInfo?.retireYearBE}
                               </span>
                             </div>
                           ))
