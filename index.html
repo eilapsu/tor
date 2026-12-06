@@ -108,7 +108,7 @@
     const { useState, useEffect, useMemo, useRef } = React;
 
     // URL ของ Google Apps Script Web App
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycby3ObmBho1j_W5t8jCAnUiABh3vfMFLLLNIjWSQv5aC9QAKOGe7z7YeuBZriUV1Hi6g/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzMa4mg8_7UuNDGv0vlXxRn5LvVdB1_Ax63ZS6QtfA7lDbyYezFSIaNCwD_nyKN3Stq/exec';
 
     const callGasApi = async (payload) => {
       if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('AKfycbz8Q5yR12o_S59c')) {
@@ -459,33 +459,60 @@
       const refYearAD = Number(cycleYearBE || 2569) - 543;
       const isRetiredInCycle = retireInfo && retireInfo.retireYearAD < refYearAD;
 
-      if (staff?.status === 'RESIGNED' || (!staff?.isActive && staff?.status !== 'RETIRED' && !isRetiredInCycle)) {
+      if (isRetiredInCycle || staff?.status === 'RETIRED') {
         return {
           isActive: false,
-          label: 'ลาออก',
+          label: 'เกษียณอายุ',
+          badgeClass: 'bg-slate-100 text-slate-700 border-slate-300',
+          retireInfo,
+        };
+      }
+
+      if (staff?.isActive === false || staff?.status === 'RESIGNED') {
+        return {
+          isActive: false,
+          label: 'พ้นสภาพ (ลาออก)',
           badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
           retireInfo,
         };
       }
-      if (staff?.status === 'RETIRED' || isRetiredInCycle || (retireInfo && retireInfo.isRetiredNow && !staff?.isActive)) {
-        return {
-          isActive: false,
-          label: 'เกษียณอายุ',
-          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-          retireInfo,
-        };
-      }
+
       return {
         isActive: true,
-        label: 'ปฏิบัติงาน',
+        label: 'ปฏิบัติงานปัจจุบัน',
         badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         retireInfo,
       };
     };
 
+    const formatCycleDateEndpoint = (rawVal) => {
+      if (!rawVal) return '';
+      const str = String(rawVal).trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+        const dt = new Date(str);
+        if (!isNaN(dt.getTime())) {
+          const bkk = new Date(dt.getTime() + 7 * 60 * 60 * 1000);
+          const d = bkk.getUTCDate();
+          const mIdx = bkk.getUTCMonth();
+          let y = bkk.getUTCFullYear();
+          if (y < 2400) y += 543;
+          return `${d} ${THAI_MONTHS_SHORT[mIdx]} ${y}`;
+        }
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+        const [yStr, mStr, dStr] = str.split('-');
+        let y = Number(yStr);
+        if (y < 2400) y += 543;
+        return `${Number(dStr)} ${THAI_MONTHS_SHORT[Number(mStr) - 1]} ${y}`;
+      }
+      return str;
+    };
+
     const getCyclePeriodText = (cycleObj, fallbackYearBE) => {
       if (cycleObj && cycleObj.startDate && cycleObj.endDate) {
-        return `${cycleObj.startDate} – ${cycleObj.endDate}`;
+        const sText = formatCycleDateEndpoint(cycleObj.startDate);
+        const eText = formatCycleDateEndpoint(cycleObj.endDate);
+        if (sText && eText) return `${sText} – ${eText}`;
       }
       const yr = Number(fallbackYearBE || 2569);
       return `1 มิ.ย. ${yr - 1} – 31 พ.ค. ${yr}`;
