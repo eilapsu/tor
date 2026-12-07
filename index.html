@@ -118,7 +118,7 @@
     const { useState, useEffect, useMemo, useRef } = React;
 
     // URL ของ Google Apps Script Web App
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzMa4mg8_7UuNDGv0vlXxRn5LvVdB1_Ax63ZS6QtfA7lDbyYezFSIaNCwD_nyKN3Stq/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxA09meB9vE2LoMI9efWI1zOgBfJYanPfTbfuEEWl38LTOFixVBplWAlm4FYPYpwIBN/exec';
 
     const callGasApi = async (payload) => {
       if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('AKfycbz8Q5yR12o_S59c')) {
@@ -146,6 +146,16 @@
       { id: 'div-3', name: 'ฝ่ายพัฒนาการจัดการศึกษา' },
       { id: 'div-4', name: 'ฝ่ายทะเบียนและประมวลผล' },
       { id: 'div-5', name: 'ศูนย์รับนักศึกษาและการทดสอบ' },
+    ];
+
+    const INITIAL_STAFF = [
+      { id: 's-1', code: 'EMP-001', name: 'สราวุฒิ เลิศล้ำไตรภพ', nickname: 'บอย', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-2', isActive: true, email: 'sarawut.le@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1986-04-12', status: 'ACTIVE', startDate: '2011-05-02', educationLevel: 'ปริญญาโท' },
+      { id: 's-2', code: 'EMP-002', name: 'กนกอร พัฒนศึกษา', nickname: 'อร', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-3', isActive: true, email: 'kanokorn.p@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1984-08-22', status: 'ACTIVE', startDate: '2009-10-01', educationLevel: 'ปริญญาโท' },
+      { id: 's-3', code: 'EMP-003', name: 'กฤตยภร คุ้มเคี่ยม', nickname: 'ดา', position: 'นักวิชาการอุดมศึกษา ชำนาญการพิเศษ', divisionId: 'div-5', isActive: true, email: 'krittayaporn.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1979-02-18', status: 'ACTIVE', startDate: '2004-06-01', educationLevel: 'ปริญญาโท' },
+      { id: 's-4', code: 'EMP-004', name: 'เกียรติศักดิ์ คมขำ', nickname: 'โอม', position: 'นักวิชาการคอมพิวเตอร์ ชำนาญการ', divisionId: 'div-2', isActive: true, email: '', startYearBE: null, endYearBE: null, birthDate: '1989-11-05', status: 'ACTIVE', startDate: '2014-01-15', educationLevel: 'ปริญญาตรี' },
+      { id: 's-5', code: 'EMP-005', name: 'ณัฏฐารมย์ วาสนาสัมพันธ์', nickname: 'ตาล', position: 'เจ้าหน้าที่บริหารงานทั่วไป ชำนาญการ', divisionId: 'div-1', isActive: true, email: 'nattharom.w@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1988-06-10', status: 'ACTIVE', startDate: '2013-07-01', educationLevel: 'ปริญญาตรี' },
+      { id: 's-6', code: 'EMP-006', name: 'ดลณพร ชาติพันธุ์', nickname: 'บุ๋ม', position: 'นักวิชาการศึกษา', divisionId: 'div-4', isActive: true, email: 'dolnaporn.c@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1971-03-19', status: 'ACTIVE', startDate: '2019-09-01', educationLevel: 'ปริญญาโท' },
+      { id: 's-7', code: 'EMP-007', name: 'ภัคสราภรณ์ ประคำทอง', nickname: 'รักษ์', position: 'นักวิชาการอุดมศึกษา', divisionId: 'div-1', isActive: true, email: 'paksraporn.p@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1967-09-14', status: 'ACTIVE', startDate: '2001-04-01', educationLevel: 'ปริญญาตรี' },
     ];
 
     const SHORT_DIVISION_MAP = {
@@ -254,16 +264,6 @@
       { id: 'exec-3', name: 'ดร.กุลกานต์ เมเวส', position: 'รองผู้อำนวยการฝ่ายวิชาการและศักยภาพบุคลากร', email: 'kunlagan.b@psu.ac.th' },
       { id: 'exec-4', name: 'ผศ.ดร.พิมพ์วรา ตันเวชศิลป์', position: 'รองผู้อำนวยการฝ่ายคุณภาพองค์กร', email: 'pimwara.t@psu.ac.th' },
       { id: 'exec-5', name: 'รศ.ดร.ภานุพงศ์ วิจิตรคุณากร', position: 'ผู้ช่วยผู้อำนวยการฝ่ายเทคโนโลยีและการวิเคราะห์ข้อมูล', email: 'panupong.v@psu.ac.th' },
-    ];
-
-    const INITIAL_STAFF = [
-      { id: 's-1', code: 'EMP-001', name: 'สราวุฒิ เลิศล้ำไตรภพ', nickname: 'บอย', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-2', isActive: true, email: 'sarawut.le@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1986-04-12', status: 'ACTIVE', startDate: '2011-05-02' },
-      { id: 's-2', code: 'EMP-002', name: 'กนกอร พัฒนศึกษา', nickname: 'อร', position: 'นักวิชาการศึกษา ชำนาญการ', divisionId: 'div-3', isActive: true, email: 'kanokorn.p@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1984-08-22', status: 'ACTIVE', startDate: '2009-10-01' },
-      { id: 's-3', code: 'EMP-003', name: 'กฤตยภร คุ้มเคี่ยม', nickname: 'ดา', position: 'นักวิชาการอุดมศึกษา ชำนาญการพิเศษ', divisionId: 'div-5', isActive: true, email: 'krittayaporn.k@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1979-02-18', status: 'ACTIVE', startDate: '2004-06-01' },
-      { id: 's-4', code: 'EMP-004', name: 'เกียรติศักดิ์ คมขำ', nickname: 'โอม', position: 'นักวิชาการคอมพิวเตอร์ ชำนาญการ', divisionId: 'div-2', isActive: true, email: '', startYearBE: null, endYearBE: null, birthDate: '1989-11-05', status: 'ACTIVE', startDate: '2014-01-15' },
-      { id: 's-5', code: 'EMP-005', name: 'ณัฏฐารมย์ วาสนาสัมพันธ์', nickname: 'ตาล', position: 'เจ้าหน้าที่บริหารงานทั่วไป ชำนาญการ', divisionId: 'div-1', isActive: true, email: 'nattharom.w@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1988-06-10', status: 'ACTIVE', startDate: '2013-07-01' },
-      { id: 's-6', code: 'EMP-006', name: 'ดลณพร ชาติพันธุ์', nickname: 'บุ๋ม', position: 'นักวิชาการศึกษา', divisionId: 'div-4', isActive: true, email: 'dolnaporn.c@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1971-03-19', status: 'ACTIVE', startDate: '2019-09-01' },
-      { id: 's-7', code: 'EMP-007', name: 'ภัคสราภรณ์ ประคำทอง', nickname: 'รักษ์', position: 'นักวิชาการอุดมศึกษา', divisionId: 'div-1', isActive: true, email: 'paksraporn.p@psu.ac.th', startYearBE: null, endYearBE: null, birthDate: '1967-09-14', status: 'ACTIVE', startDate: '2001-04-01' },
     ];
 
     const INITIAL_USERS = [
@@ -403,6 +403,22 @@
       'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
       'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
     ];
+
+    const EDUCATION_LEVEL_OPTIONS = [
+      'ต่ำกว่าปริญญาตรี',
+      'ปริญญาตรี',
+      'ปริญญาโท',
+      'ปริญญาเอก',
+    ];
+
+    const getEffectiveEducationLevel = (staff) => {
+      const raw = String(staff?.educationLevel || '').trim();
+      if (EDUCATION_LEVEL_OPTIONS.includes(raw)) return raw;
+      const posStr = String(staff?.position || '');
+      if (posStr.includes('ผู้ปฏิบัติงาน')) return 'ต่ำกว่าปริญญาตรี';
+      if (posStr.includes('ชำนาญการพิเศษ') || posStr.includes('เชี่ยวชาญ')) return 'ปริญญาโท';
+      return 'ปริญญาตรี';
+    };
 
     const formatThaiDateShort = (isoStr) => {
       if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '-';
@@ -1605,6 +1621,7 @@
         let genTotal = 0;
 
         const titleCounts = new Map();
+        const eduCounts = new Map(EDUCATION_LEVEL_OPTIONS.map((lvl) => [lvl, 0]));
         const tenureBuckets = {
           'น้อยกว่า 3 ปี': 0,
           '3 – 5 ปี': 0,
@@ -1630,6 +1647,8 @@
           }
 
           titleCounts.set(parsed.positionTitle, (titleCounts.get(parsed.positionTitle) || 0) + 1);
+          const eduLvl = getEffectiveEducationLevel(s);
+          eduCounts.set(eduLvl, (eduCounts.get(eduLvl) || 0) + 1);
 
           if (
             parsed.positionLevel.includes('ชำนาญการ') ||
@@ -1687,6 +1706,7 @@
           profLevelEntries: Array.from(profLevelCounts.entries()).filter(([, c]) => c > 0),
           genLevelEntries: Array.from(genLevelCounts.entries()).filter(([, c]) => c > 0),
           titleEntries: Array.from(titleCounts.entries()).sort((a, b) => b[1] - a[1]),
+          eduEntries: Array.from(eduCounts.entries()),
           tenureBuckets: Object.entries(tenureBuckets),
           retiringGroup1to3,
           retiringGroup4to5,
@@ -1710,12 +1730,14 @@
             const divName = divisions.find((d) => d.id === s.divisionId)?.name || '-';
             const ten = getTenureInfo(s.startDate);
             const ret = getRetirementInfo(s.birthDate);
+            const eduLevel = getEffectiveEducationLevel(s);
             return {
               ...s,
               parsed,
               divName,
               ten,
               ret,
+              eduLevel,
             };
           });
 
@@ -1725,6 +1747,9 @@
           if (k === 'name') return a.name.localeCompare(b.name, 'th') * dir;
           if (k === 'position') return (a.position || '').localeCompare(b.position || '', 'th') * dir;
           if (k === 'division') return a.divName.localeCompare(b.divName, 'th') * dir;
+          if (k === 'eduLevel') {
+            return (EDUCATION_LEVEL_OPTIONS.indexOf(a.eduLevel) - EDUCATION_LEVEL_OPTIONS.indexOf(b.eduLevel)) * dir;
+          }
           if (k === 'startDate') return (a.startDate || '9999').localeCompare(b.startDate || '9999') * dir;
           if (k === 'tenure') return ((a.ten?.totalYears ?? -1) - (b.ten?.totalYears ?? -1)) * dir;
           if (k === 'retire') return ((a.ret?.retireYearBE ?? 9999) - (b.ret?.retireYearBE ?? 9999)) * dir;
@@ -1968,6 +1993,73 @@
                 </div>
               </div>
 
+              {/* EDUCATION LEVEL BREAKDOWN CARD */}
+              <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                      <Icon name="badge" className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900">แยกตามระดับการศึกษา</h3>
+                      <div className="text-[11px] text-slate-500">โครงสร้างคุณวุฒิการศึกษาของบุคลากรปฏิบัติงานปัจจุบัน</div>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-400">ทั้งหมด {analytics.total} คน</span>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {analytics.eduEntries.map(([eduLvl, count]) => {
+                    const pct = analytics.total > 0 ? Math.round((count / analytics.total) * 100) : 0;
+                    const colorMap = {
+                      'ต่ำกว่าปริญญาตรี': {
+                        card: 'border-slate-200 bg-slate-50/60',
+                        badge: 'bg-slate-200/80 text-slate-700',
+                        text: 'text-slate-800',
+                        bar: 'bg-slate-500',
+                      },
+                      'ปริญญาตรี': {
+                        card: 'border-sky-200 bg-sky-50/40',
+                        badge: 'bg-sky-100 text-sky-800',
+                        text: 'text-sky-800',
+                        bar: 'bg-sky-500',
+                      },
+                      'ปริญญาโท': {
+                        card: 'border-indigo-200 bg-indigo-50/40',
+                        badge: 'bg-indigo-100 text-indigo-800',
+                        text: 'text-indigo-800',
+                        bar: 'bg-indigo-500',
+                      },
+                      'ปริญญาเอก': {
+                        card: 'border-teal-200 bg-teal-50/40',
+                        badge: 'bg-teal-100 text-teal-800',
+                        text: 'text-teal-800',
+                        bar: 'bg-teal-500',
+                      },
+                    };
+                    const theme = colorMap[eduLvl] || colorMap['ปริญญาตรี'];
+                    return (
+                      <div key={eduLvl} className={`p-3.5 rounded-2xl border ${theme.card} flex flex-col justify-between space-y-2.5`}>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-bold text-slate-800">{eduLvl}</span>
+                          <span className={`px-2 py-0.5 rounded-full font-mono text-[11px] font-bold ${theme.badge}`}>
+                            {pct}%
+                          </span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className={`text-xl sm:text-2xl font-mono font-bold ${theme.text}`}>
+                            {count} <span className="text-xs font-sans font-semibold">คน</span>
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 bg-white/80 rounded-full overflow-hidden">
+                          <div className={`h-full ${theme.bar} rounded-full`} style={{ width: `${pct}%` }}></div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* RETIREMENT FORECAST CARD (2 SUB-BOXES: 1-3 YEARS & 4-5 YEARS) */}
               <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1977,7 +2069,7 @@
                     </span>
                     <div>
                       <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                        คาดการณ์ผู้เกษียณอายุใน 5 ปีข้างหน้า (ปี {currentCycleYear} – {currentCycleYear + 5})
+                        กลุ่มเกษียณอายุ
                       </h3>
                       <div className="text-[11px] text-slate-500">
                         วางแผนอัตรากำลังทดแทนและส่งต่อองค์ความรู้ล่วงหน้า
@@ -1991,71 +2083,79 @@
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {/* SUB-BOX 1: 1-3 YEARS */}
-                  <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/35 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-amber-950">
-                        กลุ่มระยะเร่งด่วน (ภายใน 1–3 ปีข้างหน้า)
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-xs font-bold">
-                        {analytics.retiringGroup1to3.length} คน
-                      </span>
-                    </div>
-                    {analytics.retiringGroup1to3.length === 0 ? (
-                      <div className="text-xs text-slate-400 py-2">ไม่มีบุคลากรครบเกษียณในช่วง 1–3 ปีนี้</div>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {analytics.retiringGroup1to3.map((p) => (
-                          <div
-                            key={p.id}
-                            className="px-3 py-1.5 rounded-xl bg-white border border-amber-200/80 shadow-2xs flex items-center gap-2 text-xs"
-                          >
-                            <span className="font-bold text-slate-900">
-                              {p.name} {p.nickname && <span className="text-sky-600">({p.nickname})</span>}
-                            </span>
-                            {showDivCol && (
-                              <span className="text-[11px] text-slate-500">• {p.divShort}</span>
-                            )}
-                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-mono text-[11px] font-bold">
-                              ปี {p.retireYearBE}
-                            </span>
-                          </div>
-                        ))}
+                  <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/35 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-amber-950">
+                          ผู้เกษียณอายุ (ภายใน 1–3 ปีข้างหน้า)
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-xs font-bold shrink-0">
+                          {analytics.retiringGroup1to3.length} คน
+                        </span>
                       </div>
-                    )}
+                      {analytics.retiringGroup1to3.length === 0 ? (
+                        <div className="text-xs text-slate-400 py-3 text-center">ไม่มีบุคลากรครบเกษียณในช่วง 1–3 ปีนี้</div>
+                      ) : (
+                        <div className="space-y-2">
+                          {analytics.retiringGroup1to3.map((p) => (
+                            <div
+                              key={p.id}
+                              className="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200/80 shadow-2xs flex items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="min-w-0 truncate">
+                                <span className="font-bold text-slate-900">
+                                  {p.name} {p.nickname && <span className="text-sky-600">({p.nickname})</span>}
+                                </span>
+                                {showDivCol && (
+                                  <span className="text-[11px] text-slate-500 ml-1.5">• {p.divShort}</span>
+                                )}
+                              </div>
+                              <span className="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200/60 text-amber-800 font-mono text-[11px] font-bold shrink-0">
+                                ปี {p.retireYearBE}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* SUB-BOX 2: 4-5 YEARS */}
-                  <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50/35 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-sky-950">
-                        กลุ่มระยะเตรียมความพร้อม (4–5 ปีข้างหน้า)
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 font-mono text-xs font-bold">
-                        {analytics.retiringGroup4to5.length} คน
-                      </span>
-                    </div>
-                    {analytics.retiringGroup4to5.length === 0 ? (
-                      <div className="text-xs text-slate-400 py-2">ไม่มีบุคลากรครบเกษียณในช่วง 4–5 ปีข้างหน้า</div>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {analytics.retiringGroup4to5.map((p) => (
-                          <div
-                            key={p.id}
-                            className="px-3 py-1.5 rounded-xl bg-white border border-sky-200/80 shadow-2xs flex items-center gap-2 text-xs"
-                          >
-                            <span className="font-bold text-slate-900">
-                              {p.name} {p.nickname && <span className="text-sky-600">({p.nickname})</span>}
-                            </span>
-                            {showDivCol && (
-                              <span className="text-[11px] text-slate-500">• {p.divShort}</span>
-                            )}
-                            <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 font-mono text-[11px] font-bold">
-                              ปี {p.retireYearBE}
-                            </span>
-                          </div>
-                        ))}
+                  <div className="p-4 rounded-2xl border border-sky-200 bg-sky-50/35 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-sky-950">
+                          ผู้เกษียณอายุ (ภายใน 4–5 ปีข้างหน้า)
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 font-mono text-xs font-bold shrink-0">
+                          {analytics.retiringGroup4to5.length} คน
+                        </span>
                       </div>
-                    )}
+                      {analytics.retiringGroup4to5.length === 0 ? (
+                        <div className="text-xs text-slate-400 py-3 text-center">ไม่มีบุคลากรครบเกษียณในช่วง 4–5 ปีข้างหน้า</div>
+                      ) : (
+                        <div className="space-y-2">
+                          {analytics.retiringGroup4to5.map((p) => (
+                            <div
+                              key={p.id}
+                              className="w-full px-3.5 py-2 rounded-xl bg-white border border-sky-200/80 shadow-2xs flex items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="min-w-0 truncate">
+                                <span className="font-bold text-slate-900">
+                                  {p.name} {p.nickname && <span className="text-sky-600">({p.nickname})</span>}
+                                </span>
+                                {showDivCol && (
+                                  <span className="text-[11px] text-slate-500 ml-1.5">• {p.divShort}</span>
+                                )}
+                              </div>
+                              <span className="px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200/60 text-sky-800 font-mono text-[11px] font-bold shrink-0">
+                                ปี {p.retireYearBE}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2070,7 +2170,7 @@
                   <h2 className="text-sm sm:text-base font-bold text-slate-900">
                     รายชื่อบุคลากรและอายุงาน ({tableRows.length} คน)
                   </h2>
-                  <div className="text-xs text-slate-500">แสดงข้อมูลตำแหน่ง อายุงาน และปีครบเกษียณอายุราชการ/ปฏิบัติงาน</div>
+                  <div className="text-xs text-slate-500">แสดงข้อมูลตำแหน่ง วุฒิการศึกษา อายุงาน และปีครบเกษียณอายุราชการ/ปฏิบัติงาน</div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <ClearableInput
@@ -2093,6 +2193,7 @@
                       {showDivCol && (
                         <SortableTh label="ฝ่าย / หน่วยงาน" sortKey="division" sortConfig={sortConfig} onSort={toggleSort} />
                       )}
+                      <SortableTh label="วุฒิการศึกษา" sortKey="eduLevel" sortConfig={sortConfig} onSort={toggleSort} align="center" />
                       <SortableTh label="วันที่บรรจุ" sortKey="startDate" sortConfig={sortConfig} onSort={toggleSort} align="center" />
                       <SortableTh label="อายุงาน" sortKey="tenure" sortConfig={sortConfig} onSort={toggleSort} align="center" />
                       <SortableTh label="ปีเกษียณ" sortKey="retire" sortConfig={sortConfig} onSort={toggleSort} align="center" />
@@ -2101,7 +2202,7 @@
                   <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                     {tableRows.length === 0 ? (
                       <tr>
-                        <td colSpan={showDivCol ? 7 : 6} className="py-10 text-center text-slate-400 font-semibold">
+                        <td colSpan={showDivCol ? 8 : 7} className="py-10 text-center text-slate-400 font-semibold">
                           ไม่พบรายชื่อบุคลากรในเงื่อนไขที่เลือก
                         </td>
                       </tr>
@@ -2129,6 +2230,11 @@
                             {showDivCol && (
                               <td className="py-3.5 px-4 text-slate-700">{s.divName}</td>
                             )}
+                            <td className="py-3.5 px-4 text-center">
+                              <span className="inline-block px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+                                {s.eduLevel}
+                              </span>
+                            </td>
                             <td className="py-3.5 px-4 text-center font-mono text-xs text-slate-700">
                               {formatThaiDateShort(s.startDate)}
                             </td>
@@ -5307,6 +5413,7 @@
       const [newStaffEmail, setNewStaffEmail] = useState('');
       const [newStaffBirthDate, setNewStaffBirthDate] = useState('');
       const [newStaffStartDate, setNewStaffStartDate] = useState('');
+      const [newStaffEduLevel, setNewStaffEduLevel] = useState('ปริญญาตรี');
 
       const [editingStaffModal, setEditingStaffModal] = useState(null);
       const [openStaffActionMenu, setOpenStaffActionMenu] = useState(null);
@@ -5408,6 +5515,7 @@
           s.birthDate || '',
           s.status || (s.isActive ? 'ACTIVE' : 'RESIGNED'),
           s.startDate || '',
+          s.educationLevel || '',
         ]);
 
       const staffGroupCounts = useMemo(() => {
@@ -5502,6 +5610,7 @@
         setNewStaffEmail('');
         setNewStaffBirthDate('');
         setNewStaffStartDate('');
+        setNewStaffEduLevel(firstPos.category === 'GENERAL' ? 'ต่ำกว่าปริญญาตรี' : 'ปริญญาตรี');
         setIsAddStaffModalOpen(true);
       };
 
@@ -5527,6 +5636,7 @@
           birthDate: newStaffBirthDate || '',
           status: isRetiredNow ? 'RETIRED' : 'ACTIVE',
           startDate: newStaffStartDate || '',
+          educationLevel: newStaffEduLevel || 'ปริญญาตรี',
         };
         const updated = [...staffList, newMember];
         setStaffList(updated);
@@ -5552,6 +5662,7 @@
             email: editingStaffModal.email.trim(),
             birthDate: editingStaffModal.birthDate || '',
             startDate: editingStaffModal.startDate || '',
+            educationLevel: editingStaffModal.educationLevel || getEffectiveEducationLevel(s),
             isActive: isRetiredNow ? false : s.isActive,
             status: isRetiredNow ? 'RETIRED' : s.status,
           };
@@ -6192,6 +6303,7 @@
                     email: s.email || '',
                     birthDate: s.birthDate || '',
                     startDate: s.startDate || '',
+                    educationLevel: getEffectiveEducationLevel(s),
                   });
                 }}
                 className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700 flex items-center gap-2 whitespace-nowrap transition"
@@ -6286,42 +6398,23 @@
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">ตำแหน่ง *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">ฝ่าย / หน่วยงาน *</label>
                         <CustomSelect
-                          value={newStaffPosTitle}
-                          onChange={(chosenTitle) => {
-                            const posObj = positions.find((p) => p.title === chosenTitle) || positions[0];
-                            const nextLevels = POSITION_LEVELS_BY_TYPE[posObj.category] || POSITION_LEVELS_BY_TYPE.PROFESSIONAL;
-                            setNewStaffPosTitle(chosenTitle);
-                            if (!nextLevels.includes(newStaffPosLevel)) {
-                              setNewStaffPosLevel(nextLevels[0]);
-                            }
-                          }}
-                          options={positions.map((p) => ({ value: p.title, label: p.title }))}
+                          value={newStaffDiv}
+                          onChange={(val) => setNewStaffDiv(val)}
+                          options={divisions.map((d) => ({ value: d.id, label: d.name }))}
                           className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          ระดับตำแหน่ง ({selectedPosObj.category === 'GENERAL' ? 'ประเภททั่วไป' : 'วิชาชีพเฉพาะ'})
-                        </label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">ระดับการศึกษา</label>
                         <CustomSelect
-                          value={newStaffPosLevel}
-                          onChange={(val) => setNewStaffPosLevel(val)}
-                          options={availableLevels.map((lvl) => ({ value: lvl, label: lvl }))}
+                          value={newStaffEduLevel}
+                          onChange={(val) => setNewStaffEduLevel(val)}
+                          options={EDUCATION_LEVEL_OPTIONS.map((lvl) => ({ value: lvl, label: lvl }))}
                           className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"
                         />
                       </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">ฝ่าย / หน่วยงาน *</label>
-                      <CustomSelect
-                        value={newStaffDiv}
-                        onChange={(val) => setNewStaffDiv(val)}
-                        options={divisions.map((d) => ({ value: d.id, label: d.name }))}
-                        className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"
-                      />
                     </div>
 
                     <div className="space-y-3">
@@ -6435,45 +6528,23 @@
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">ตำแหน่ง *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">ฝ่าย / หน่วยงาน *</label>
                         <CustomSelect
-                          value={editingStaffModal.positionTitle}
-                          onChange={(chosenTitle) => {
-                            const posObj = positions.find((p) => p.title === chosenTitle) || positions[0];
-                            const nextLevels = POSITION_LEVELS_BY_TYPE[posObj.category] || POSITION_LEVELS_BY_TYPE.PROFESSIONAL;
-                            setEditingStaffModal({
-                              ...editingStaffModal,
-                              positionTitle: chosenTitle,
-                              positionLevel: nextLevels.includes(editingStaffModal.positionLevel)
-                                ? editingStaffModal.positionLevel
-                                : nextLevels[0],
-                            });
-                          }}
-                          options={positions.map((p) => ({ value: p.title, label: p.title }))}
+                          value={editingStaffModal.divisionId}
+                          onChange={(val) => setEditingStaffModal({ ...editingStaffModal, divisionId: val })}
+                          options={divisions.map((d) => ({ value: d.id, label: d.name }))}
                           className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          ระดับตำแหน่ง ({selectedPosObj.category === 'GENERAL' ? 'ประเภททั่วไป' : 'วิชาชีพเฉพาะ'})
-                        </label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">ระดับการศึกษา</label>
                         <CustomSelect
-                          value={editingStaffModal.positionLevel}
-                          onChange={(val) => setEditingStaffModal({ ...editingStaffModal, positionLevel: val })}
-                          options={availableLevels.map((lvl) => ({ value: lvl, label: lvl }))}
+                          value={editingStaffModal.educationLevel || 'ปริญญาตรี'}
+                          onChange={(val) => setEditingStaffModal({ ...editingStaffModal, educationLevel: val })}
+                          options={EDUCATION_LEVEL_OPTIONS.map((lvl) => ({ value: lvl, label: lvl }))}
                           className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"
                         />
                       </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">ฝ่าย / หน่วยงาน *</label>
-                      <CustomSelect
-                        value={editingStaffModal.divisionId}
-                        onChange={(val) => setEditingStaffModal({ ...editingStaffModal, divisionId: val })}
-                        options={divisions.map((d) => ({ value: d.id, label: d.name }))}
-                        className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"
-                      />
                     </div>
 
                     <div className="space-y-3">
