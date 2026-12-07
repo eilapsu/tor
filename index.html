@@ -1595,6 +1595,28 @@
         return cur ? Number(cur.yearBE) : 2569;
       }, [cycles]);
 
+      const divisionHeadcounts = useMemo(() => {
+        const accessibleActive = staffList.filter((s) => {
+          if (!canUserAccessStaffScope({ currentUser, staff: s, evalRecord: null, divisions, usersList: users, mode: 'STAFF' })) {
+            return false;
+          }
+          const eff = getEffectiveStaffStatus(s, currentCycleYear);
+          return eff.isActive;
+        });
+        const totalAll = accessibleActive.length;
+        const items = allowedDivisions.map((d) => {
+          const count = accessibleActive.filter((s) => s.divisionId === d.id).length;
+          return {
+            id: d.id,
+            name: d.name,
+            shortName: getShortDivisionName(d.name),
+            count,
+            pct: totalAll > 0 ? Math.round((count / totalAll) * 100) : 0,
+          };
+        });
+        return { totalAll, items };
+      }, [staffList, currentUser, divisions, users, currentCycleYear, allowedDivisions]);
+
       const activeStaff = useMemo(() => {
         return staffList.filter((s) => {
           if (!canUserAccessStaffScope({ currentUser, staff: s, evalRecord: null, divisions, usersList: users, mode: 'STAFF' })) {
@@ -1816,7 +1838,7 @@
                 }`}
               >
                 <Icon name="chart" className="w-4 h-4" />
-                <span>ภาพรวมโครงสร้างกำลังคน (Dashboard)</span>
+                <span>ภาพรวมโครงสร้างกำลังคน</span>
               </button>
 
               <button
@@ -1830,15 +1852,59 @@
               >
                 <Icon name="users" className="w-4 h-4" />
                 <span>รายชื่อบุคลากรและอายุงาน</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
-                    overviewSubTab === 'ROSTER' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'
-                  }`}
-                >
-                  {analytics.total} คน
-                </span>
               </button>
             </div>
+
+            {/* STATIC DIVISION HEADCOUNT SUMMARY (UNCHANGED BY DROPDOWN FILTER) */}
+            {divisionHeadcounts.items.length > 1 && (
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="building" className="w-3.5 h-3.5 text-sky-600" />
+                    <span>จำนวนบุคลากรแยกตามฝ่าย / หน่วยงาน (รวมทั้งหมด {divisionHeadcounts.totalAll} คน)</span>
+                  </span>
+                  {selectedDivFilter !== 'ALL' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDivFilter('ALL')}
+                      className="text-sky-600 hover:underline font-bold"
+                    >
+                      ดูทั้งหมด
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                  {divisionHeadcounts.items.map((d) => {
+                    const isSelected = selectedDivFilter === d.id;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setSelectedDivFilter((prev) => (prev === d.id ? 'ALL' : d.id))}
+                        title={`${d.name} (${d.count} คน)`}
+                        className={`px-3 py-2 rounded-2xl border text-left transition flex flex-col justify-between gap-1 ${
+                          isSelected
+                            ? 'bg-sky-50 border-sky-400 ring-1 ring-sky-300'
+                            : 'bg-slate-50/70 border-slate-200/80 hover:bg-sky-50/40 hover:border-sky-300'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold text-slate-700 truncate w-full">
+                          {d.shortName}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-1 w-full">
+                          <span className={`text-sm sm:text-base font-mono font-bold ${isSelected ? 'text-sky-800' : 'text-slate-900'}`}>
+                            {d.count} <span className="text-[10px] font-sans font-semibold text-slate-500">คน</span>
+                          </span>
+                          <span className="text-[10px] font-mono font-semibold text-slate-400">
+                            {d.pct}%
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* TAB 1: WORKFORCE DASHBOARD */}
