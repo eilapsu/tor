@@ -14,7 +14,7 @@
         extend: {
           fontFamily: {
             sans: ['"Noto Sans Thai"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
+            mono: ['"Noto Sans Thai"', 'sans-serif'],
           },
         },
       },
@@ -23,9 +23,19 @@
   <style>
     html {
       font-size: 17.5px;
-    }
-    body, button, input, select, option, textarea {
       font-family: 'Noto Sans Thai', sans-serif;
+    }
+    *, *::before, *::after,
+    body, button, input, select, option, textarea,
+    .font-sans, .font-mono {
+      font-family: 'Noto Sans Thai', sans-serif !important;
+    }
+    .font-mono {
+      font-variant-numeric: tabular-nums;
+    }
+    input::placeholder,
+    textarea::placeholder {
+      font-family: 'Noto Sans Thai', sans-serif !important;
     }
     body {
       background-color: #f8fafc;
@@ -935,10 +945,10 @@
                   >
                     <div>
                       <div className="font-bold">ปี {c.yearBE}</div>
-                      <div className="text-[10px] text-slate-400">{getCyclePeriodText(c, c.yearBE)}</div>
+                      <div className="text-xs text-slate-400">{getCyclePeriodText(c, c.yearBE)}</div>
                     </div>
                     {c.isCurrent && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">
                         ปัจจุบัน
                       </span>
                     )}
@@ -1381,7 +1391,7 @@
                   value={selectedDivFilter}
                   onChange={(val) => setSelectedDivFilter(val)}
                   options={[
-                    { value: 'ALL', label: isExecutiveOnly ? 'ทุกฝ่ายที่กำกับดูแล' : 'ดูทุกหน่วยงาน' },
+                    { value: 'ALL', label: 'ดูทั้งหมด' },
                     ...allowedDivisions.map((d) => ({ value: d.id, label: d.name })),
                   ]}
                   className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
@@ -1511,7 +1521,7 @@
                       value={selectedDivFilter}
                       onChange={(val) => setSelectedDivFilter(val)}
                       options={[
-                        { value: 'ALL', label: isExecutiveOnly ? 'ทุกฝ่ายที่กำกับดูแล' : 'ดูทุกหน่วยงาน' },
+                        { value: 'ALL', label: 'ดูทั้งหมด' },
                         ...allowedDivisions.map((d) => ({ value: d.id, label: d.name })),
                       ]}
                       className="h-10 px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-900"
@@ -1717,7 +1727,7 @@
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full px-4 py-2.5 pr-16 rounded-xl border border-slate-300 text-sm font-mono focus:border-sky-500 outline-none"
+                      className="w-full px-4 py-2.5 pr-16 rounded-xl border border-slate-300 text-sm focus:border-sky-500 outline-none"
                     />
                     {password && (
                       <button
@@ -2597,7 +2607,7 @@
                 onChange={(val) => setSelectedDivFilter(val)}
                 options={[
                   ...(allowedDivisions.length > 1
-                    ? [{ value: 'ALL', label: isHeadsMode ? 'ทุกฝ่าย' : isExecutiveOnly ? 'ทุกฝ่ายที่กำกับดูแล' : 'ดูทั้งหมด' }]
+                    ? [{ value: 'ALL', label: 'ดูทั้งหมด' }]
                     : []),
                   ...allowedDivisions.map((d) => ({ value: d.id, label: d.name })),
                 ]}
@@ -2970,7 +2980,7 @@
                 onChange={(val) => setSelectedDivFilter(val)}
                 options={[
                   ...(allowedDivisions.length > 1
-                    ? [{ value: 'ALL', label: isExecutiveOnly ? 'ทุกฝ่ายที่กำกับดูแล' : 'ดูทั้งหมด' }]
+                    ? [{ value: 'ALL', label: 'ดูทั้งหมด' }]
                     : []),
                   ...allowedDivisions.map((d) => ({ value: d.id, label: d.name })),
                 ]}
@@ -3357,7 +3367,7 @@
                 onChange={(val) => setSelectedDivFilter(val)}
                 options={[
                   ...(allowedDivisions.length > 1
-                    ? [{ value: 'ALL', label: isExecutiveOnly ? 'ทุกฝ่ายที่กำกับดูแล' : 'ดูทั้งหมด' }]
+                    ? [{ value: 'ALL', label: 'ดูทั้งหมด' }]
                     : []),
                   ...allowedDivisions.map((d) => ({ value: d.id, label: d.name })),
                 ]}
@@ -5434,7 +5444,7 @@
                         options={[
                           {
                             value: 'ALL',
-                            label: `ทุกหน่วยงาน (${staffStatusTab === 'CURRENT' ? staffGroupCounts.current : staffGroupCounts.archived} คน)`,
+                            label: `ดูทั้งหมด (${staffStatusTab === 'CURRENT' ? staffGroupCounts.current : staffGroupCounts.archived} คน)`,
                           },
                           ...divisions.map((d) => {
                             const count = staffList.filter((s) => {
@@ -5445,7 +5455,7 @@
                             return { value: d.id, label: `${d.name} (${count} คน)` };
                           }),
                         ]}
-                        className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800"
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800"
                       />
                     </div>
                     <ClearableInput
@@ -5453,7 +5463,7 @@
                       value={staffSearch}
                       onChange={(e) => { setStaffSearch(e.target.value); setStaffPage(1); }}
                       placeholder="ค้นหาชื่อ / ชื่อเล่น / ตำแหน่ง..."
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white w-56 focus:border-sky-500 outline-none"
+                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white w-56 focus:border-sky-500 outline-none"
                     />
                     <button
                       type="button"
