@@ -794,6 +794,18 @@
         chevronUp: <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />,
         chevronLeft: <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />,
         chevronRight: <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />,
+        panelLeftClose: (
+          <>
+            <rect x="3" y="4" width="18" height="16" rx="3" strokeLinecap="round" strokeLinejoin="round" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 4v16M15.5 9.5L13 12l2.5 2.5" />
+          </>
+        ),
+        panelLeftOpen: (
+          <>
+            <rect x="3" y="4" width="18" height="16" rx="3" strokeLinecap="round" strokeLinejoin="round" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 4v16M13.5 9.5L16 12l-2.5 2.5" />
+          </>
+        ),
         logout: <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />,
         eye: <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178zM15 12a3 3 0 11-6 0 3 3 0 016 0z" />,
         eyeSlash: <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />,
@@ -1811,6 +1823,22 @@
       const [toast, setToast] = useState(null);
       const userMenuRef = useRef(null);
 
+      const isMacPlatform = useMemo(
+        () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || ''),
+        []
+      );
+
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key || '').toLowerCase() === 'b') {
+            e.preventDefault();
+            setIsSidebarCollapsed((prev) => !prev);
+          }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, []);
+
       const showToast = (message, type = 'success') => {
         setToast({ message, type });
         setTimeout(() => {
@@ -2102,30 +2130,39 @@
                 </div>
               )}
             </div>
-
-            {/* COLLAPSE SIDEBAR BUTTON */}
-            <div className="p-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setIsSidebarCollapsed((p) => !p)}
-                className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-600 flex items-center justify-center gap-2 transition"
-              >
-                <Icon name={isSidebarCollapsed ? 'chevronRight' : 'chevronLeft'} className="w-4 h-4" />
-                {!isSidebarCollapsed && <span>ย่อแถบเมนู</span>}
-              </button>
-            </div>
           </aside>
 
           {/* MAIN WORKSPACE */}
           <div className="flex-1 min-w-0 flex flex-col">
             {/* TOP BAR */}
             <header className="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 sticky top-0 z-20">
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                  {topBreadcrumbMap[activeView] || 'ระบบ EILA-HRM'}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="relative group shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsSidebarCollapsed((p) => !p)}
+                    aria-label={isSidebarCollapsed ? 'แสดงเมนู' : 'ซ่อนเมนู'}
+                    className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-sky-300 text-slate-600 hover:text-sky-700 flex items-center justify-center transition shadow-2xs"
+                  >
+                    <Icon name={isSidebarCollapsed ? 'panelLeftOpen' : 'panelLeftClose'} className="w-5 h-5" />
+                  </button>
+                  <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 top-full mt-2 z-50">
+                    <div className="relative bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow-lg whitespace-nowrap">
+                      <span className="absolute -top-1 left-3.5 w-2 h-2 bg-slate-800 rotate-45"></span>
+                      <span>
+                        {isSidebarCollapsed ? 'แสดงเมนู' : 'ซ่อนเมนู'} ({isMacPlatform ? '⌘+B' : 'Ctrl+B'})
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[11px] text-slate-400 truncate">
-                  สำนักการศึกษาและนวัตกรรมการเรียนรู้
+
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                    {topBreadcrumbMap[activeView] || 'ระบบ EILA-HRM'}
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate">
+                    สำนักการศึกษาและนวัตกรรมการเรียนรู้
+                  </div>
                 </div>
               </div>
 
