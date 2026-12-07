@@ -3139,9 +3139,9 @@
             if (s.startYearBE && Number(selectedYear) < Number(s.startYearBE)) return false;
             if (s.endYearBE && Number(selectedYear) > Number(s.endYearBE) && !hasEval) return false;
 
-            if (!hasEval) {
-              const eff = getEffectiveStaffStatus(s, selectedYear);
-              if (!eff.isEligibleForEvaluation) return false;
+            const eff = getEffectiveStaffStatus(s, selectedYear);
+            if (!hasEval && !eff.isEligibleForEvaluation && !eff.isPendingRetirement) {
+              return false;
             }
 
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
@@ -3160,6 +3160,8 @@
             const evalRec = evaluations[key];
             const effectiveDivId = evalRec?.divisionId || s.divisionId;
             const divName = divisions.find((d) => d.id === effectiveDivId)?.name || '-';
+            const eff = getEffectiveStaffStatus(s, selectedYear);
+            const isPendingRetire = eff.isPendingRetirement;
             const sc = evalRec ? calculateScores(evalRec) : null;
             const hasEnteredScore = Boolean(
               evalRec &&
@@ -3171,7 +3173,7 @@
                 (evalRec.tor?.cat3_2_score !== '' && evalRec.tor?.cat3_2_score !== undefined)
               )
             );
-            const canEditThisRow = canUserEditStaffEvaluation({
+            const canEditThisRow = !isPendingRetire && canUserEditStaffEvaluation({
               currentUser,
               staff: s,
               evalRecord: evalRec,
@@ -3184,6 +3186,8 @@
               ...s,
               effectiveDivId,
               divName,
+              eff,
+              isPendingRetire,
               sc,
               hasEnteredScore,
               canEditThisRow,
@@ -3192,6 +3196,10 @@
 
         const dir = sortConfig.direction === 'asc' ? 1 : -1;
         return [...filtered].sort((a, b) => {
+          // ดันผู้ที่อยู่ในสถานะ "รอเกษียณ" ขึ้นไปอยู่แถวบนสุดเสมอ
+          if (a.isPendingRetire !== b.isPendingRetire) {
+            return a.isPendingRetire ? -1 : 1;
+          }
           const k = sortConfig.key;
           if (k === 'name') return a.name.localeCompare(b.name, 'th') * dir;
           if (k === 'division') return a.divName.localeCompare(b.divName, 'th') * dir;
@@ -3216,13 +3224,14 @@
       }, [staffList, selectedYear, evaluations, selectedDivFilter, searchQuery, currentUser, divisions, users, sortConfig, isHeadsMode, currentCycle]);
 
       const stats = useMemo(() => {
-        const total = rows.length;
+        const evaluableRows = rows.filter((r) => !r.isPendingRetire);
+        const total = evaluableRows.length;
         let graded = 0;
         let outstanding = 0;
         let veryGood = 0;
         let good = 0;
 
-        rows.forEach((r) => {
+        evaluableRows.forEach((r) => {
           if (r.hasEnteredScore && r.sc) {
             graded += 1;
             if (r.sc.totalNet100 >= 90) outstanding += 1;
@@ -3248,44 +3257,14 @@
         }));
       };
 
-      const handleExportExcel = () => {
-        const headers = ['ลำดับ', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'ตำแหน่ง', 'หน่วยงาน', `TOR (80)`, `COM (20)`, `SUM ${selectedYear}`, 'ระดับ'];
-        const csvLines = [
-          headers.join(','),
-          ...rows.map((r, idx) => {
-            const torVal = r.hasEnteredScore && r.sc ? r.sc.torNet80.toFixed(2) : '-';
-            const comVal = r.hasEnteredScore && r.sc ? r.sc.compNet20.toFixed(2) : '-';
-            const sumVal = r.hasEnteredScore && r.sc ? r.sc.totalNet100.toFixed(2) : '-';
-            const grdVal = r.hasEnteredScore && r.sc ? r.sc.gradeLabel : 'ยังไม่กรอกคะแนน';
-            return [
-              idx + 1,
-              `"${r.name}"`,
-              `"${r.nickname || ''}"`,
-              `"${r.position || ''}"`,
-              `"${r.divName}"`,
-              torVal,
-              comVal,
-              sumVal,
-              `"${grdVal}"`,
-            ].join(',');
-          }),
-        ];
-        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `TOR_Comp_${isHeadsMode ? 'Heads' : 'Staff'}_${selectedYear}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      };
-
-      const selectedDivLabel = isHeadsMode
-        ? 'หัวหน้าฝ่ายทุกหน่วยงาน'
-        : selectedDivFilter === 'ALL'
-        ? (isExecutiveOnly ? 'ฝ่ายที่กำกับดูแล' : 'ทุกหน่วยงาน')
-        : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
+      const selectedDivLabel =
+        selectedDivFilter === 'ALL'
+          ? (isHeadsMode
+              ? 'หัวหน้าฝ่ายทุกหน่วยงาน'
+              : isExecutiveOnly
+              ? 'ทุกฝ่ายที่กำกับดูแล'
+              : 'ทุกหน่วยงาน')
+          : divisions.find((d) => d.id === selectedDivFilter)?.name || '';
 
       const showDivCol = selectedDivFilter === 'ALL';
       const sortedYearsDesc = useMemo(
@@ -3293,53 +3272,75 @@
         [cycles]
       );
 
+      const handleExportCsv = () => {
+        const headers = ['ลำดับ', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'ตำแหน่ง', 'หน่วยงาน', 'TOR (80)', 'COM (20)', `SUM ${selectedYear}`, 'ระดับ'];
+        const csvRows = [
+          headers.join(','),
+          ...rows.map((r, i) => [
+            i + 1,
+            `"${r.name}"`,
+            `"${r.nickname || ''}"`,
+            `"${r.position || ''}"`,
+            `"${r.divName}"`,
+            r.hasEnteredScore && r.sc ? r.sc.torNet80.toFixed(2) : '-',
+            r.hasEnteredScore && r.sc ? r.sc.compNet20.toFixed(2) : '-',
+            r.hasEnteredScore && r.sc ? r.sc.totalNet100.toFixed(2) : '-',
+            `"${r.isPendingRetire ? 'รอเกษียณ' : r.hasEnteredScore && r.sc ? r.sc.gradeLabel : 'ยังไม่กรอกคะแนน'}"`,
+          ].join(',')),
+        ];
+        const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TOR_Comp_${selectedYear}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
       return (
         <div className="space-y-5 print-container">
           <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0">
+            <div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h1 className="text-lg sm:text-xl font-bold text-slate-900">
                   ภาพรวมคะแนนประเมิน (รอบปี {selectedYear})
                 </h1>
                 {currentCycle?.isCurrent && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>รอบปัจจุบัน</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                    ● รอบปัจจุบัน
                   </span>
                 )}
                 {currentCycle?.isLocked && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
-                    <span>ปิดรอบแล้ว</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                    🔒 ปิดรอบแล้ว
                   </span>
                 )}
               </div>
               <div className="text-xs sm:text-sm font-bold text-sky-700 mt-1">
                 กลุ่มเป้าหมาย: {selectedDivLabel}
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">
+              <div className="text-xs text-slate-400 mt-0.5">
                 ช่วงเวลาการประเมิน: {getCyclePeriodText(currentCycle, selectedYear)}
               </div>
             </div>
 
-            <div className="no-print flex items-center gap-2 flex-wrap shrink-0">
+            <div className="no-print flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => setShowCompareModal(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 transition"
               >
-                <Icon name="chart" className="w-4 h-4 text-slate-500" />
+                <Icon name="chart" className="w-4 h-4 text-indigo-600" />
                 <span>เทียบย้อนหลัง</span>
               </button>
-
               <button
                 type="button"
-                onClick={handleExportExcel}
+                onClick={handleExportCsv}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
               >
                 <Icon name="download" className="w-4 h-4" />
                 <span>Excel</span>
               </button>
-
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -3390,40 +3391,46 @@
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">
-                  {isHeadsMode ? 'จำนวนหัวหน้าฝ่าย' : 'จำนวนบุคลากร'}
-                </span>
-                <span className="text-2xl sm:text-3xl font-bold text-slate-900">{stats.total} คน</span>
-              </div>
-              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full"
-                  style={{ width: stats.total > 0 ? `${Math.round((stats.graded / stats.total) * 100)}%` : '0%' }}
-                ></div>
-              </div>
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-emerald-700">กรอกแล้ว {stats.graded}</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px]">
-                  ยังไม่กรอก {stats.ungraded}
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between space-y-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-bold text-slate-600">{isHeadsMode ? 'จำนวนหัวหน้าฝ่าย' : 'จำนวนบุคลากร'}</span>
+                <span className="text-2xl sm:text-3xl font-bold text-slate-900">
+                  {stats.total} <span className="text-sm font-bold">คน</span>
                 </span>
               </div>
+              <div className="space-y-1.5">
+                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 rounded-full transition-all"
+                    style={{ width: `${stats.total > 0 ? Math.round((stats.graded / stats.total) * 100) : 0}%` }}
+                  ></div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-emerald-700">กรอกแล้ว {stats.graded}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">ยังไม่กรอก {stats.ungraded}</span>
+                </div>
+              </div>
             </div>
 
-            <div className="bg-emerald-50/45 p-4 sm:p-5 rounded-3xl border border-emerald-200 shadow-xs flex flex-col justify-between">
-              <div className="text-xs font-bold text-emerald-800">ระดับดีเด่น (≥90)</div>
-              <div className="text-2xl sm:text-3xl font-bold text-emerald-700 mt-2">{stats.outstanding} คน</div>
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-emerald-200/80 shadow-xs flex flex-col justify-between">
+              <div className="text-xs font-bold text-emerald-700">ระดับดีเด่น (≥90)</div>
+              <div className="text-2xl sm:text-3xl font-bold text-emerald-600 mt-3">
+                {stats.outstanding} <span className="text-base font-bold">คน</span>
+              </div>
             </div>
 
-            <div className="bg-sky-50/45 p-4 sm:p-5 rounded-3xl border border-sky-200 shadow-xs flex flex-col justify-between">
-              <div className="text-xs font-bold text-sky-800">ระดับดีมาก (80–89.99)</div>
-              <div className="text-2xl sm:text-3xl font-bold text-sky-700 mt-2">{stats.veryGood} คน</div>
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-sky-200/80 shadow-xs flex flex-col justify-between">
+              <div className="text-xs font-bold text-sky-700">ระดับดีมาก (80–89.99)</div>
+              <div className="text-2xl sm:text-3xl font-bold text-sky-600 mt-3">
+                {stats.veryGood} <span className="text-base font-bold">คน</span>
+              </div>
             </div>
 
-            <div className="bg-amber-50/45 p-4 sm:p-5 rounded-3xl border border-amber-200 shadow-xs flex flex-col justify-between">
-              <div className="text-xs font-bold text-amber-900">ระดับดี (70–79.99)</div>
-              <div className="text-2xl sm:text-3xl font-bold text-amber-800 mt-2">{stats.good} คน</div>
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-amber-200/80 shadow-xs flex flex-col justify-between">
+              <div className="text-xs font-bold text-amber-700">ระดับดี (70–79.99)</div>
+              <div className="text-2xl sm:text-3xl font-bold text-amber-600 mt-3">
+                {stats.good} <span className="text-base font-bold">คน</span>
+              </div>
             </div>
           </div>
 
@@ -3432,7 +3439,7 @@
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-                    <th className="py-3 px-4 w-14 text-center">ลำดับ</th>
+                    <th className="py-3.5 px-4 w-14 text-center">ลำดับ</th>
                     <SortableTh label="ชื่อ-นามสกุล (ชื่อเล่น)" sortKey="name" sortConfig={sortConfig} onSort={toggleSort} />
                     {showDivCol && (
                       <SortableTh label="หน่วยงาน" sortKey="division" sortConfig={sortConfig} onSort={toggleSort} />
@@ -3440,20 +3447,20 @@
                     <SortableTh label="TOR (80)" sortKey="torNet80" sortConfig={sortConfig} onSort={toggleSort} align="right" />
                     <SortableTh label="COM (20)" sortKey="compNet20" sortConfig={sortConfig} onSort={toggleSort} align="right" />
                     <SortableTh label={`SUM ${selectedYear}`} sortKey="totalNet100" sortConfig={sortConfig} onSort={toggleSort} align="right" />
-                    <th className="py-3 px-4 text-center">ระดับ</th>
-                    <th className="no-print py-3 px-4 text-center">จัดการ</th>
+                    <th className="py-3.5 px-4 text-center">ระดับ</th>
+                    <th className="no-print py-3.5 px-4 text-center">จัดการ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                   {rows.length === 0 ? (
                     <tr>
-                      <td colSpan={showDivCol ? 8 : 7} className="py-10 text-center text-slate-400 font-semibold">
+                      <td colSpan={showDivCol ? 8 : 7} className="py-12 text-center text-slate-400 font-semibold">
                         ไม่พบรายชื่อในเงื่อนไขที่เลือก
                       </td>
                     </tr>
                   ) : (
                     rows.map((r, idx) => (
-                      <tr key={r.id} className="hover:bg-slate-50/80 transition">
+                      <tr key={r.id} className={`${r.isPendingRetire ? 'bg-amber-50/25 hover:bg-amber-50/45' : 'hover:bg-slate-50/80'} transition`}>
                         <td className="py-3.5 px-4 text-center font-mono text-slate-400">{idx + 1}</td>
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -3475,7 +3482,11 @@
                           {r.hasEnteredScore && r.sc ? r.sc.totalNet100.toFixed(2) : '-'}
                         </td>
                         <td className="py-3.5 px-4 text-center">
-                          {r.hasEnteredScore && r.sc ? (
+                          {r.isPendingRetire ? (
+                            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-50 border border-amber-300 text-amber-800">
+                              รอเกษียณ
+                            </span>
+                          ) : r.hasEnteredScore && r.sc ? (
                             <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${r.sc.gradeBadge}`}>
                               {r.sc.gradeLabel}
                             </span>
@@ -3486,17 +3497,28 @@
                           )}
                         </td>
                         <td className="no-print py-3.5 px-4 text-center">
-                          <button
-                            type="button"
-                            onClick={() => onSelectStaff(r.id)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-2xs transition ${
-                              r.canEditThisRow
-                                ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                            }`}
-                          >
-                            {r.canEditThisRow ? 'คำนวณคะแนน' : 'ดูคะแนน'}
-                          </button>
+                          {r.isPendingRetire ? (
+                            <button
+                              type="button"
+                              disabled
+                              title="ผู้ที่ครบเกษียณอายุในรอบปีนี้ ไม่ต้องประเมินคะแนน"
+                              className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed"
+                            >
+                              คำนวณคะแนน
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => onSelectStaff(r.id)}
+                              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-2xs transition ${
+                                r.canEditThisRow
+                                  ? 'bg-sky-600 hover:bg-sky-700 text-white'
+                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                              }`}
+                            >
+                              {r.canEditThisRow ? 'คำนวณคะแนน' : 'ดูคะแนน'}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))
